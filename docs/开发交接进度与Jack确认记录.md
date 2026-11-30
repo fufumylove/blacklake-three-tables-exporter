@@ -53,7 +53,7 @@
 
 | 步骤ID | 目标 | 执行主体 | 状态 | 证据/实际结果 | 命令或脚本 | 待办 |
 | --- | --- | --- | --- | --- | --- | --- |
-| S3-1 | 脚本落地 | 用户 | 已完成 | `tool_library/scripts/小工单/黑湖三表导出.py`，sha256 `1affd019…b13c7a4e4c9` | `migrate_changes.sh` | 无 |
+| S3-1 | 脚本落地 | 用户 | 已完成 | `tool_library/scripts/小工单/黑湖三表导出.py`，sha256 `d699805f…ede791cbf` | `migrate_changes.sh` | 无 |
 | S3-2 | 适配器登记 | AI | 已完成 | `script_adapters.py` 新增 cli adapter；上传一份 `.xlsx`，传 `--input`/`--output-dir`；不暴露宽松模式 | 显式编辑 | 无 |
 | S3-3 | 注册表登记 | AI | 已完成 | `tool_library/script_registry.json` 新增条目；display_name「黑湖小工单三表导出」；script ID `script-c26b94ee099a` | 显式编辑 | 无 |
 | S3-4 | manifest 期望与文档计数 | AI | 已完成 | `test_script_manifest.py` 增期望；CURRENT_STATE/README 16→17、10→11；`fix_docs_after_pull.sh` 重放基线 | 显式编辑 + 脚本 | 无 |

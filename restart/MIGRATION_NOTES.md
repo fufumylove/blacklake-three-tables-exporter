@@ -10,7 +10,7 @@
 ## 2. 已应用的 7 项改动
 | 文件 | 处理方式 | 结果 |
 | --- | --- | --- |
-| `tool_library/scripts/小工单/黑湖三表导出.py` | 从备份复制 | sha256 `1affd019…b13c7a4e4c9` |
+| `tool_library/scripts/小工单/黑湖三表导出.py` | 从备份复制 | sha256 `d699805f…ede791cbf` |
 | `tests/test_blacklake_process_export.py` | 从备份复制 | 22 项 CLI 测试（含缺章节与 `--tables` 场景） |
 | `script_adapters.py` | 增量插入黑湖 cli adapter | 含 `export_tables` 复选框，按钮「生成所选文件」，默认只选工序表 |
 | `tool_library/script_registry.json` | 增量插入黑湖登记条目 | 17 条，display_name 黑湖小工单三表导出 |

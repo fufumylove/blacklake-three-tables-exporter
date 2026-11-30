@@ -91,7 +91,7 @@
     },
     "小工单/黑湖三表导出.py": {
       "enabled": true,
-      "sha256": "1affd0197092bf5b500b0ad80049b41d565a432543dec71e38a66f9557321993",
+      "sha256": "d699805f9c56a7c9d39b355f9b9f16f83ecce9aee63f286c8cb3b67ede791cbf",
       "adapter_kind": "cli",
       "department": "data",
       "display_name": "黑湖小工单三表导出"

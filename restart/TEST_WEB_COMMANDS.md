@@ -158,7 +158,7 @@ grep -n "获批共享脚本\|独立脚本入口\|路由快照 endpoint\|Jinja �
 ```
 预期：
 - `git status --short` 恰好 7 项；
-- 脚本 sha256 为 `1affd0197092bf5b500b0ad80049b41d565a432543dec71e38a66f9557321993`；
+- 脚本 sha256 为 `d699805f9c56a7c9d39b355f9b9f16f83ecce9aee63f286c8cb3b67ede791cbf`；
 - 计数为 `17 / 11 / 384 / 156`；
 - `script_runner.py` 未被改动。
 

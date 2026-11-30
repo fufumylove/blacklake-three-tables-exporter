@@ -7,7 +7,7 @@ set -euo pipefail
 
 export REPO="${REPO:-$HOME/work/local-tools-portal}"
 export BACKUP="${BACKUP:-/mnt/e/workbuddy/spaces/2026_11_25_16-46-41/backup/local-tools-portal-p0}"
-export EXPECTED_SHA="1affd0197092bf5b500b0ad80049b41d565a432543dec71e38a66f9557321993"
+export EXPECTED_SHA="d699805f9c56a7c9d39b355f9b9f16f83ecce9aee63f286c8cb3b67ede791cbf"
 
 python3 - <<'PY'
 import hashlib
