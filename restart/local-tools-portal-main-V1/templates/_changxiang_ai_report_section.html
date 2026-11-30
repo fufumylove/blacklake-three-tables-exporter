@@ -1,0 +1,17 @@
+{% set child = section.result %}
+<section class="cx-ai-report-section" data-cx-ai-report-section aria-label="{{ section.title }}">
+  <header class="cx-ai-report-heading"><h3 data-cx-ai-section-title>{{ section_number }}. {{ section.title }}</h3><span class="cx-ai-answer-status{% if section.status != 'verified' or child.is_legacy_policy %} is-incomplete{% endif %}" data-cx-ai-section-status>{{ section.verification_label }}</span></header>
+  {% if child.is_legacy_policy %}<p class="cx-ai-history-notice" role="note">本分项采用历史口径，请重新查询后再使用。</p>{% endif %}
+  {% if section.status != 'verified' and child.visible_warnings %}<div class="cx-ai-answer-warnings" role="note" data-cx-ai-answer-notice><strong>本分项的重要边界</strong><ul>{% for warning in child.visible_warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>{% endif %}
+  <p class="cx-ai-section-answer" data-cx-ai-section-copy>{{ child.answer or '本项未形成可核验结论，请补充条件后重新查询。' }}</p>
+  {% if child.facts %}<div class="cx-ai-facts" aria-label="本分项关键数字" data-cx-ai-section-copy>{% for fact in child.facts %}<div><span>{{ fact.label }}</span> <strong>{{ fact.value }}</strong></div>{% endfor %}</div>{% endif %}
+  {% if section.status != 'error' and not child.context_excluded %}
+  <p class="cx-ai-section-source" data-cx-ai-section-copy>本分项来源日期：{{ child.cutoff_label or '暂不可确认' }}（上海时间）</p>
+  <details class="cx-ai-disclosure cx-ai-records" {% if child.records %}open{% endif %}>
+    <summary><span><i data-lucide="files"></i><strong>关联单据明细</strong></span><span>共 {{ child.record_count or 0 }} 条{% if child.record_count and child.record_count > child.records|length %} · 展示前 {{ child.records|length }} 条{% endif %}<i data-lucide="chevron-down"></i></span></summary>
+    <div class="cx-ai-disclosure-body">{% if child.records %}<div class="cx-ai-table-wrap" tabindex="0" aria-label="分项关联单据表格，可横向滚动"><table data-cx-ai-section-table><thead><tr>{% for column in child.record_columns %}<th>{{ column.label }}</th>{% endfor %}</tr></thead><tbody>{% for row in child.records %}<tr>{% for column in child.record_columns %}<td>{{ row[column.key] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% else %}<p class="cx-ai-no-records">本项没有可展示的关联单据，请留意本项说明。</p>{% endif %}</div>
+  </details>
+  {% if section.status == 'verified' and child.visible_warnings %}<div class="cx-ai-answer-warnings" role="note" data-cx-ai-answer-notice><strong>本分项的重要边界</strong><ul>{% for warning in child.visible_warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>{% endif %}
+  <details class="cx-ai-disclosure"><summary><span><i data-lucide="sliders-horizontal"></i><strong>本分项口径与依据</strong></span><i data-lucide="chevron-down"></i></summary><div class="cx-ai-disclosure-body cx-ai-audit-grid" data-cx-ai-section-copy><section><h4>筛选条件</h4><ul>{% for value in child.query_filters %}<li>{{ value }}</li>{% else %}<li>未追加额外筛选条件</li>{% endfor %}</ul></section><section><h4>统计口径</h4><ul>{% for value in child.evidence %}<li>{{ value }}</li>{% else %}<li>本项未补充统计口径。</li>{% endfor %}</ul></section></div></details>
+  {% endif %}
+</section>

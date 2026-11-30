@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>初始化管理员 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <div class="page-shell auth-shell">
+      <section class="auth-card">
+        <div class="auth-card__copy">
+          <p class="panel-label">SETUP ADMIN</p>
+          <h1>初始化管理员</h1>
+          <p class="directory-copy">当前站点还没有任何账号。先创建第一个管理员账号，后面你就可以在后台继续创建普通用户。</p>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <section class="flash-stack">
+              {% for message in messages %}
+                <div class="flash">{{ message }}</div>
+              {% endfor %}
+            </section>
+          {% endif %}
+        {% endwith %}
+
+        <form class="tool-form auth-form" action="{{ url_for('setup_admin') }}" method="post">
+          <label class="field-block">
+            <span class="field-label">用户名</span>
+            <input class="text-input" type="text" name="username" value="admin" required />
+          </label>
+          <label class="field-block">
+            <span class="field-label">显示名称</span>
+            <input class="text-input" type="text" name="display_name" placeholder="例如：系统管理员" />
+          </label>
+          <label class="field-block">
+            <span class="field-label">所属部门</span>
+            <select class="text-input" name="department_id">
+              <option value="">未设置</option>
+              {% for department in departments %}
+              <option value="{{ department.id }}">{{ department.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field-block">
+            <span class="field-label">岗位说明</span>
+            <input class="text-input" type="text" name="job_title" placeholder="例如：系统负责人" />
+          </label>
+          <label class="field-block">
+            <span class="field-label">密码</span>
+            <input class="text-input" type="password" name="password" autocomplete="new-password" required />
+          </label>
+          <label class="field-block">
+            <span class="field-label">确认密码</span>
+            <input class="text-input" type="password" name="password_confirm" autocomplete="new-password" required />
+          </label>
+          <button class="tool-button" type="submit">创建管理员账号</button>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>

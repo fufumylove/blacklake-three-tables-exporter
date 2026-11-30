@@ -1,0 +1,75 @@
+{% from '_materials_erp_people_choice.html' import people_choice %}
+{% from '_materials_erp_entry_fields.html' import number %}
+{% from '_materials_erp_supplier_choice.html' import supplier_choice %}
+{% from '_materials_erp_currency_choice.html' import currency_choice %}
+<link rel="stylesheet" href="{{ url_for('static',filename='materials_erp_purchase_entry.css') }}">
+<form method="post" id="purchase-entry" class="erp-create-form" data-purchase-entry data-has-submitted="{{ 1 if form_error else 0 }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <details class="purchase-entry-section" open>
+    <summary>基本信息</summary>
+    <div class="erp-form-grid purchase-basic-fields">
+      <label><span class="required">单据编号</span><input name="order_no" value="{{ values.get('order_no','') }}" required></label>
+      <label><span class="required">单据日期</span><input type="date" name="order_on" value="{{ values.get('order_on','') }}" required></label>
+      {{ supplier_choice(suppliers, values) }}
+      {{ people_choice(people, values, fields=[('employee','业务员')]) }}
+      <label class="purchase-span-3">收货地址<input name="shipping_address" value="{{ values.get('shipping_address','') }}" maxlength="300"></label>
+      <label>交货地点<input name="delivery_location" value="{{ values.get('delivery_location','') }}" maxlength="300"></label>
+      <label>交货方式<input name="delivery_method" value="{{ values.get('delivery_method','') }}" maxlength="300"></label>
+      <label>付款方式<input name="payment_terms" value="{{ values.get('payment_terms','') }}" maxlength="1600"></label>
+      <label class="purchase-new-row"><span class="required">需方</span><input name="buyer_name" value="{{ values.get('buyer_name','') }}" required maxlength="300"></label>
+      <label>供方联系人<input name="supplier_contact" value="{{ values.get('supplier_contact','') }}" maxlength="300"></label>
+      <label>供方电话<input name="supplier_phone" value="{{ values.get('supplier_phone','') }}" maxlength="300"></label>
+      <label class="purchase-span-3">供方地址<input name="supplier_address" value="{{ values.get('supplier_address','') }}" maxlength="300"></label>
+      <label class="purchase-span-3 purchase-new-row">单据备注<textarea name="document_notes" rows="2" maxlength="300">{{ values.get('document_notes','') }}</textarea></label>
+    </div>
+    <p class="purchase-feedback" data-supplier-feedback role="status"></p>
+    <p class="purchase-feedback" data-people-feedback role="status"></p>
+  </details>
+  <section class="purchase-entry-section purchase-products">
+    <header><h2>商品信息</h2><button type="button" id="add-inventory-line">增加明细行</button></header>
+    <div class="purchase-table-scroll" tabindex="0" role="region" aria-label="采购商品明细，可横向滚动">
+      <table class="purchase-entry-table"><thead><tr>
+        <th>序号</th><th><span class="required">商品编码</span></th><th>商品名称</th><th>规格型号</th><th>描述</th><th>仓库</th><th>单位</th><th><span class="required">数量</span></th><th>单价</th><th>含税单价</th><th>增值税税率（%）</th><th>税额</th><th>价税合计</th><th>交货日期</th><th>商品行备注</th><th>操作</th>
+      </tr></thead><tbody id="inventory-entry-lines" data-max-lines="50">
+      {% for row in entries %}<tr>
+        <td data-row-number>{{ loop.index }}</td>
+        <td><select name="product_id" aria-label="商品编码" data-erp-lookup data-purchase-product>
+          <option value="">请选择商品</option>
+          {% set found=namespace(value=false) %}
+          {% for product in products %}{% if row.get('product_id','')|string == product.id|string %}{% set found.value=true %}{% endif %}
+          <option value="{{ product.id }}" {% if row.get('product_id','')|string == product.id|string %}selected{% endif %} data-product="{{ dict(code=product.code,name=product.name,unit=product.unit,price=product.price,warehouse_id=product.default_warehouse_id)|tojson|forceescape }}" data-lookup-text="{{ product.code }}">{{ product.code }} {{ product.name }}</option>
+          {% endfor %}
+          {% if row.get('product_id') and not found.value %}<option value="{{ row.product_id }}" selected data-unavailable>原商品不可用 · {{ row.product_id }}</option>{% endif %}
+        </select></td>
+        <td><output data-product-name></output></td>
+        <td><input name="specification" aria-label="规格型号" value="{{ row.get('specification','') }}" maxlength="300"></td>
+        <td><input name="details" aria-label="描述" value="{{ row.get('details','') }}" maxlength="300"></td>
+        <td><select name="warehouse" aria-label="仓库" data-purchase-warehouse><option value=""></option>
+          {% set found=namespace(value=false) %}{% for warehouse in warehouses %}{% if row.get('warehouse','')==warehouse.name %}{% set found.value=true %}{% endif %}<option value="{{ warehouse.name }}" data-warehouse-id="{{ warehouse.id }}" {% if row.get('warehouse','')==warehouse.name %}selected{% endif %}>{{ warehouse.name }}</option>{% endfor %}
+          {% if row.get('warehouse') and not found.value %}<option selected>{{ row.warehouse }}</option>{% endif %}
+        </select></td>
+        <td><output data-product-unit></output></td>
+        <td>{{ number('quantity','采购数量',row.get('quantity','')) }}</td>
+        <td><output data-net-price></output></td>
+        <td>{{ number('tax_price','含税单价',row.get('tax_price','')) }}</td>
+        <td>{{ number('tax_rate','税率',row.get('tax_rate','')) }}</td>
+        <td><output data-tax-amount></output></td>
+        <td><output data-gross-amount></output></td>
+        <td><input type="date" name="delivery_on" aria-label="交货日期" value="{{ row.get('delivery_on','') }}"></td>
+        <td><input name="notes" aria-label="商品行备注" value="{{ row.get('notes','') }}" maxlength="300"></td>
+        <td><button type="button" data-remove-line>移除</button></td>
+      </tr>{% endfor %}
+      </tbody><tfoot><tr><td colspan="12">合计</td><td><output data-order-total>0.00</output></td><td colspan="3"></td></tr></tfoot></table>
+    </div>
+  </section>
+  <details class="purchase-entry-section purchase-amounts" open>
+    <summary>金额信息</summary>
+    <div class="erp-form-grid">
+      {{ currency_choice(currencies, values) }}
+      <label>税额合计<output data-total-tax>0.00</output></label>
+      <label>成交金额<output data-order-total>0.00</output></label>
+    </div>
+    <p class="purchase-feedback" data-currency-feedback role="status"></p>
+  </details>
+  <footer class="purchase-entry-total"><span>本单成交金额 <strong data-order-total>0.00</strong> <span data-order-currency>{{ values.get('currency','人民币') }}</span></span></footer>
+</form>

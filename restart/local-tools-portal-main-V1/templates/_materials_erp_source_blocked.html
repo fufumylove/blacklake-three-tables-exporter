@@ -1,0 +1,6 @@
+<section class="erp-notice" role="alert" aria-label="来源状态不允许生成">
+  <strong>暂不能生成：{{ source_blocked }}。</strong>
+  <p>来源当前状态：{{ source_status }}。本次未生成任何单据。请返回来源单据处理当前状态，确认已审核后重新发起。</p>
+  {% if request.method == 'POST' %}<p>本次填写内容保留在下方供核对；离开页面前请记录需要保留的内容。</p>{% endif %}
+  <a class="erp-button" href="{{ origin_url }}">查看来源单据</a>
+</section>

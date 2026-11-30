@@ -1,0 +1,21 @@
+{% macro people_choice(people, values, current={}, snapshots={}, fields=none) %}
+{% for kind,label in (fields if fields is not none else [('department','业务部门'),('employee','业务员')]) %}
+{% set selected_value = values.get(kind + '_id', current[kind + '_id'] or '' if current else '') %}
+{% set selected = ('' if selected_value is none else selected_value)|string %}
+{% set match = namespace(found=false) %}
+<label>{{ label }}<select data-erp-lookup name="{{ kind }}_id" data-person-label="{{ label }}" data-document-{{ kind }}>
+  <option value="">未指定{{ label }}</option>
+  {% for item in people[kind + 's'] %}
+  {% set historical = current and current[kind + '_id'] == item.id %}
+  {% set record = snapshots.get(kind, {}) if historical else item %}
+  {% if selected == item.id|string %}{% set match.found = true %}{% endif %}
+  <option value="{{ item.id }}" data-department-id="{{ record.get('department_id') or '' }}" {% if selected == item.id|string %}selected{% endif %}>{{ record.get('code',item.code) }} · {{ record.get('name',item.name) }}</option>
+  {% endfor %}
+  {% if selected and not match.found %}
+  {% set historical = current and selected == current[kind + '_id']|string %}
+  {% set record = snapshots.get(kind, {}) if historical else {} %}
+  <option value="{{ selected }}" selected data-department-id="{{ record.get('department_id') or '' }}" data-unavailable>{{ '保留原单资料' if historical else '所选资料不可用' }} · {{ record.get('name',selected) }}</option>
+  {% endif %}
+</select></label>
+{% endfor %}
+{% endmacro %}

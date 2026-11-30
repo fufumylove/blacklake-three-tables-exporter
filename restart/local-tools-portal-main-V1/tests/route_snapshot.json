@@ -1,0 +1,2726 @@
+[
+  {
+    "rule": "/",
+    "endpoint": "index",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/generated-files/<int:file_id>/download",
+    "endpoint": "account_generated_download",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/history",
+    "endpoint": "account_history",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/mailbox",
+    "endpoint": "account_mailbox",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/compose",
+    "endpoint": "compose_account_mailbox",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/compose",
+    "endpoint": "create_account_mailbox_compose_draft",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/connect",
+    "endpoint": "connect_account_mailbox",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/disconnect",
+    "endpoint": "disconnect_account_mailbox",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/drafts",
+    "endpoint": "account_mailbox_drafts",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/drafts/<draft_id>",
+    "endpoint": "account_mailbox_draft",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/drafts/<draft_id>/send",
+    "endpoint": "send_account_mailbox_draft",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/messages/<int:uid_validity>/<int:uid>",
+    "endpoint": "account_mailbox_message",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/messages/<int:uid_validity>/<int:uid>/attachments/<int:attachment_index>/download",
+    "endpoint": "download_account_mailbox_attachment",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/messages/<int:uid_validity>/<int:uid>/draft",
+    "endpoint": "generate_account_mailbox_draft",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/page",
+    "endpoint": "load_account_mailbox_page",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/refresh",
+    "endpoint": "refresh_account_mailbox",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/account/mailbox/sent",
+    "endpoint": "account_mailbox_sent",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/password",
+    "endpoint": "account_password",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/account/tool-preferences/favorite",
+    "endpoint": "account_tool_favorite",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/account/tool-preferences/pin",
+    "endpoint": "account_tool_pin",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/account/uploads/<int:upload_id>/download",
+    "endpoint": "account_upload_download",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/account/workbench",
+    "endpoint": "account_workbench",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-images/",
+    "endpoint": "ai_images.home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-images/api/admin",
+    "endpoint": "ai_images.admin",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-images/api/history",
+    "endpoint": "ai_images.history",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-images/api/models",
+    "endpoint": "ai_images.models",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-images/api/tasks",
+    "endpoint": "ai_images.submit",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-images/api/tasks/<ident>",
+    "endpoint": "ai_images.delete",
+    "methods": [
+      "DELETE"
+    ]
+  },
+  {
+    "rule": "/ai-images/api/tasks/<ident>",
+    "endpoint": "ai_images.task",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-images/files/<ident>/<int:index>",
+    "endpoint": "ai_images.image",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-images/previews/<ident>/<int:index>",
+    "endpoint": "ai_images.preview",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-query",
+    "endpoint": "changxiang_ai_query_standalone",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-query/conversations/<conversation_id>/delete",
+    "endpoint": "changxiang_ai_query_standalone_delete",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development",
+    "endpoint": "ai_sales_development.home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/audit",
+    "endpoint": "ai_sales_development.audit",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/campaigns",
+    "endpoint": "ai_sales_development.campaigns",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/campaigns",
+    "endpoint": "ai_sales_development.create_campaign",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/campaigns/<int:campaign_id>",
+    "endpoint": "ai_sales_development.update_campaign",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/campaigns/<int:campaign_id>/approve",
+    "endpoint": "ai_sales_development.approve_campaign",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/campaigns/<int:campaign_id>/pause",
+    "endpoint": "ai_sales_development.pause_campaign",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/campaigns/<int:campaign_id>/resume",
+    "endpoint": "ai_sales_development.resume_campaign",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/campaigns/<int:campaign_id>/submit",
+    "endpoint": "ai_sales_development.submit_campaign",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/companies",
+    "endpoint": "ai_sales_development.companies",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/companies",
+    "endpoint": "ai_sales_development.create_company",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/companies/<int:company_id>",
+    "endpoint": "ai_sales_development.company_detail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/companies/<int:company_id>/analyze",
+    "endpoint": "ai_sales_development.analyze_company",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/companies/<int:company_id>/contacts",
+    "endpoint": "ai_sales_development.upsert_contact",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/companies/<int:company_id>/crm",
+    "endpoint": "ai_sales_development.add_crm_activity",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/companies/<int:company_id>/evidence",
+    "endpoint": "ai_sales_development.add_evidence",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/crm",
+    "endpoint": "ai_sales_development.crm",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/drafts/<int:draft_id>",
+    "endpoint": "ai_sales_development.save_email_draft",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/drafts/<int:draft_id>/queue",
+    "endpoint": "ai_sales_development.queue_email_draft",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/emails",
+    "endpoint": "ai_sales_development.email_drafts",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/global-pause",
+    "endpoint": "ai_sales_development.set_global_pause",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/products",
+    "endpoint": "ai_sales_development.products",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/products",
+    "endpoint": "ai_sales_development.upsert_product",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/products/<int:product_id>/review",
+    "endpoint": "ai_sales_development.review_product",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/queue",
+    "endpoint": "ai_sales_development.queue",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/suppressions",
+    "endpoint": "ai_sales_development.add_suppression",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/suppressions",
+    "endpoint": "ai_sales_development.suppressions",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/ai-sales-development/suppressions/<int:suppression_id>/deactivate",
+    "endpoint": "ai_sales_development.deactivate_suppression",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/api/label-split/index",
+    "endpoint": "label_split_index",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/api/product-matcher/assets/<int:asset_id>/thumbnail",
+    "endpoint": "get_product_matcher_thumbnail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/product-matcher/candidates/<uuid:candidate_id>",
+    "endpoint": "get_product_matcher_candidate",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/product-matcher/candidates/<uuid:candidate_id>/assets/<int:asset_id>/thumbnail",
+    "endpoint": "get_product_matcher_candidate_thumbnail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/product-matcher/cases",
+    "endpoint": "create_product_matcher_case",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/api/product-matcher/cases/<case_id>",
+    "endpoint": "get_product_matcher_case",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/product-matcher/cases/<case_id>/confirm",
+    "endpoint": "confirm_product_matcher_case",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/api/product-matcher/cases/<case_id>/matches",
+    "endpoint": "list_product_matcher_matches",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/product-matcher/products/<int:product_id>",
+    "endpoint": "get_product_matcher_product",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/product-matcher/status",
+    "endpoint": "product_matcher_status",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/public/orientgrow/page-view",
+    "endpoint": "orientgrow_page_view",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/api/quality-checklist-spec/jobs",
+    "endpoint": "start_quality_checklist_spec_job",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/api/quality-checklist-spec/jobs/<job_id>",
+    "endpoint": "quality_checklist_spec_job_status",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/quality-checklist-spec/jobs/<job_id>/cancel",
+    "endpoint": "cancel_quality_checklist_spec_job",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/api/quality-checklist-spec/jobs/<job_id>/download",
+    "endpoint": "download_quality_checklist_spec_job",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/quality-checklist-spec/template-learning",
+    "endpoint": "upload_quality_checklist_spec_learning_templates",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/api/quality-translation/jobs",
+    "endpoint": "start_quality_translation_job",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/api/quality-translation/jobs/<job_id>",
+    "endpoint": "quality_translation_job_status",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/quality-translation/jobs/<job_id>/cancel",
+    "endpoint": "cancel_quality_translation_job",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/api/quality-translation/jobs/<job_id>/download",
+    "endpoint": "download_quality_translation_job",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/api/storage-status",
+    "endpoint": "storage_status_api",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/changxiang/ai-query",
+    "endpoint": "changxiang_ai_query",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/changxiang/ai-query/conversations/<conversation_id>/delete",
+    "endpoint": "changxiang_ai_query_delete",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/departments/<department_id>",
+    "endpoint": "department_page",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/design-brainstorm",
+    "endpoint": "design_brainstorm.home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/design-brainstorm/categories",
+    "endpoint": "design_brainstorm.create_category",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/design-brainstorm/categories/<int:category_id>",
+    "endpoint": "design_brainstorm.edit_category",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/design-brainstorm/generate",
+    "endpoint": "design_brainstorm.generate",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/design-brainstorm/generations/<int:generation_id>/favorite",
+    "endpoint": "design_brainstorm.favorite_generation",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/design-brainstorm/images/generate",
+    "endpoint": "design_brainstorm.generate_image_placeholder",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/design-brainstorm/prompts",
+    "endpoint": "design_brainstorm.create_prompt",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/design-brainstorm/prompts/<int:prompt_id>",
+    "endpoint": "design_brainstorm.edit_prompt",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/design-brainstorm/prompts/<int:prompt_id>/active",
+    "endpoint": "design_brainstorm.toggle_prompt",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/design-brainstorm/seed/product-library",
+    "endpoint": "design_brainstorm.seed_from_product_library",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/erp/materials-erp/boms",
+    "endpoint": "create_materials_erp_bom_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/erp/materials-erp/materials",
+    "endpoint": "create_materials_erp_material_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/erp/materials-erp/materials/update",
+    "endpoint": "update_materials_erp_material_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/erp/materials-erp/outbound",
+    "endpoint": "create_materials_erp_outbound_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/erp/materials-erp/outbound/manual",
+    "endpoint": "create_materials_erp_manual_outbound_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/erp/materials-erp/purchases",
+    "endpoint": "create_materials_erp_purchase_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/erp/materials-erp/sales",
+    "endpoint": "create_materials_erp_sales_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/erp/materials-erp/suppliers",
+    "endpoint": "create_materials_erp_supplier_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/erp/materials-erp/units",
+    "endpoint": "create_materials_erp_unit_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/favicon.ico",
+    "endpoint": "favicon",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/health",
+    "endpoint": "health",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/login",
+    "endpoint": "login",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/logout",
+    "endpoint": "logout",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp",
+    "endpoint": "materials_erp_home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/export",
+    "endpoint": "export_materials_erp_data",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/save",
+    "endpoint": "save_materials_erp_workspace",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/tab/close",
+    "endpoint": "close_materials_erp_tab",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/template",
+    "endpoint": "download_materials_erp_template",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/inventory",
+    "endpoint": "materials_erp_v2_inventory",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/inventory/<kind>/<int:doc_id>/approval",
+    "endpoint": "materials_erp_v2_inventory_approval",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/inventory/document/<int:doc_id>",
+    "endpoint": "materials_erp_v2_inventory_detail",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/inventory/from-task/<int:task_id>/<operation>",
+    "endpoint": "materials_erp_v2_inventory_from_task",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/inventory/from/<source_kind>/<int:order_id>",
+    "endpoint": "materials_erp_v2_inventory_from_order",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/inventory/stocktake/<int:identifier>",
+    "endpoint": "materials_erp_v2_stocktake_detail",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/master",
+    "endpoint": "materials_erp_v2_master",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/master/<kind>/<int:identifier>",
+    "endpoint": "materials_erp_v2_master_detail",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/print/<kind>/<int:identifier>",
+    "endpoint": "materials_erp_v2_print",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/production",
+    "endpoint": "materials_erp_v2_production",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/production/bom/<int:bom_id>",
+    "endpoint": "materials_erp_v2_bom_detail",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/production/from-sales/<int:line_id>",
+    "endpoint": "materials_erp_v2_task_from_sales",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/production/shortage",
+    "endpoint": "materials_erp_v2_shortage",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/production/shortage/create",
+    "endpoint": "materials_erp_v2_shortage_create",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/production/task/<int:task_id>",
+    "endpoint": "materials_erp_v2_task_detail",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase",
+    "endpoint": "materials_erp_v2_purchase",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase/<int:order_id>",
+    "endpoint": "materials_erp_v2_purchase_detail",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase/<int:order_id>/approval",
+    "endpoint": "materials_erp_v2_purchase_approval",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase/import",
+    "endpoint": "materials_erp_v2_purchase_import",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase/import/<token>",
+    "endpoint": "materials_erp_v2_purchase_import_batch",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase/import/<token>/errors",
+    "endpoint": "materials_erp_v2_purchase_import_errors",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase/import/template",
+    "endpoint": "materials_erp_v2_purchase_import_template",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase/payments",
+    "endpoint": "materials_erp_v2_payments",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase/payments/<int:doc_id>",
+    "endpoint": "materials_erp_v2_payment_detail",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase/payments/new",
+    "endpoint": "materials_erp_v2_payment_create",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/purchase/plans",
+    "endpoint": "materials_erp_v2_purchase_plans",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/q8-sync",
+    "endpoint": "materials_erp_q8_sync",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/sales",
+    "endpoint": "materials_erp_sales_v2",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/sales/<int:order_id>",
+    "endpoint": "materials_erp_sales_detail",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/sales/<int:order_id>/approval",
+    "endpoint": "materials_erp_sales_approval",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/sales/<int:order_id>/draft-state",
+    "endpoint": "materials_erp_sales_draft_state",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/sales/bulk",
+    "endpoint": "materials_erp_sales_bulk",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/sales/import",
+    "endpoint": "materials_erp_sales_import_preview",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/sales/import/<token>",
+    "endpoint": "materials_erp_sales_import_batch",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/sales/import/<token>/errors",
+    "endpoint": "materials_erp_sales_import_errors",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/sales/new",
+    "endpoint": "materials_erp_sales_new",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/sales/trash",
+    "endpoint": "materials_erp_sales_trash",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/settings",
+    "endpoint": "materials_erp_v2_settings",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/materials-erp/v2/workspace",
+    "endpoint": "materials_erp_v2_workspace",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval",
+    "endpoint": "packaging_approval_home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/attachments/<int:attachment_id>/download",
+    "endpoint": "download_packaging_approval_comment_attachment",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/comments/<int:comment_id>/delete",
+    "endpoint": "delete_packaging_approval_comment_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/comments/<int:comment_id>/resolve",
+    "endpoint": "resolve_packaging_approval_comment_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/comments/<int:comment_id>/star",
+    "endpoint": "star_packaging_approval_comment_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/download",
+    "endpoint": "download_packaging_approval_archive",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/notifications",
+    "endpoint": "packaging_approval_notifications",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/notifications/read",
+    "endpoint": "mark_packaging_approval_notifications_read",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects",
+    "endpoint": "create_packaging_approval_project_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>",
+    "endpoint": "packaging_approval_project_detail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/activity",
+    "endpoint": "packaging_approval_project_activity",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/ai-review",
+    "endpoint": "run_packaging_approval_ai_review_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/ai-reviews/<int:review_id>/issues/ignore",
+    "endpoint": "ignore_packaging_approval_ai_review_issue_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/archive",
+    "endpoint": "archive_packaging_approval_project_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/bookmark",
+    "endpoint": "toggle_packaging_approval_page_bookmark_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/comments",
+    "endpoint": "add_packaging_approval_comment_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/comments/<int:comment_id>/reply",
+    "endpoint": "reply_packaging_approval_comment_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/decisions",
+    "endpoint": "set_packaging_approval_decision_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/decisions/withdraw",
+    "endpoint": "withdraw_packaging_approval_decision_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/delete",
+    "endpoint": "delete_packaging_approval_project_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/participants",
+    "endpoint": "set_packaging_approval_participants_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/product",
+    "endpoint": "packaging_product_link",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/product",
+    "endpoint": "packaging_product_search",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/restore",
+    "endpoint": "restore_packaging_approval_project_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/send-to-customer",
+    "endpoint": "send_packaging_approval_to_customer_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/projects/<int:project_id>/versions",
+    "endpoint": "add_packaging_approval_version_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/reference-table",
+    "endpoint": "upload_packaging_reference_table_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/reference-table/download",
+    "endpoint": "download_packaging_reference_table_route",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/versions/<int:version_id>/download",
+    "endpoint": "download_packaging_approval_version",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/versions/<int:version_id>/page-image",
+    "endpoint": "preview_packaging_approval_version_image",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/versions/<int:version_id>/preview",
+    "endpoint": "preview_packaging_approval_version",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/packaging-approval/versions/<int:version_id>/thumbnail",
+    "endpoint": "preview_packaging_approval_version_thumbnail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325",
+    "endpoint": "admin_index",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/ai",
+    "endpoint": "admin_ai_logs",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/generated-files/<int:file_id>/download",
+    "endpoint": "admin_generated_download",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/maintenance",
+    "endpoint": "admin_maintenance",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/packaging-approval",
+    "endpoint": "admin_packaging_approval",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/packaging-approval/manual-notify",
+    "endpoint": "admin_packaging_approval_manual_notify",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/storage",
+    "endpoint": "admin_storage",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/tools",
+    "endpoint": "admin_tools",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/tools/dingtalk-bot",
+    "endpoint": "admin_dingtalk_bot_control",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/tools/dingtalk-test-message",
+    "endpoint": "admin_dingtalk_test_message",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/tools/overrides",
+    "endpoint": "admin_tool_overrides",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/uploads",
+    "endpoint": "admin_uploads",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/uploads/<int:upload_id>/download",
+    "endpoint": "admin_upload_download",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/usage",
+    "endpoint": "admin_usage",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/usage/dingtalk-dashboard",
+    "endpoint": "admin_dingtalk_usage_dashboard",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/usage/dingtalk-dashboard.json",
+    "endpoint": "admin_dingtalk_usage_dashboard_api",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/usage/dingtalk-dashboard/send",
+    "endpoint": "admin_send_dingtalk_usage_dashboard",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/users",
+    "endpoint": "admin_users",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/portal-admin-0b26b795cda93325/website",
+    "endpoint": "admin_website_analytics",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-import-conversion",
+    "endpoint": "product_import_conversion_home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-import-conversion/catalog",
+    "endpoint": "update_product_import_conversion_catalog",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-import-conversion/convert",
+    "endpoint": "run_product_import_conversion",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library",
+    "endpoint": "product_library_home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/assets/<int:asset_id>/delete",
+    "endpoint": "delete_product_library_asset_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/assets/<int:asset_id>/download",
+    "endpoint": "download_product_library_asset",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/assets/<int:asset_id>/preview",
+    "endpoint": "preview_product_library_asset",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/assets/<int:asset_id>/thumbnail/<variant>",
+    "endpoint": "thumbnail_product_library_asset",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates",
+    "endpoint": "candidate_pool_home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/<uuid:candidate_id>",
+    "endpoint": "candidate_pool_detail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/<uuid:candidate_id>/archive",
+    "endpoint": "candidate_pool_archive",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/<uuid:candidate_id>/assets/<int:asset_id>/preview",
+    "endpoint": "candidate_pool_asset_preview",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/<uuid:candidate_id>/assets/<int:asset_id>/thumbnail/<variant>",
+    "endpoint": "candidate_pool_asset_thumbnail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/<uuid:candidate_id>/category",
+    "endpoint": "candidate_pool_set_category",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/<uuid:candidate_id>/create-product",
+    "endpoint": "candidate_pool_create_product",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/<uuid:candidate_id>/tags/<int:tag_id>/revise",
+    "endpoint": "candidate_pool_revise_tag",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/<uuid:candidate_id>/tags/decision",
+    "endpoint": "candidate_pool_tag_decision",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/upload",
+    "endpoint": "candidate_pool_upload",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/uploads",
+    "endpoint": "candidate_intake_home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/uploads/<uuid:item_id>/preview",
+    "endpoint": "candidate_intake_asset_preview",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/candidates/uploads/<uuid:item_id>/thumbnail/<variant>",
+    "endpoint": "candidate_intake_asset_thumbnail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/categories",
+    "endpoint": "create_product_library_category_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/categories/<int:category_id>",
+    "endpoint": "update_product_library_category_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/categories/<int:category_id>/merge",
+    "endpoint": "merge_product_library_category_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/category-suggestions/<int:suggestion_id>/accept",
+    "endpoint": "accept_product_library_category_suggestion",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/category-suggestions/<int:suggestion_id>/reject",
+    "endpoint": "reject_product_library_category_suggestion",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/export",
+    "endpoint": "export_product_library_data",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/import",
+    "endpoint": "import_product_library_products",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/inbox",
+    "endpoint": "upload_product_library_inbox",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/products",
+    "endpoint": "create_product_library_product_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/products/<int:product_id>",
+    "endpoint": "update_product_library_product_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/products/<int:product_id>/delete",
+    "endpoint": "delete_product_library_product_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/products/<int:product_id>/editor",
+    "endpoint": "product_library_product_editor",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/products/<int:product_id>/qr",
+    "endpoint": "download_product_library_qr_pdf",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/public-fields",
+    "endpoint": "update_product_library_public_fields_route",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/public/<token>.pdf",
+    "endpoint": "public_product_library_pdf",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/search-index/rebuild",
+    "endpoint": "rebuild_product_library_search_index",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-library/template",
+    "endpoint": "download_product_library_template",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/trend-reports",
+    "endpoint": "product_matcher_selection_reports",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/trend-reports/<report_id>",
+    "endpoint": "product_matcher_selection_report_detail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-library/trend-reports/<report_id>/references/<reference_id>",
+    "endpoint": "product_matcher_selection_report_reference",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-workflow",
+    "endpoint": "product_workflow.home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-workflow/api/commands",
+    "endpoint": "product_workflow.commands",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-workflow/api/inbox/read",
+    "endpoint": "product_workflow.read_inbox",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-workflow/api/overview",
+    "endpoint": "product_workflow.overview",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-workflow/api/projects/<project_id>",
+    "endpoint": "product_workflow.project_api",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-workflow/api/projects/<project_id>/attachments",
+    "endpoint": "product_workflow.upload",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-workflow/api/projects/<project_id>/events/<int:event_id>",
+    "endpoint": "product_workflow.event_api",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-workflow/api/projects/<project_id>/history",
+    "endpoint": "product_workflow.older_history",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-workflow/api/settings",
+    "endpoint": "product_workflow.settings",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/product-workflow/attachments/<attachment_id>",
+    "endpoint": "product_workflow.download",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/product-workflow/projects/<project_id>",
+    "endpoint": "product_workflow.detail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts",
+    "endpoint": "purchase_contracts.home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/amendments",
+    "endpoint": "purchase_contracts.amendment_index",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/approvals",
+    "endpoint": "purchase_contracts.approvals",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/configure",
+    "endpoint": "purchase_contracts.configure",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/contacts",
+    "endpoint": "purchase_contracts.save_contact",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/contacts/download",
+    "endpoint": "purchase_contracts.download_contacts",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/contacts/import",
+    "endpoint": "purchase_contracts.import_contacts",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/contracts",
+    "endpoint": "purchase_contracts.contracts",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/contracts/<ident>",
+    "endpoint": "purchase_contracts.detail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/contracts/<ident>/action",
+    "endpoint": "purchase_contracts.action",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/contracts/<ident>/amendments",
+    "endpoint": "purchase_contracts.amendment_detail",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/contracts/<ident>/download",
+    "endpoint": "purchase_contracts.original_download",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/contracts/<ident>/returns/upload",
+    "endpoint": "purchase_contracts.upload_return",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/contracts/<ident>/workflow",
+    "endpoint": "purchase_contracts.workflow",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/files/<ident>",
+    "endpoint": "purchase_contracts.file",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/files/<ident>/preview",
+    "endpoint": "purchase_contracts.preview",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/finance",
+    "endpoint": "purchase_contracts.finance",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/generate",
+    "endpoint": "purchase_contracts.generate",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/historical",
+    "endpoint": "purchase_contracts.historical",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/import",
+    "endpoint": "purchase_contracts.import_plan",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/setup",
+    "endpoint": "purchase_contracts.setup",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/shipments",
+    "endpoint": "purchase_contracts.shipments",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/shipments/<ident>/status",
+    "endpoint": "purchase_contracts.shipment_status",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/shipments/filter-options",
+    "endpoint": "purchase_contracts.shipment_filter_options",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/stamp",
+    "endpoint": "purchase_contracts.stamp",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/supplier-document",
+    "endpoint": "purchase_contracts.supplier_document",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/suppliers",
+    "endpoint": "purchase_contracts.suppliers",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/wecom/configure",
+    "endpoint": "purchase_contracts.wecom_configure",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/purchase-contracts/wecom/retry",
+    "endpoint": "purchase_contracts.wecom_retry",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/assistant",
+    "endpoint": "run_assistant",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/assistant/file-guide",
+    "endpoint": "run_assistant_file_guide",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/assistant/reset",
+    "endpoint": "reset_assistant",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/bank-project-merge",
+    "endpoint": "run_bank_project_merge",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/changxiang-sales-import/customer-map/update",
+    "endpoint": "update_changxiang_customer_map",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/changxiang-sales-import/stage-one",
+    "endpoint": "run_changxiang_sales_import_stage_one",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/changxiang-sales-import/stage-two",
+    "endpoint": "run_changxiang_sales_import_stage_two",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/changxiang-sales-import/target-map/update",
+    "endpoint": "update_changxiang_target_map",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/customs",
+    "endpoint": "run_customs",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/domestic",
+    "endpoint": "run_domestic",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/ecosurety-components",
+    "endpoint": "run_ecosurety_components",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/excel-compressor",
+    "endpoint": "run_excel_compressor",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/excel-header-merge",
+    "endpoint": "run_excel_header_merge",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/formula-simplifier",
+    "endpoint": "run_formula_simplifier",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/inspection-application-merge",
+    "endpoint": "run_inspection_application_merge",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/inspection-spot-auditors",
+    "endpoint": "save_inspection_spot_auditors",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/inspection-spot-report",
+    "endpoint": "run_inspection_spot_report",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/inspection-update-check",
+    "endpoint": "run_inspection_update_check",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/invoice-name-merge",
+    "endpoint": "run_invoice_name_merge",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/label-split",
+    "endpoint": "run_label_split",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/label-split/product-map",
+    "endpoint": "save_label_product_map",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/mark-tools/bts",
+    "endpoint": "run_bts_mark",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/mark-tools/cambodia",
+    "endpoint": "run_mark_tools_cambodia",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/mark-tools/cambodia-christmas",
+    "endpoint": "run_mark_tools_cambodia_christmas",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/mark-tools/christmas",
+    "endpoint": "run_christmas_mark",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/mark-tools/standard",
+    "endpoint": "run_mark_tools_standard",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/paper-grid-transfer",
+    "endpoint": "run_paper_grid_transfer",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/pdf-to-excel",
+    "endpoint": "run_pdf_to_excel",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/pickup-payment-summary",
+    "endpoint": "run_pickup_payment_summary",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/process-performance-merge",
+    "endpoint": "run_process_performance_merge",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/purchase-inbound",
+    "endpoint": "run_purchase_inbound",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/purchase-inbound-dispatch",
+    "endpoint": "run_purchase_dispatch",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/purchase-remark-names",
+    "endpoint": "run_purchase_remark_names",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/purchase-supplier-addresses",
+    "endpoint": "run_purchase_supplier_address_fill",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/purchase-supplier-addresses/update",
+    "endpoint": "update_purchase_supplier_address_book",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/purchase-supplier-map",
+    "endpoint": "save_purchase_supplier_map",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/purchase-supplier-split",
+    "endpoint": "run_purchase_supplier_split",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/quality-checklist-spec-agent",
+    "endpoint": "run_quality_checklist_spec_agent",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/quality-translation-agent",
+    "endpoint": "run_quality_translation_agent",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/sales-email-agent",
+    "endpoint": "run_sales_email_agent",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/run/sales-email-agent/reset",
+    "endpoint": "reset_sales_email_agent",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>",
+    "endpoint": "script_tool_page",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/run",
+    "endpoint": "run_script_tool",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/salary-reconcile/jobs/<job_id>/apply",
+    "endpoint": "apply_salary_reconcile_job",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/salary-reconcile/jobs/<job_id>/cutting-detail/download",
+    "endpoint": "download_salary_reconcile_cutting_detail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/salary-reconcile/jobs/<job_id>/download",
+    "endpoint": "download_salary_reconcile_job",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/salary-reconcile/jobs/<job_id>/employee-editor/<department_key>",
+    "endpoint": "salary_reconcile_employee_editor",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/salary-reconcile/jobs/<job_id>/employee-editor/<department_key>/draft",
+    "endpoint": "save_salary_reconcile_employee_editor_draft",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/salary-reconcile/jobs/<job_id>/employee-editor/<department_key>/save",
+    "endpoint": "save_salary_reconcile_employee_editor",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/salary-reconcile/jobs/<job_id>/employee-salary",
+    "endpoint": "run_salary_reconcile_employee_salary",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/salary-reconcile/jobs/<job_id>/employee-salary/download",
+    "endpoint": "download_salary_reconcile_employee_salary",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/salary-reconcile/jobs/<job_id>/sheet-merge",
+    "endpoint": "run_salary_reconcile_sheet_merge",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/script-tools/<script_id>/salary-reconcile/start",
+    "endpoint": "start_salary_reconcile_job",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/scripts/<script_id>",
+    "endpoint": "script_page",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/scripts/<script_id>/run",
+    "endpoint": "run_script",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/setup-admin",
+    "endpoint": "setup_admin",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files",
+    "endpoint": "shared_files.home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/batch",
+    "endpoint": "shared_files.batch",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/entries",
+    "endpoint": "shared_files.entries",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/files/<node_id>/preview",
+    "endpoint": "shared_files.preview_status",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/files/<node_id>/preview",
+    "endpoint": "shared_files.start_preview",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/files/<node_id>/supplement",
+    "endpoint": "shared_files.supplement",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/files/<node_id>/supplement/remove",
+    "endpoint": "shared_files.remove_supplement",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/folders",
+    "endpoint": "shared_files.create_folder",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/managers",
+    "endpoint": "shared_files.managers",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/move-folders",
+    "endpoint": "shared_files.move_folders",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/nodes/<node_id>/delete",
+    "endpoint": "shared_files.delete",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/nodes/<node_id>/permissions",
+    "endpoint": "shared_files.permissions",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/nodes/<node_id>/rename",
+    "endpoint": "shared_files.rename",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/nodes/<node_id>/restore",
+    "endpoint": "shared_files.restore",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/api/upload",
+    "endpoint": "shared_files.upload",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/shared-files/files/<node_id>",
+    "endpoint": "shared_files.detail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/shared-files/files/<node_id>/download",
+    "endpoint": "shared_files.download",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/shared-files/files/<node_id>/preview-content",
+    "endpoint": "shared_files.preview_asset",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/<tool_id>",
+    "endpoint": "tool_page",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/changxiang-sales-import/customer-map/download",
+    "endpoint": "download_changxiang_customer_map",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/changxiang-sales-import/target-map/download",
+    "endpoint": "download_changxiang_target_map",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/ecosurety-components",
+    "endpoint": "ecosurety_components_home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/ecosurety-components/import",
+    "endpoint": "import_ecosurety_components",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/tools/ecosurety-components/template",
+    "endpoint": "download_ecosurety_components_template",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/inspection-spot-auditors/download",
+    "endpoint": "download_inspection_spot_auditors",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/inspection-spot-report/results/<token>/download",
+    "endpoint": "download_inspection_spot_result",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/inspection-spot-report/template/download",
+    "endpoint": "download_inspection_spot_template",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/label-split/product-map/download",
+    "endpoint": "download_label_product_map",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/purchase-contracts",
+    "endpoint": "purchase_contracts.legacy_home",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/tools/purchase-contracts/<path:subpath>",
+    "endpoint": "purchase_contracts.legacy_path",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
+  {
+    "rule": "/tools/purchase-supplier-addresses/download",
+    "endpoint": "download_purchase_supplier_address_book",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/tools/purchase-supplier-map/download",
+    "endpoint": "download_purchase_supplier_map",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/website-content",
+    "endpoint": "website_content.home",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/website-content/api/apply",
+    "endpoint": "website_content.apply",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/website-content/api/draft",
+    "endpoint": "website_content.draft",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/website-content/api/image-history",
+    "endpoint": "website_content.image_history",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/website-content/api/images",
+    "endpoint": "website_content.upload",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/website-content/api/restore",
+    "endpoint": "website_content.restore",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/website-content/api/save",
+    "endpoint": "website_content.save",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "rule": "/website-content/api/versions",
+    "endpoint": "website_content.versions",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/website-content/api/versions/<int:revision>",
+    "endpoint": "website_content.version_detail",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/website-content/images/<name>",
+    "endpoint": "website_content.preview_image",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/website-content/public",
+    "endpoint": "website_content.public",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "rule": "/website-content/public/images/<name>",
+    "endpoint": "website_content.public_image",
+    "methods": [
+      "GET"
+    ]
+  }
+]

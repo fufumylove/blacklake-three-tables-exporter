@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>管理员后台 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260826-guest-access-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260606-dingtalk-at-2') }}" defer></script>
+  </head>
+  <body class="admin-console-page">
+    <div class="page-shell">
+      {% include "_admin_nav.html" %}
+
+      <section class="auth-card auth-card-wide admin-console-card">
+        <div class="admin-page-header">
+          <div class="admin-page-title">
+            <p class="panel-label">ADMIN CONSOLE</p>
+            <h1>账号管理</h1>
+            <p class="directory-copy">只有管理员可以创建账号、调整权限、停用用户和重置密码。这里的布局按“资料 / 权限 / 安全”分区，方便日常维护。</p>
+          </div>
+          <div class="admin-summary-row">
+            <article class="admin-metric">
+              <span>账号总数</span>
+              <strong>{{ users|length }}</strong>
+              <small>当前登记账号</small>
+            </article>
+            <article class="admin-metric">
+              <span>启用管理员</span>
+              <strong>{{ active_admin_total }}</strong>
+              <small>至少保留 1 个</small>
+            </article>
+          </div>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <section class="flash-stack">
+              {% for message in messages %}
+                <div class="flash">{{ message }}</div>
+              {% endfor %}
+            </section>
+          {% endif %}
+        {% endwith %}
+
+        <section class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">CREATE USER</p>
+              <h2>创建新账号</h2>
+              <p>内部账号保持现有权限；游客账号只能作为普通用户，并且必须设置未来到期时间和至少一个可用工具。</p>
+            </div>
+          </div>
+
+          <form class="admin-create-grid" action="{{ url_for('admin_users') }}" method="post">
+            <input type="hidden" name="action" value="create_user" />
+            <label class="field-block">
+              <span class="field-label">用户名 / 显示名称</span>
+              <input class="text-input" type="text" name="username" placeholder="例如：张三" required />
+            </label>
+            <label class="field-block">
+              <span class="field-label">账号类型</span>
+              <select class="text-input" name="account_type">
+                <option value="internal">内部账号</option>
+                <option value="guest">游客账号</option>
+              </select>
+              <small class="field-help">游客保存时会强制使用普通用户角色；内部账号会自动清空到期时间和工具白名单。</small>
+            </label>
+            <label class="field-block">
+              <span class="field-label">角色</span>
+              <select class="text-input" name="role">
+                <option value="user">普通用户</option>
+                <option value="admin">管理员</option>
+              </select>
+            </label>
+            <label class="field-block">
+              <span class="field-label">游客到期时间（上海时间）</span>
+              <input class="text-input" type="datetime-local" name="expires_at" />
+              <small class="field-help">仅游客账号生效，必须晚于当前时间。</small>
+            </label>
+            <label class="field-block">
+              <span class="field-label">所属部门</span>
+              <select class="text-input" name="department_id">
+                <option value="">未设置</option>
+                {% for department in departments %}
+                <option value="{{ department.id }}">{{ department.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="field-block">
+              <span class="field-label">岗位说明</span>
+              <input class="text-input" type="text" name="job_title" placeholder="例如：采购、营销、财务" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">钉钉手机号（推荐）</span>
+              <input class="text-input" type="text" name="dingtalk_mobile" placeholder="用于机器人 @，支持 +86 和空格自动清洗" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">钉钉 userId（备选）</span>
+              <input class="text-input" type="text" name="dingtalk_userid" placeholder="不是姓名或群昵称，必须是企业通讯录 userId" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">钉钉 unionId（待办）</span>
+              <input class="text-input" type="text" name="dingtalk_unionid" placeholder="用于钉钉待办，和机器人 @ 的 userId 不同" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">群内 @ 名称（例外）</span>
+              <input class="text-input" type="text" name="dingtalk_mention_name" placeholder="例如：RITA王晓晓；普通人留空" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">初始密码</span>
+              <input class="text-input" type="password" name="password" required />
+            </label>
+            <label class="field-block">
+              <span class="field-label">确认密码</span>
+              <input class="text-input" type="password" name="password_confirm" required />
+            </label>
+            <div class="admin-access-policy-fields">
+              <details class="admin-access-tool-picker">
+                <summary>选择游客可使用的工具（按部门展开）</summary>
+                <p class="field-help">仅游客账号使用这些授权；至少勾选一个。内部账号提交后不会保留这些选择。</p>
+                <div class="admin-access-tool-groups">
+                  {% for group in tool_access_groups %}
+                  <fieldset class="checkbox-fieldset admin-access-tool-group">
+                    <legend class="field-label">{{ group.name }}</legend>
+                    <div class="checkbox-card-grid">
+                      {% for tool in group.tools %}
+                      <label class="checkbox-card-option">
+                        <input type="checkbox" name="allowed_tool_keys" value="{{ tool.catalog_key }}" />
+                        <span>
+                          <strong>{{ tool.name }}</strong>
+                          <small>{{ tool.source_kind_label }}{% if tool.summary %} · {{ tool.summary }}{% endif %}</small>
+                        </span>
+                      </label>
+                      {% endfor %}
+                    </div>
+                  </fieldset>
+                  {% endfor %}
+                </div>
+              </details>
+            </div>
+            <div class="admin-action-row">
+              <button class="tool-button tool-button-inline" type="submit">创建账号</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">USER DIRECTORY</p>
+              <h2>现有账号</h2>
+              <p>关键词搜索和部门筛选二选一使用；每个账号都拆成资料、权限、安全三个操作区，减少在同一张卡里来回找按钮。</p>
+            </div>
+          </div>
+
+          <div class="admin-user-search-row">
+            <label class="tool-search-field admin-user-search">
+              <i data-lucide="search"></i>
+              <input class="text-input" type="search" placeholder="搜索姓名、用户名、部门、岗位、钉钉 @ 名称、角色或状态" data-admin-user-search />
+            </label>
+            <label class="admin-user-filter-field">
+              <span class="field-label">部门筛选</span>
+              <select class="text-input" data-admin-user-department-filter>
+                <option value="">全部部门</option>
+                <option value="__empty__">未设置部门</option>
+                {% for department in departments %}
+                <option value="{{ department.id }}">{{ department.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <div class="mini-tags admin-user-search-count" aria-live="polite">
+              <span>显示 <strong data-admin-user-visible-count>{{ users|length }}</strong> / <strong data-admin-user-total-count>{{ users|length }}</strong></span>
+            </div>
+          </div>
+
+          <div class="admin-account-stack" data-admin-user-directory>
+            {% for user in users %}
+            {% set user_department_name = user.department_id|department_name %}
+            {% set dingtalk_precise = user.dingtalk_mobile or user.dingtalk_userid %}
+            {% set dingtalk_todo = user.dingtalk_unionid %}
+            {% set dingtalk_alias = user.dingtalk_mention_name %}
+            <article
+              class="admin-account-card"
+              data-admin-user-card
+              data-admin-user-department="{{ user.department_id or '' }}"
+              data-search="{{ user.display_name or '' }} {{ user.username }} {{ user_department_name }} {{ user.job_title or '' }} {{ user.dingtalk_mobile or '' }} {{ user.dingtalk_userid or '' }} {{ user.dingtalk_unionid or '' }} {{ user.dingtalk_mention_name or '' }} {{ '例外@ 群内名称' if dingtalk_alias else ('精准@ 手机号 userId' if dingtalk_precise else '默认姓名@') }} {{ '待办已配置 unionId' if dingtalk_todo else '待办未配置 unionId' }} {{ '管理员 admin' if user.role == 'admin' else '普通用户 user' }} {{ '游客账号 guest 已过期 expired' if user.account_type == 'guest' and user.is_expired else ('游客账号 guest' if user.account_type == 'guest' else '内部账号 internal') }} {{ user.allowed_tool_names|join(' ') }} {{ '启用中 启用 active' if user.is_active else '已停用 停用 inactive' }} {{ user.created_at|datetime_human }} {{ user.last_login_at|datetime_human }}"
+            >
+              <div class="admin-account-top">
+                <div class="admin-account-identity">
+                  <h3>{{ user.display_name or user.username }}</h3>
+                  {% if user.display_name and user.display_name != user.username %}
+                  <p class="admin-account-subline">{{ user.username }}</p>
+                  {% endif %}
+                  <p class="admin-account-subline">
+                    {{ user_department_name }}
+                    {% if user.job_title %}
+                    <span>·</span> {{ user.job_title }}
+                    {% else %}
+                    <span>·</span> 暂无岗位说明
+                    {% endif %}
+                  </p>
+                </div>
+                <div class="mini-tags admin-tag-group">
+                  <span>{{ '管理员' if user.role == 'admin' else '普通用户' }}</span>
+                  <span>{{ '游客账号' if user.account_type == 'guest' else '内部账号' }}</span>
+                  {% if user.account_type == 'guest' %}
+                  <span class="{{ 'admin-dingtalk-tag-missing' if user.is_expired else 'admin-dingtalk-tag-ready' }}">
+                    {{ '已过期' if user.is_expired else '有效期内' }}
+                  </span>
+                  {% endif %}
+                  <span>{{ '启用中' if user.is_active else '已停用' }}</span>
+                  <span class="{{ 'admin-dingtalk-tag-alias' if dingtalk_alias else ('admin-dingtalk-tag-ready' if dingtalk_precise else 'admin-dingtalk-tag-default') }}">
+                    {{ '例外@' if dingtalk_alias else ('精准@' if dingtalk_precise else '默认姓名@') }}
+                  </span>
+                  <span class="{{ 'admin-dingtalk-tag-ready' if dingtalk_todo else 'admin-dingtalk-tag-missing' }}">
+                    {{ '待办已配' if dingtalk_todo else '待办未配' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="admin-account-meta">
+                <span>创建时间 {{ user.created_at|datetime_human }}</span>
+                <span>最近登录 {{ user.last_login_at|datetime_human }}</span>
+                {% if user.account_type == 'guest' %}
+                <span>游客到期 {{ user.expires_at|datetime_human }}</span>
+                <span>
+                  已授权 {{ user.allowed_tool_count }} 个工具
+                  {% if user.allowed_tool_names %}：{{ user.allowed_tool_names|join('、') }}{% endif %}
+                  {% if user.unknown_tool_count %}（另有 {{ user.unknown_tool_count }} 项已失效授权）{% endif %}
+                </span>
+                {% else %}
+                <span>内部账号不受游客工具白名单限制</span>
+                {% endif %}
+              </div>
+
+              <div class="admin-account-layout">
+                <section class="admin-form-panel">
+                  <p class="panel-label">PROFILE</p>
+                  <h3>资料设置</h3>
+                  <p>维护显示名称、部门、岗位和钉钉 @ 目标；少数群昵称不一致的人，在这里填群内 @ 名称。</p>
+                  <form class="auth-form admin-compact-form" action="{{ url_for('admin_users') }}" method="post">
+                    <input type="hidden" name="action" value="update_profile" />
+                    <input type="hidden" name="user_id" value="{{ user.id }}" />
+                    <label class="field-block">
+                      <span class="field-label">显示名称</span>
+                      <input class="text-input" type="text" name="display_name" value="{{ user.display_name or '' }}" />
+                    </label>
+                    <label class="field-block">
+                      <span class="field-label">所属部门</span>
+                      <select class="text-input" name="department_id">
+                        <option value="">未设置</option>
+                        {% for department in departments %}
+                        <option value="{{ department.id }}" {% if user.department_id == department.id %}selected{% endif %}>{{ department.name }}</option>
+                        {% endfor %}
+                      </select>
+                    </label>
+                    <label class="field-block">
+                      <span class="field-label">岗位说明</span>
+                      <input class="text-input" type="text" name="job_title" value="{{ user.job_title or '' }}" />
+                    </label>
+                    <label class="field-block">
+                      <span class="field-label">钉钉手机号（推荐）</span>
+                      <input class="text-input" type="text" name="dingtalk_mobile" value="{{ user.dingtalk_mobile or '' }}" placeholder="用于机器人 @，支持 +86 和空格自动清洗" />
+                      <small class="field-help">机器人会优先用手机号触发钉钉蓝色 @；接收人展示仍使用下方群内 @ 名称。</small>
+                    </label>
+                    <label class="field-block">
+                      <span class="field-label">钉钉 userId（备选）</span>
+                      <input class="text-input" type="text" name="dingtalk_userid" value="{{ user.dingtalk_userid or '' }}" placeholder="不是姓名或群昵称，必须是企业通讯录 userId" />
+                      <small class="field-help">只有确认这是钉钉企业 userId 时再填；括号里的群昵称不一定等于 userId。</small>
+                    </label>
+                    <label class="field-block">
+                      <span class="field-label">钉钉 unionId（待办）</span>
+                      <input class="text-input" type="text" name="dingtalk_unionid" value="{{ user.dingtalk_unionid or '' }}" placeholder="用于钉钉待办，和 userId 不是同一个字段" />
+                      <small class="field-help">包装设计稿待办会发给这个 unionId；没有填时只保留群通知，不创建个人待办。</small>
+                    </label>
+                    <label class="field-block">
+                      <span class="field-label">群内 @ 名称（例外）</span>
+                      <input class="text-input" type="text" name="dingtalk_mention_name" value="{{ user.dingtalk_mention_name or '' }}" placeholder="例如：RITA王晓晓；普通人留空" />
+                      <small class="field-help">留空时按显示名称 @；这里用于王晓晓这类群内名称不一致的少数人。</small>
+                    </label>
+                    <div class="admin-action-row">
+                      <button class="tool-link" type="submit">保存资料</button>
+                    </div>
+                  </form>
+                </section>
+
+                <section class="admin-form-panel">
+                  <p class="panel-label">ACCESS</p>
+                  <h3>权限控制</h3>
+                  <p>账号类型、角色、游客有效期和工具授权会一起保存。把账号改回内部账号时，到期时间和游客授权会被清空。</p>
+                  <form class="auth-form admin-compact-form admin-access-policy-form" action="{{ url_for('admin_users') }}" method="post">
+                    <input type="hidden" name="action" value="update_access_policy" />
+                    <input type="hidden" name="user_id" value="{{ user.id }}" />
+                    <label class="field-block">
+                      <span class="field-label">账号类型</span>
+                      <select class="text-input" name="account_type">
+                        <option value="internal" {% if user.account_type != 'guest' %}selected{% endif %}>内部账号</option>
+                        <option value="guest" {% if user.account_type == 'guest' %}selected{% endif %}>游客账号</option>
+                      </select>
+                    </label>
+                    <label class="field-block">
+                      <span class="field-label">角色</span>
+                      <select class="text-input" name="role">
+                        <option value="user" {% if user.role == 'user' %}selected{% endif %}>普通用户</option>
+                        <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>管理员</option>
+                      </select>
+                      <small class="field-help">游客保存时会强制为普通用户。</small>
+                    </label>
+                    <label class="field-block">
+                      <span class="field-label">游客到期时间（上海时间）</span>
+                      <input class="text-input" type="datetime-local" name="expires_at" value="{{ user.expires_at_input }}" />
+                      <small class="field-help">游客必须填写未来时间；内部账号会自动清空。</small>
+                    </label>
+                    <details class="admin-access-tool-picker" {% if user.account_type == 'guest' %}open{% endif %}>
+                      <summary>游客工具授权（当前 {{ user.allowed_tool_count }} 项）</summary>
+                      <p class="field-help">游客至少需要一个有效工具。保存内部账号时，这些授权会全部清空。</p>
+                      <div class="admin-access-tool-groups">
+                        {% for group in tool_access_groups %}
+                        <fieldset class="checkbox-fieldset admin-access-tool-group">
+                          <legend class="field-label">{{ group.name }}</legend>
+                          <div class="checkbox-card-grid">
+                            {% for tool in group.tools %}
+                            <label class="checkbox-card-option">
+                              <input
+                                type="checkbox"
+                                name="allowed_tool_keys"
+                                value="{{ tool.catalog_key }}"
+                                {% if tool.catalog_key in user.allowed_tool_keys %}checked{% endif %}
+                              />
+                              <span>
+                                <strong>{{ tool.name }}</strong>
+                                <small>{{ tool.source_kind_label }}{% if tool.summary %} · {{ tool.summary }}{% endif %}</small>
+                              </span>
+                            </label>
+                            {% endfor %}
+                          </div>
+                        </fieldset>
+                        {% endfor %}
+                      </div>
+                    </details>
+                    <div class="admin-action-row">
+                      <button class="tool-link ghost-link" type="submit">保存账号权限</button>
+                    </div>
+                  </form>
+                  <div class="admin-inline-stack">
+                    <form class="admin-inline-form" action="{{ url_for('admin_users') }}" method="post">
+                      <input type="hidden" name="action" value="toggle_active" />
+                      <input type="hidden" name="user_id" value="{{ user.id }}" />
+                      <input type="hidden" name="target_active" value="{{ 0 if user.is_active else 1 }}" />
+                      <div class="admin-inline-note">
+                        <strong>账号状态</strong>
+                        <span>{{ '当前启用中，可继续登录和保留记录。' if user.is_active else '当前已停用，用户无法继续登录。' }}</span>
+                      </div>
+                      <button class="tool-link ghost-link" type="submit">{{ '停用账号' if user.is_active else '启用账号' }}</button>
+                    </form>
+
+                    <form class="admin-inline-form" action="{{ url_for('admin_users') }}" method="post">
+                      <input type="hidden" name="action" value="toggle_product_library_editor" />
+                      <input type="hidden" name="user_id" value="{{ user.id }}" />
+                      {% set product_library_guest_readonly = user.account_type == 'guest' %}
+                      {% set can_edit_product_library = not product_library_guest_readonly and (user.role == 'admin' or product_library_editor_map.get(user.id, False)) %}
+                      <input type="hidden" name="can_edit" value="{{ 0 if can_edit_product_library and user.role != 'admin' else 1 }}" />
+                      <div class="admin-inline-note">
+                        <strong>产品资料库</strong>
+                        <span>{{ '游客固定只能浏览查询。' if product_library_guest_readonly else ('管理员默认可维护。' if user.role == 'admin' else ('已开通维护权限。' if can_edit_product_library else '当前只能浏览查询。')) }}</span>
+                      </div>
+                      <button class="tool-link ghost-link" type="submit" {% if user.role == 'admin' or product_library_guest_readonly %}disabled{% endif %}>
+                        {{ '游客只读' if product_library_guest_readonly else ('默认维护' if user.role == 'admin' else ('取消维护权限' if can_edit_product_library else '开通维护权限')) }}
+                      </button>
+                    </form>
+
+                    {% for feature in feature_access_controls %}
+                    <form class="admin-inline-form" action="{{ url_for('admin_users') }}" method="post">
+                      <input type="hidden" name="action" value="toggle_feature_access" />
+                      <input type="hidden" name="user_id" value="{{ user.id }}" />
+                      <input type="hidden" name="feature_key" value="{{ feature.key }}" />
+                      {% set can_access_feature = user.role == 'admin' or feature_access_map.get(user.id, {}).get(feature.key, False) %}
+                      <input type="hidden" name="can_access" value="{{ 0 if can_access_feature and user.role != 'admin' else 1 }}" />
+                      <div class="admin-inline-note">
+                        <strong>{{ feature.label }}</strong>
+                        <span>{{ '管理员默认可使用。' if user.role == 'admin' else ('已开放给该账号。' if can_access_feature else '当前无法进入。') }}</span>
+                      </div>
+                      <button class="tool-link ghost-link" type="submit" {% if user.role == 'admin' %}disabled{% endif %}>
+                        {{ '默认开放' if user.role == 'admin' else ('取消授权' if can_access_feature else '开放功能') }}
+                      </button>
+                    </form>
+                    {% endfor %}
+                  </div>
+                </section>
+
+                <section class="admin-form-panel">
+                  <p class="panel-label">SECURITY</p>
+                  <h3>重置密码</h3>
+                  <p>只在需要时重置，保存后新密码立即生效。</p>
+                  <form class="auth-form admin-compact-form" action="{{ url_for('admin_users') }}" method="post">
+                    <input type="hidden" name="action" value="reset_password" />
+                    <input type="hidden" name="user_id" value="{{ user.id }}" />
+                    <label class="field-block">
+                      <span class="field-label">新密码</span>
+                      <input class="text-input" type="password" name="new_password" required />
+                    </label>
+                    <label class="field-block">
+                      <span class="field-label">确认新密码</span>
+                      <input class="text-input" type="password" name="password_confirm" required />
+                    </label>
+                    <div class="admin-action-row">
+                      <button class="tool-link ghost-link" type="submit">保存新密码</button>
+                    </div>
+                  </form>
+                </section>
+              </div>
+
+              <div class="admin-danger-row">
+                <form action="{{ url_for('admin_users') }}" method="post">
+                  <input type="hidden" name="action" value="delete_user" />
+                  <input type="hidden" name="user_id" value="{{ user.id }}" />
+                  <button class="tool-link ghost-link auth-danger" type="submit">删除账号</button>
+                </form>
+              </div>
+            </article>
+            {% endfor %}
+            <div class="tool-search-empty" data-admin-user-search-empty hidden>
+              <h3>没有匹配的账号</h3>
+              <p>换一个姓名、部门、岗位或状态关键词试试。</p>
+            </div>
+          </div>
+        </section>
+      </section>
+    </div>
+  </body>
+</html>

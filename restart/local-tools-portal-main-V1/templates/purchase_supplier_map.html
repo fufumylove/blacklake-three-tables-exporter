@@ -1,0 +1,247 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">PURCHASE DIRECTORY</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">当前维护状态</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">已填写 {{ purchase_supplier_map.stats.completed }}</span>
+            <span class="status-chip status-host">待补充 {{ purchase_supplier_map.stats.pending }}</span>
+            <span class="status-chip status-support">总计 {{ purchase_supplier_map.stats.total }}</span>
+          </div>
+          <p class="helper helper-spaced">
+            当前预览使用的日期代码是 <strong>{{ purchase_supplier_map.booking_code_hint }}</strong>。这里只是预览规则，真正生成时会按你上传文件标题里的日期重新计算。
+          </p>
+          <div class="detail-badge-row detail-badge-row-inline">
+            {% if auth_can_access_tool('purchase_inbound') %}<a class="tool-link" href="{{ purchase_supplier_map.generate_route }}"><i class="button-icon" data-lucide="file-output"></i><span>返回进仓数据生成</span></a>{% endif %}
+            <a class="tool-link ghost-link" href="{{ purchase_supplier_map.download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载 Excel 备份</span></a>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Supplier Short Name Registry</p>
+            <h2>{{ tool.name }}</h2>
+            <p>这里维护的是采购共享的供应商简称表。保存后，进仓数据生成会直接读取这一份，不需要再额外上传 Excel。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="paired-workflow-shell">
+            <div class="paired-workflow-head">
+              <div>
+                <p class="panel-label">采购工作流</p>
+                <h3>先维护简称，再去生成进仓数据</h3>
+                <p class="helper">这张表保存后，进仓数据生成页面会直接读取同一份维护结果。缺简称时，生成流程也会把你带回这里补齐。</p>
+              </div>
+            </div>
+            <div class="paired-workflow-grid">
+              <article class="paired-tool-card is-active">
+                <span class="paired-tool-index">01</span>
+                <div class="paired-tool-copy">
+                  <strong>供应商简称维护</strong>
+                  <p>维护供应商全称和简称，给后面的进仓编号规则提供基础映射。</p>
+                  <small>当前页面</small>
+                </div>
+              </article>
+              {% if auth_can_access_tool('purchase_inbound') %}<a class="paired-tool-card" href="{{ purchase_supplier_map.generate_route }}">
+                <span class="paired-tool-index">02</span>
+                <div class="paired-tool-copy">
+                  <strong>进仓数据生成</strong>
+                  <p>上传总数据表后直接读取这里的简称，不需要再单独上传维护表。</p>
+                  <small>已维护 {{ purchase_supplier_map.stats.completed }} / {{ purchase_supplier_map.stats.total }}</small>
+                </div>
+              </a>{% endif %}
+            </div>
+          </section>
+
+          <form class="tool-form" action="{{ tool.run_route }}" method="post" data-supplier-map-form>
+            <div class="table-toolbar">
+              <div class="rule-list">
+                <p><strong>建议格式：</strong>简称尽量保持短、稳定、唯一，例如 `SX`、`YX`。</p>
+                <p><strong>工厂名称：</strong>生成时会直接使用你上传总数据表里的供应商名称，不需要在这里单独维护。</p>
+              </div>
+              <button class="table-action-button" type="button" data-add-supplier-row>新增供应商</button>
+            </div>
+
+            <div
+              class="supplier-conflict-alert"
+              data-supplier-conflict-alert
+              role="alert"
+              {% if not purchase_supplier_map.conflict_messages %}hidden{% endif %}
+            >
+              {% if purchase_supplier_map.conflict_messages %}
+                {% for message in purchase_supplier_map.conflict_messages %}
+                  <p>{{ message }}</p>
+                {% endfor %}
+              {% endif %}
+            </div>
+
+            <div class="table-editor-shell">
+              <table class="editor-table">
+                <thead>
+                  <tr>
+                    <th>供应商全称</th>
+                    <th>供应商简称</th>
+                    <th>进仓编号预览</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody data-supplier-map-body data-booking-code="{{ purchase_supplier_map.booking_code_hint }}">
+                  {% for row in purchase_supplier_map.rows %}
+                  <tr>
+                    <td>
+                      <input class="table-input" type="text" name="supplier_name" value="{{ row['供应商全称'] }}" placeholder="例如：绍兴某某纺织有限公司" data-supplier-name-input />
+                    </td>
+                    <td>
+                      <input class="table-input table-input-short" type="text" name="supplier_short" value="{{ row['供应商简称'] }}" placeholder="例如：SX" data-supplier-short-input />
+                    </td>
+                    <td>
+                      <span class="preview-chip{% if not row['预览进仓编号'] %} preview-chip-empty{% endif %}" data-preview-chip>
+                        {{ row['预览进仓编号'] or '等待填写简称' }}
+                      </span>
+                    </td>
+                    <td>
+                      <button class="table-row-delete" type="button" data-delete-supplier-row>删除</button>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <template data-supplier-row-template>
+              <tr>
+                <td>
+                  <input class="table-input" type="text" name="supplier_name" value="" placeholder="例如：绍兴某某纺织有限公司" data-supplier-name-input />
+                </td>
+                <td>
+                  <input class="table-input table-input-short" type="text" name="supplier_short" value="" placeholder="例如：SX" data-supplier-short-input />
+                </td>
+                <td>
+                  <span class="preview-chip preview-chip-empty" data-preview-chip>等待填写简称</span>
+                </td>
+                <td>
+                  <button class="table-row-delete" type="button" data-delete-supplier-row>删除</button>
+                </td>
+              </tr>
+            </template>
+
+            <div class="editor-actions">
+              <button class="tool-button tool-button-inline" type="submit"><i class="button-icon" data-lucide="save"></i><span>{{ tool.button_label }}</span></button>
+              <a class="tool-link ghost-link" href="{{ purchase_supplier_map.download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前 Excel 备份</span></a>
+            </div>
+          </form>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看维护规则和联动关系</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

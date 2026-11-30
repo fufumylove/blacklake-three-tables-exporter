@@ -1,0 +1,16 @@
+[Unit]
+Description=Alaxiu Tools Portal
+After=network.target
+
+[Service]
+Type=simple
+User=nginx
+Group=nginx
+WorkingDirectory=/opt/alaxiu-tools-portal
+EnvironmentFile=/etc/alaxiu-tools-portal.env
+ExecStart=/opt/alaxiu-tools-portal/.venv/bin/gunicorn --config /opt/alaxiu-tools-portal/deploy/gunicorn.conf.py wsgi:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

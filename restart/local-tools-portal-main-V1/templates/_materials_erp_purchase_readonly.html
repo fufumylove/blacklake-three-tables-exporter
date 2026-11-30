@@ -1,0 +1,30 @@
+<section class="erp-detail-section erp-purchase-basic" data-summary-labels="合同日期|供应商|币别">
+  <h2>基本信息</h2>
+  <dl class="erp-detail-fields">
+    <div><dt>合同日期</dt><dd>{{ contract.order_on or '—' }}</dd></div>
+    <div><dt>供应商</dt><dd>{{ order.supplier or '—' }}</dd></div>
+    <div><dt>币别</dt><dd>{{ order.currency }}{% if currency_snapshot.get('name') %} · {{ currency_snapshot.name }}{% endif %}</dd></div>
+    {% for kind,label in [('employee','业务员')] %}<div><dt>{{ label }}</dt><dd>{{ people_snapshots[kind].get('name') or '—' }}</dd></div>{% endfor %}
+    {% for key,label in party_fields.items() %}<div><dt>{{ label }}</dt><dd>{{ contract[key] or '—' }}</dd></div>{% endfor %}
+  </dl>
+</section>
+<section class="erp-detail-section erp-detail-lines">
+  <h2>商品信息 <small>{{ lines|length }} 行</small></h2>
+  <div class="erp-grid-scroll erp-grid-compact" tabindex="0" role="region" aria-label="采购商品明细，可横向滚动">
+    <table class="admin-table"><thead><tr><th>序号</th><th>商品编码</th><th>商品名称</th><th>单位</th><th>采购数量</th><th>含税单价</th><th>税率 %</th><th>含税金额</th>{% for label in line_fields.values() %}<th>{{ label }}</th>{% endfor %}<th>来源任务</th></tr></thead><tbody>
+      {% for line in lines %}<tr>
+        <td>{{ loop.index }}</td><td>{{ line.code }}</td><td class="erp-document-text-cell">{{ line.name }}</td><td>{{ line.unit }}</td>
+        {% for field in ['quantity','tax_price','tax_rate','gross_amount'] %}<td class="numeric">{{ line[field] }}</td>{% endfor %}
+        {% for field in line_fields %}<td{% if field != 'delivery_on' %} class="erp-document-text-cell"{% endif %}>{{ line.get(field) or '—' }}</td>{% endfor %}
+        <td>{% if line.task_no and can_view_production %}<a href="{{ url_for('materials_erp_v2_task_detail',task_id=line.production_task_id) }}">{{ line.task_no }}</a>{% elif line.task_no %}关联生产任务{% else %}手工采购{% endif %}{% if line.warehouse_name %} · {{ line.warehouse_name }}{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody></table>
+  </div>
+  <div class="erp-totals"><span>共 {{ lines|length }} 行</span><strong>含税金额合计：{{ total }} {{ order.currency }}</strong></div>
+</section>
+<section class="erp-detail-section">
+  <h2>合同条款</h2>
+  <dl class="erp-detail-fields erp-contract-terms">
+    {% for key,label in term_fields.items() %}<div><dt>{{ label }}</dt><dd>{{ contract[key] or '未填写' }}</dd></div>{% endfor %}
+  </dl>
+</section>

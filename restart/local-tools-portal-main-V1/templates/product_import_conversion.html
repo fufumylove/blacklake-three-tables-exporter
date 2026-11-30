@@ -1,0 +1,175 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+{% macro count_change(value) -%}
+  {%- if value is none -%}
+    当前基线（无上次可比）
+  {%- elif value > 0 -%}
+    较上次 +{{ value }}
+  {%- elif value < 0 -%}
+    较上次 {{ value }}
+  {%- else -%}
+    较上次无变化
+  {%- endif -%}
+{%- endmacro %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260902-tool-sidebar-1') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">DATA WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">先上传含条码分录的金蝶完整商品库；采购订单可选更新。上传 BOM 后，系统补齐商品编码和条形码，并按明确指定的参考材料填入新增商品的供应商和采购价；显式参考优先于内置默认规则。</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">当前资料源</p>
+          {% if product_import_catalog %}
+            <div class="stats-chip-row"><span class="status-chip status-ready">{{ product_import_catalog.item_count }} 条商品</span></div>
+            <p class="helper helper-spaced">{{ product_import_catalog.source_name }}<br />更新于 {{ product_import_catalog.updated_at }}</p>
+          {% else %}
+            <div class="stats-chip-row"><span class="status-chip status-support">尚未上传</span></div>
+            <p class="helper helper-spaced">请先上传金蝶“引出数据_引入模板-完整”导出，需包含条码分录。</p>
+          {% endif %}
+          {% if product_import_purchase_orders %}
+            <div class="stats-chip-row"><span class="status-chip status-ready">采购参考 {{ product_import_purchase_orders.reference_count }} 个编码</span></div>
+            <p class="helper helper-spaced">{{ product_import_purchase_orders.source_name }}<br />最新单据 {{ product_import_purchase_orders.latest_document_date }} · 更新于 {{ product_import_purchase_orders.updated_at }}</p>
+          {% else %}
+            <div class="stats-chip-row"><span class="status-chip status-support">采购订单未上传（可选）</span></div>
+          {% endif %}
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}<section class="flash-stack">{% for message in messages %}<div class="flash">{{ message }}</div>{% endfor %}</section>{% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}<a class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}" href="{{ nav_tool.route }}"><span class="sidebar-order">{{ nav_tool.order }}</span><span class="sidebar-copy"><i class="sidebar-icon" data-lucide="wrench"></i><strong>{{ nav_tool.name }}</strong><small>{{ nav_tool.status }}</small></span></a>{% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Kingdee Product Import Builder</p>
+            <h2>{{ tool.name }}</h2>
+            <p>类别前缀如 A、B、C、DA、EA、EB 会按当前商品库续五位尾号；已有完整编码不会重新编号。</p>
+          </div>
+          <div class="mini-tags"><span>{{ tool.department_name }}</span>{% for tag in tool.output_tags %}<span>{{ tag }}</span>{% endfor %}</div>
+
+          <div class="workflow-stack">
+            <section class="workflow-card">
+              <div class="workflow-head"><span class="workflow-step">STEP 1</span><div><h3>更新商品与采购参考资料</h3><p>商品库是必需的；采购订单是可选参考源。两类文件独立更新，各自只保留当前版本。</p></div></div>
+              <div class="rule-list workflow-note-list">
+                <p><strong>续号规则：</strong>只从同类别的“五位数字尾号”继续；例如现有 DA00023 和 DA0102 时，下一个仍为 DA00024。</p>
+                <p><strong>更新边界：</strong>这里不向金蝶创建商品，只更新工具用于识别已有商品和分配新编号的当前依据。</p>
+              </div>
+              <form class="tool-form" action="{{ catalog_update_route }}" method="post" enctype="multipart/form-data">
+                <label class="upload-surface">
+                  <span class="upload-title">金蝶完整商品列表</span>
+                  <span class="upload-tip">自动生成条码需上传完整引入模板导出，包含商品编码、商品名称、商品类别、计量单位和条码分录。</span>
+                  <span class="stats-chip-row">
+                    {% if product_import_catalog %}<span class="status-chip status-ready">当前 {{ product_import_catalog.item_count }} 条商品</span>{% else %}<span class="status-chip status-support">当前尚未上传商品库</span>{% endif %}
+                  </span>
+                  <input class="file-input" type="file" name="catalog_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+                </label>
+                <details id="catalog-update-history" class="form-options-card">
+                  <summary class="form-options-summary">
+                    <span><span class="form-options-kicker">商品库更新记录</span><strong>查看每次更新的商品数量变化{% if product_import_catalog %}（{{ product_import_catalog.history|length }} 次）{% endif %}</strong></span>
+                    <span class="directory-toggle-chip" aria-hidden="true"></span>
+                  </summary>
+                  <div class="directory-body">
+                    {% if product_import_catalog %}
+                      <ul class="usage-list" aria-label="商品库更新记录">
+                        {% for update in product_import_catalog.history|reverse %}
+                          <li><strong>{{ update.updated_at }} · {{ update.source_name }}</strong><br />{{ update.item_count }} 条商品 · {{ count_change(update.item_count_delta) }}</li>
+                        {% endfor %}
+                      </ul>
+                    {% else %}
+                      <p class="helper">暂无更新记录；首次更新后开始记录。</p>
+                    {% endif %}
+                  </div>
+                </details>
+                <button class="tool-button" type="submit"><i class="button-icon" data-lucide="refresh-cw"></i><span>更新当前商品库</span></button>
+              </form>
+              <form class="tool-form" action="{{ catalog_update_route }}" method="post" enctype="multipart/form-data">
+                <label class="upload-surface">
+                  <span class="upload-title">采购订单列表（可选）</span>
+                  <span class="upload-tip">上传金蝶“引出列表_采购订单”文件；只读取已审核、供应商完整且含税单价大于 0 的记录。</span>
+                  <span class="stats-chip-row">
+                    {% if product_import_purchase_orders %}<span class="status-chip status-ready">当前 {{ product_import_purchase_orders.record_count }} 条有效记录</span><span class="status-chip status-ready">{{ product_import_purchase_orders.reference_count }} 个商品编码</span>{% else %}<span class="status-chip status-support">当前尚未上传采购订单</span>{% endif %}
+                  </span>
+                  <input class="file-input" type="file" name="purchase_order_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+                </label>
+                <details id="purchase-order-update-history" class="form-options-card">
+                  <summary class="form-options-summary">
+                    <span><span class="form-options-kicker">采购订单更新记录</span><strong>查看有效记录与商品编码数量变化{% if product_import_purchase_orders %}（{{ product_import_purchase_orders.history|length }} 次）{% endif %}</strong></span>
+                    <span class="directory-toggle-chip" aria-hidden="true"></span>
+                  </summary>
+                  <div class="directory-body">
+                    {% if product_import_purchase_orders %}
+                      <ul class="usage-list" aria-label="采购订单更新记录">
+                        {% for update in product_import_purchase_orders.history|reverse %}
+                          <li><strong>{{ update.updated_at }} · {{ update.source_name }}</strong><br />{{ update.record_count }} 条有效记录 · {{ count_change(update.record_count_delta) }}；{{ update.reference_count }} 个商品编码 · {{ count_change(update.reference_count_delta) }}；最新单据 {{ update.latest_document_date }}</li>
+                        {% endfor %}
+                      </ul>
+                    {% else %}
+                      <p class="helper">暂无更新记录；首次更新后开始记录。</p>
+                    {% endif %}
+                  </div>
+                </details>
+                <button class="tool-button tool-button-secondary" type="submit"><i class="button-icon" data-lucide="history"></i><span>更新采购订单参考库</span></button>
+              </form>
+            </section>
+
+            <section class="workflow-card">
+              <div class="workflow-head"><span class="workflow-step">STEP 2</span><div><h3>补齐 BOM 编号并生成新增商品模板</h3><p>只将 BOM 里的单独类别前缀改为新编号；新建商品才写入金蝶商品导入模板。</p></div></div>
+              <details id="conversion-rules" class="workflow-note-list usage-card-collapsible">
+                <summary class="usage-summary">
+                  <div><p class="panel-label">转换说明</p><h3>展开查看自动填写规则和核对边界</h3></div>
+                  <span class="directory-toggle-chip" aria-hidden="true"></span>
+                </summary>
+                <div class="usage-grid">
+                  <article class="usage-block usage-block-wide">
+                    <div class="rule-list">
+                      <p><strong>输出 1：</strong>完整 BOM，保留原表结构，只补齐新材料编码。</p>
+                      <p><strong>输出 2：</strong>仅新增商品的金蝶导入模板；默认仓库/仓位为“原辅料仓 / B区”。</p>
+                      <p><strong>线材：</strong>F 类按基础单位 m，配置 1 pcs = 2730 m，采购、销售、库存单位均为 pcs；名称为 202 线时默认供应商为宁波凯诚线业有限公司，采购价为 5.20 / pcs。</p>
+                      <p><strong>三明治网：</strong>按截图配置基础单位 m、辅助单位 y，1 y = 0.9140 m；采购、销售、库存单位均为 m，默认供应商为东莞市新隆纺织有限公司，并写入 m（8.3479）和 y（7.6300）两条采购价。</p>
+                      <p><strong>采购资料：</strong>已确认的 A 类 300D、普通/金齿/银齿拉链、P 类 300D 细纹印花、洗标、彩卡和吊牌会自动填默认供应商和采购价；EB 中短牌拉头不分颜色统一 0.16 / pcs，短牌拉头反穿单独归类（当前也是 0.16 / pcs），其余未确认价格保持空白，供你修改。</p>
+                      <p><strong>自动条形码：</strong>新增商品按“商品编码 + 当天日期（年月日各两位）+ 累计流水号”生成。多单位分别生成条码，并填写主条码、条码分录和已有价格分录中的对应条码；已有商品不重新生成。</p>
+                      <p><strong>条码续号：</strong>同时参考完整商品库与本工具已分配流水号。金蝶中新增或生成条码后，请重新上传最新完整商品库；本工具不会同步修改金蝶内部流水号。</p>
+                      <p><strong>采购订单参考：</strong>仅当 BOM 最后一列命名为“采购参考物料编码”（也兼容“参考”“参考材料”“对应材料”等明确表头）并填入完整旧商品编码时，才用该编码最近一笔已审核采购记录填入供应商和含税采购价。显式参考编码优先于内置默认规则；未加该列或单元格留空时，按原流程处理。</p>
+                      <p><strong>1/N 包装多单位：</strong>G 类展示盒和 K 类外箱的名称包含“1/N”时，基本单位为 pcs，辅助单位为个，换算为 1 个 = N pcs；两个单位分别生成条形码。</p>
+                      <p><strong>核对边界：</strong>参考编码、规格和单位会严格校验；只有商品库中存在的完整编码才可引用。个 / 只 / pcs 与米 / m 按已知同义单位处理，其他跨单位价格只按商品资料中的明确多单位关系换算；同日价格冲突或无法换算时会停止并提示，不按名称猜测。</p>
+                      <p><strong>300D 印花：</strong>物料编码为 P 的 300D 印花/印刷会先匹配相同材料用量的 A 类 300D 面料；工具先编 A 号，再在 P 的物料描述末尾追加 <code>-Axxxxx</code>。未匹配或匹配到多种面料时会提示你核对，不会猜测。</p>
+                      <p><strong>描述：</strong>物料描述会同时写入完整商品导入模板的“描述”字段，并保留在补齐编号的 BOM 中。</p>
+                    </div>
+                  </article>
+                </div>
+              </details>
+              <form class="tool-form" action="{{ tool.run_route }}" method="post" enctype="multipart/form-data">
+                <label class="upload-surface"><span class="upload-title">标准 BOM 物料表</span><span class="upload-tip">表中需含“物料编码、物料名称、单位”；如需使用采购历史，在最后一列加“采购参考物料编码”并填写完整旧商品编码；显式参考优先于默认规则。</span><input class="file-input" type="file" name="bom_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required {% if not product_import_catalog %}disabled{% endif %} /></label>
+                <button class="tool-button" type="submit" {% if not product_import_catalog %}disabled{% endif %}><i class="button-icon" data-lucide="package-check"></i><span>生成两份结果</span></button>
+              </form>
+            </section>
+          </div>
+
+          <details class="usage-card usage-card-collapsible"><summary class="usage-summary"><div><p class="panel-label">使用说明</p><h3>展开查看输入、输出和注意事项</h3></div><span class="directory-toggle-chip" aria-hidden="true"></span></summary><div class="usage-grid"><article class="usage-block"><strong>适合做什么</strong><p>{{ tool_usage.scene }}</p></article><article class="usage-block"><strong>输入要求</strong><ul class="usage-list">{% for item in tool_usage.inputs %}<li>{{ item }}</li>{% endfor %}</ul></article><article class="usage-block"><strong>使用步骤</strong><ol class="usage-list usage-list-number">{% for item in tool_usage.steps %}<li>{{ item }}</li>{% endfor %}</ol></article><article class="usage-block"><strong>输出结果</strong><ul class="usage-list">{% for item in tool_usage.outputs %}<li>{{ item }}</li>{% endfor %}</ul></article>{% if tool_usage.notes %}<article class="usage-block usage-block-wide"><strong>补充说明</strong><ul class="usage-list">{% for item in tool_usage.notes %}<li>{{ item }}</li>{% endfor %}</ul></article>{% endif %}</div></details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

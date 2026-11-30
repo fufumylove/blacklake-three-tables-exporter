@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="shared-files-csrf" content="{{ shared_csrf }}">
+  <title>共享文件库 · {{ company_name }}</title>
+  {% include "_favicon.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='shared_files.css', v='4') }}">
+  <script type="importmap">{"imports":{"three":"{{ portal_mount_url(url_for('static', filename='vendor/shared-files/three/three.module.js')) if portal_mount_url is defined else url_for('static', filename='vendor/shared-files/three/three.module.js') }}"}}</script>
+  <script src="{{ url_for('static', filename='shared_files.js', v='12') }}" defer></script>
+</head>
+<body class="sf-body">
+<div class="sf-shell">
+  {% include "_auth_bar.html" %}
+  <header class="sf-header">
+    <div><div class="sf-eyebrow">团队协作 / 资料共享</div><h1>共享文件库</h1><p>让资料有序共享，让每个人找到需要的文件。</p></div>
+    {% set sf_pin = (pinned_tools or [])|selectattr('id', 'equalto', 'shared_files')|list %}
+    <button class="sf-button sf-outline" id="sf-pin" type="button" data-pinned="{{ 'true' if sf_pin else 'false' }}" data-url="{{ url_for('account_tool_pin') }}">{{ '已置顶 · 取消置顶' if sf_pin else '置顶到我的工作台' }}</button>
+  </header>
+  <div id="sf-notice" role="status" aria-live="polite" {% if not shared_error %}hidden{% endif %}>{{ shared_error }}</div>
+  {% if not shared_error %}
+  <main class="sf-layout" id="sf-app" data-detail="{{ shared_node.id if shared_node else '' }}">
+    <aside class="sf-sidebar">
+      <a class="sf-nav" href="{{ url_for('shared_files.home') }}" data-view="folder" data-folder="public">▧ 通用文件夹</a>
+      <div class="sf-nav-label">部门分类</div>
+      <nav id="sf-roots" aria-label="部门分类"></nav>
+      <div class="sf-nav-label">我的文件</div>
+      <a class="sf-nav" href="{{ url_for('shared_files.home', view='shared') }}" data-view="shared">↗ 分享给我</a>
+      <a class="sf-nav" href="{{ url_for('shared_files.home', view='mine') }}" data-view="mine">↑ 我上传的</a>
+      <a class="sf-nav" href="{{ url_for('shared_files.home', view='trash') }}" data-view="trash">♲ 回收站</a>
+      <button class="sf-nav" id="sf-managers-open" hidden>⚙ 部门管理员</button>
+      <div class="sf-side-note">通用文件全员可见。<br>部门资料可按部门或人员分享。</div>
+    </aside>
+    <section class="sf-main">
+      {% if shared_node %}
+      <script id="sf-detail-data" type="application/json">{{ shared_node|tojson }}</script>
+      <div class="sf-content-head"><div><a href="{{ shared_node.back_url }}">← {{ shared_node.back_label }}</a><h2>{{ shared_node.name }}</h2><p>上传者 {{ shared_node.owner }} <span id="sf-file-size"></span></p></div>
+        <div class="sf-actions"><a class="sf-button" href="{{ shared_node.download_url }}">下载原文件</a>{% if shared_node.can_manage and shared_node.category != 'public' %}<button class="sf-button sf-outline" id="sf-detail-permissions">查看范围</button>{% endif %}</div>
+      </div>
+      <div class="sf-preview-head"><strong>网页预览</strong><button class="sf-button sf-outline" id="sf-preview-retry" hidden>重新生成</button></div>
+      <p id="sf-preview-message" role="status">正在读取文件预览状态…</p>
+      <div id="sf-preview" class="sf-preview" aria-label="文件预览区"></div>
+      {% if shared_node.can_manage and shared_node.name.lower().endswith(('.ai', '.3dm', '.stp', '.step')) %}
+      <section class="sf-supplement"><h3>补充预览</h3><p>AI 文件可补充 PDF，三维模型可补充 GLB；原文件及其下载保持完整，预览使用相同权限。</p>
+        <form id="sf-supplement-form"><input type="file" name="file" aria-label="选择补充预览文件" accept="{{ '.pdf' if shared_node.name.lower().endswith('.ai') else '.glb' }}" required><button class="sf-button sf-outline">上传预览文件</button></form>
+        {% if shared_node.supplement_name %}<p>当前补充预览：{{ shared_node.supplement_name }} <button class="sf-text-button" id="sf-remove-supplement">移除补充预览</button></p>{% endif %}
+      </section>
+      {% endif %}
+      {% else %}
+      <div class="sf-content-head"><div><nav id="sf-breadcrumbs" aria-label="文件夹路径"></nav><h2 id="sf-heading">通用文件夹</h2><p id="sf-description">所有正式员工均可查看、上传和下载。</p></div>
+        <div class="sf-actions" id="sf-folder-actions"><a class="sf-button sf-outline" id="sf-folder-download" title="打包为 ZIP，保留目录层级，仅包含你有权查看的内容">下载整个文件夹</a><button class="sf-button sf-outline" id="sf-folder-permissions" hidden>文件夹权限</button><button class="sf-button sf-outline" id="sf-new-folder">新建文件夹</button><details class="sf-upload-menu" id="sf-upload-menu"><summary class="sf-button">上传 ▾</summary><div class="sf-upload-options"><label class="sf-upload-label">文件（可多选）<input id="sf-upload" type="file" multiple aria-label="选择上传文件，可多选"></label><label class="sf-upload-label">文件夹<input id="sf-upload-folder" type="file" webkitdirectory multiple aria-label="选择上传文件夹"></label></div></details></div>
+      </div>
+      <form class="sf-search" id="sf-search-form"><input id="sf-search" type="search" placeholder="输入文件名自动搜索" aria-label="搜索文件"><button class="sf-button sf-outline">搜索</button></form>
+      <p class="sf-muted" id="sf-upload-help">点击“上传”可选择多个文件或整个文件夹，保留子目录结构，每个文件单独显示进度。上传完成后自动在后台解析，可离开页面继续工作。空文件夹可使用“新建文件夹”。</p>
+      <div class="sf-actions" id="sf-upload-dismiss-tools" hidden><span class="sf-muted">上传成功的提示 5 秒后自动关闭，失败的保留。</span><button type="button" class="sf-text-button" id="sf-upload-dismiss-all" title="关闭所有上传成功的提示，保留失败和上传中的条目">全部关闭</button></div>
+      <div id="sf-upload-queue" aria-live="polite"></div>
+      <div class="sf-bulk" id="sf-bulk">
+        <label><input type="checkbox" id="sf-select-all"> 全选本页可管理项</label>
+        <span id="sf-selected-count" aria-live="polite">已选 0 项</span>
+        <button class="sf-button sf-outline" id="sf-bulk-move" disabled>移动所选</button>
+        <button class="sf-button sf-outline sf-danger" id="sf-bulk-delete" disabled>删除所选</button>
+        <button class="sf-text-button" id="sf-selection-clear">取消选择</button>
+      </div><div class="sf-table-wrap"><table class="sf-table"><thead><tr><th class="sf-select-cell">选择</th><th>名称</th><th>上传者</th><th>大小 / 更新时间</th><th>操作</th></tr></thead><tbody id="sf-rows"></tbody></table><div id="sf-empty" class="sf-empty" hidden><span>▧</span><h3>暂无可查看的文件</h3><p>这里只显示你有权查看的内容，可选择其他分类查找。</p></div></div>
+      <div class="sf-pagination"><span id="sf-count"></span><div><button class="sf-button sf-outline" id="sf-prev">上一页</button><span id="sf-page"></span><button class="sf-button sf-outline" id="sf-next">下一页</button></div></div>
+      {% endif %}
+    </section>
+  </main>
+  {% endif %}
+</div>
+<dialog id="sf-permissions-dialog" class="sf-dialog"><form id="sf-permissions-form">
+  <div class="sf-dialog-head"><h2>设置查看范围</h2><button type="button" class="sf-text-button" data-close-dialog aria-label="关闭权限设置">关闭</button></div>
+  <p id="sf-permission-name"></p><p class="sf-muted">创建者、总管理员及所属分类的部门管理员始终保留管理权限。</p>
+  <label class="sf-choice"><input type="radio" name="mode" value="inherit" checked> 跟随所在文件夹</label>
+  <label class="sf-choice"><input type="radio" name="mode" value="custom"> 自定义查看范围</label>
+  <fieldset id="sf-acl-options"><label class="sf-choice"><input type="checkbox" id="sf-acl-all"> 全体正式员工</label>
+    <h3>选择部门</h3><div id="sf-acl-departments" class="sf-choices"></div>
+    <h3>选择员工</h3><input type="search" id="sf-people-filter" placeholder="搜索员工姓名" aria-label="搜索员工姓名"><div id="sf-acl-people" class="sf-people"></div>
+    <p class="sf-muted">不选择任何对象时，仅创建者和对应管理员可查看。</p>
+  </fieldset>
+  <div class="sf-dialog-foot"><span id="sf-acl-error" role="alert"></span><button class="sf-button">保存查看范围</button></div>
+</form></dialog>
+<dialog id="sf-managers-dialog" class="sf-dialog"><div class="sf-dialog-head"><h2>部门管理员</h2><button type="button" class="sf-text-button" data-close-dialog>关闭</button></div><p class="sf-muted">先选择部门，再统一设置该部门的管理员。已选人员排在前面；勾选添加、取消勾选撤销，点击保存后生效。</p><form id="sf-manager-form"><label>部门<select id="sf-manager-department" required></select></label><fieldset><legend>本部门管理员（可多选）</legend><input id="sf-manager-filter" type="search" aria-label="搜索管理员候选员工" placeholder="搜索员工姓名"><div id="sf-manager-people" class="sf-people"></div></fieldset><div class="sf-dialog-foot"><span id="sf-manager-selected" class="sf-muted" aria-live="polite">已选 0 人</span><button id="sf-manager-submit" class="sf-button" disabled>保存本部门设置</button></div></form><p id="sf-manager-status" role="status" class="sf-muted"></p><p id="sf-manager-error" role="alert"></p></dialog>
+<dialog id="sf-move-dialog" class="sf-dialog"><form id="sf-move-form">
+<div class="sf-dialog-head"><h2>移动到文件夹</h2><button type="button" class="sf-text-button" data-close-dialog>关闭</button></div>
+<p id="sf-move-summary"></p><label>搜索目标文件夹<input type="search" id="sf-move-search" placeholder="输入文件夹名称"></label>
+<label>目标文件夹<select id="sf-move-target" required></select></label>
+<p class="sf-muted">继承权限的内容将跟随目标文件夹，自定义查看范围保留；移入通用文件夹后全员可见。所属部门管理员也随分类变化。同名内容自动编号，不覆盖文件。</p>
+<p id="sf-move-error" role="alert"></p><button class="sf-button" id="sf-move-submit">确认移动</button>
+</form></dialog>
+<dialog id="sf-name-dialog" class="sf-dialog"><form id="sf-name-form"><div class="sf-dialog-head"><h2 id="sf-name-heading">新建文件夹</h2><button type="button" class="sf-text-button" data-close-dialog>关闭</button></div><label>名称<input id="sf-name-value" maxlength="200" required autocomplete="off"></label><p id="sf-name-error" role="alert"></p><button class="sf-button">保存</button></form></dialog>
+</body>
+</html>

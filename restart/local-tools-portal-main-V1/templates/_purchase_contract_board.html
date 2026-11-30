@@ -1,0 +1,12 @@
+{% set board=pc.board %}
+<header class="pc-board-heading"><div><h1>合同进度</h1><p>按阶段查看，处理更清晰。</p></div><form method="get" class="pc-board-search"><input type="hidden" name="stage" value="{{ board.selected }}"><i data-lucide="search" aria-hidden="true"></i><input name="q" value="{{ pc_query }}" placeholder="搜索合同编号、供应商、采购员或货号" aria-label="搜索合同"><button>搜索</button>{% if pc_query %}<a class="pc-action" href="{{ url_for('purchase_contracts.contracts',stage=board.selected) }}">清除</a>{% endif %}</form><a class="pc-action" href="{{ url_for('purchase_contracts.contracts',deleted='1') }}">已删除（{{ pc.deleted_count }}）</a></header>
+
+<nav class="pc-stage-bar" aria-label="按合同阶段筛选">{% for stage in board.stages %}<a href="{{ url_for('purchase_contracts.contracts',stage=stage.key,q=pc_query) }}" class="{{ 'is-active' if stage.key==board.selected }}" {% if stage.key==board.selected %}aria-current="page"{% endif %}><i data-lucide="{{ stage.icon }}" aria-hidden="true"></i><span>{{ stage.title }}</span><strong>{{ stage.count }}</strong></a>{% endfor %}</nav>
+<div class="pc-stage-heading"><h2>{{ board.title }}{{ '' if board.selected=='history' else '合同' }} <span>{{ board.total }}</span></h2><p>{{ '历史合同保留原系统状态，不推测审批、付款或结清进度。' if board.selected=='history' else '点击上方阶段，查看对应合同。' }}</p><div class="pc-view-toggle" role="group" aria-label="合同视图切换" data-contract-view-toggle hidden>
+<button type="button" data-contract-view="grid" aria-pressed="true" title="平铺视图"><i data-lucide="layout-grid" aria-hidden="true"></i><span>平铺</span></button>
+<button type="button" data-contract-view="list" aria-pressed="false" title="列表视图"><i data-lucide="list" aria-hidden="true"></i><span>列表</span></button>
+</div></div>
+<div data-contract-collection>
+{% with rows=board.rows %}{% include '_purchase_contract_cards.html' %}{% endwith %}
+</div>
+<nav class="pc-board-pagination" aria-label="合同分页"><span>共 {{ board.total }} 份 · 第 {{ board.page }} / {{ board.pages }} 页</span>{% if board.page>1 %}<a class="pc-action" href="{{ url_for('purchase_contracts.contracts',stage=board.selected,q=pc_query,page=board.page-1) }}">上一页</a>{% endif %}{% if board.page<board.pages %}<a class="pc-action" href="{{ url_for('purchase_contracts.contracts',stage=board.selected,q=pc_query,page=board.page+1) }}">下一页</a>{% endif %}</nav>

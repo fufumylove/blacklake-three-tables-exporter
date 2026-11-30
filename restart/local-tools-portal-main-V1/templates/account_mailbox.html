@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ folder_label or '个人邮箱' }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='mailbox.css', v='20261104-folders') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='mailbox.js', v='20261104-openai') }}" defer></script>
+  </head>
+  <body class="employee-page mailbox-page mail-app">
+    <div class="page-shell employee-shell">
+      {% include "_auth_bar.html" %}
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack" role="status" aria-live="polite" aria-atomic="true">
+            {% for flash_message in messages %}<div class="flash">{{ flash_message }}</div>{% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      {% if not connection %}<header class="employee-page-header mailbox-header">
+        <div>
+          <p class="breadcrumb-line"><a class="back-link" href="{{ url_for('account_workbench') }}">我的工作台</a><span>/</span><span>个人邮箱</span></p>
+          <p class="panel-label">PERSONAL 263 MAILBOX</p>
+          <h1>个人邮箱</h1>
+          <p>每个工作台账号只连接自己的 <strong>@{{ allowed_domain }}</strong> 邮箱；邮件正文仅在你打开时读取。</p>
+        </div>
+        <div class="employee-header-actions">
+          <a class="employee-icon-link" href="{{ url_for('account_workbench') }}"><i data-lucide="layout-dashboard"></i><span>返回工作台</span></a>
+          {% if connection %}
+          <form method="post" action="{{ url_for('refresh_account_mailbox') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button class="employee-icon-link mailbox-link-button" type="submit"><i data-lucide="refresh-cw"></i><span>刷新邮件</span></button>
+          </form>
+          {% endif %}
+        </div>
+      </header>{% endif %}
+
+      {% if not connection and (not mailbox_enabled or mailbox_config_error) %}
+      <section class="mailbox-notice is-warning">
+        <i data-lucide="shield-alert"></i>
+        <div>
+          <strong>邮箱接入暂未启用</strong>
+          <p>{{ mailbox_config_error or '管理员需要先启用个人邮箱功能并配置独立的凭据加密密钥。' }}</p>
+        </div>
+      </section>
+      {% elif not connection %}
+      <main class="mailbox-connect-layout">
+        <section class="employee-panel mailbox-connect-card">
+          <div class="employee-panel-head">
+            <div>
+              <p class="panel-label">CONNECT</p>
+              <h2>连接我的263邮箱</h2>
+            </div>
+            <span class="mailbox-provider-chip"><i data-lucide="mail"></i>263企业邮箱</span>
+          </div>
+
+          <form class="mailbox-form" method="post" action="{{ url_for('connect_account_mailbox') }}" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <label>
+              <span>完整邮箱地址</span>
+              <input type="email" name="email_address" inputmode="email" placeholder="你的名字@{{ allowed_domain }}" required autocomplete="username" />
+              <small>只允许连接公司域名 @{{ allowed_domain }}。</small>
+            </label>
+            <label>
+              <span>263客户端授权码</span>
+              <input type="password" name="authorization_code" required maxlength="1024" autocomplete="new-password" aria-describedby="mailbox-auth-code-help" />
+              <small id="mailbox-auth-code-help">请登录 <a href="https://mail.263.net/" target="_blank" rel="noopener noreferrer">263网页邮箱</a>，依次进入“右上角头像 → 设置 → 账户安全 → 客户端授权码”生成。授权码只显示一次；它不是网页登录密码，只能粘贴在本页，请勿通过聊天、邮件或截图发送。</small>
+            </label>
+            <button class="tool-button" type="submit"><i data-lucide="link"></i>验证并连接</button>
+          </form>
+        </section>
+
+        <aside class="mailbox-security-card">
+          <i data-lucide="shield-check"></i>
+          <h2>你的邮箱只属于你</h2>
+          <ul>
+            <li>授权码加密后保存，不回显、不写日志。</li>
+            <li>工作台只缓存主题、发件人和时间，不缓存正文或附件。</li>
+            <li>AI 只处理你明确选择的一封邮件。</li>
+            <li>发送前必须由你本人再次确认。</li>
+          </ul>
+        </aside>
+      </main>
+      {% else %}
+      {% if connection.last_error %}
+      <section class="mailbox-notice is-warning">
+        <i data-lucide="triangle-alert"></i>
+        <div><strong>最近一次连接没有完成</strong><p>{{ connection.last_error }}</p></div>
+      </section>
+      {% endif %}
+
+      {% if connection.status == 'auth_failed' or not connection.has_credentials %}
+      <section class="employee-panel mailbox-reauth-card">
+        <div class="employee-panel-head">
+          <div><p class="panel-label">REAUTHORIZE</p><h2>重新授权 {{ connection.email_address }}</h2></div>
+        </div>
+        <p class="mailbox-help" id="mailbox-reauth-help">客户端授权码已失效或不可读取。请登录 <a href="https://mail.263.net/" target="_blank" rel="noopener noreferrer">263网页邮箱</a>，依次进入“右上角头像 → 设置 → 账户安全 → 客户端授权码”重新生成。授权码只显示一次；不要使用网页登录密码，也不要通过聊天或截图发送。</p>
+        <form class="mailbox-form" method="post" action="{{ url_for('connect_account_mailbox') }}" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="email_address" value="{{ connection.email_address }}" />
+          <label><span>新的263客户端授权码</span><input type="password" name="authorization_code" required maxlength="1024" autocomplete="new-password" aria-describedby="mailbox-reauth-help" /></label>
+          <button class="tool-button" type="submit"><i data-lucide="key-round"></i>验证并重新授权</button>
+        </form>
+      </section>
+      {% endif %}
+
+      {% include "_mailbox_workspace.html" %}
+      {% endif %}
+    </div>
+  </body>
+</html>

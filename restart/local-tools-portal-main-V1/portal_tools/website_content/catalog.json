@@ -1,0 +1,149 @@
+{
+  "families": [
+    {"key": "web-43817658", "categories": ["drinkware"], "ids": ["photo-straw-tumbler-lilac-floral", "web-43817658", "web-43808496", "web-43500093"], "slots": ["bestsellers2", "drinkware3"]},
+    {"key": "studio-carry-tumbler-gunmetal", "categories": ["drinkware"], "ids": ["web-43478736", "studio-carry-tumbler-gunmetal", "web-148783945", "web-147144421"], "slots": ["bestsellers10", "drinkware2"]},
+    {"key": "photo-mini-cocoa", "categories": ["drinkware"], "ids": ["mini-rose", "photo-mini-cocoa", "mini-butter", "mini-bottle"], "slots": ["bestsellers5"]},
+    {"key": "web-9603422", "categories": ["lunch-bags"], "ids": ["web-9603422", "web-43692361", "web-43741052", "bag-check-rose"], "slots": ["bags1"]},
+    {"key": "web-276600-006", "categories": ["lunch-bags", "lunch-boxes"], "ids": ["photo-quilted-bag-pink", "web-276600-006", "photo-quilted-bag-charcoal", "photo-quilted-bag-lilac"], "slots": ["bestsellers8"]},
+    {"key": "web-226336-006", "categories": ["lunch-bags", "lunch-boxes"], "ids": ["web-226336-006"]},
+    {"key": "studio-lemon-snack-box", "categories": ["lunch-boxes"], "ids": ["studio-bow-snack-box", "studio-lemon-snack-box", "studio-floral-snack-box"], "slots": ["bestsellers6"]},
+    {"key": "web-43810536", "categories": ["drinkware"], "ids": ["web-43810536", "web-43845095"]},
+    {"key": "web-43808380", "categories": ["drinkware"], "ids": ["web-43808380", "web-43845040", "web-43808397", "web-43808373"], "slots": ["drinkware7"]},
+    {"key": "web-7225273", "categories": ["drinkware"], "ids": ["web-7225273", "web-7635289"]},
+    {"key": "web-43030590", "categories": ["drinkware"], "ids": ["web-43030590", "web-43388721"]},
+    {"key": "photo-colour-bottle-peach", "categories": ["drinkware"], "ids": ["photo-colour-bottle-pink", "photo-colour-bottle-peach", "photo-colour-bottle-blue", "photo-colour-bottle-lime"], "slots": ["bestsellers9", "drinkware9"]},
+    {"key": "web-146579481", "categories": ["drinkware"], "ids": ["web-144410957", "web-146579481", "web-145874032", "web-144411167"], "slots": ["bestsellers12", "kids6"]},
+    {"key": "web-43789498", "categories": ["drinkware"], "ids": ["web-43789498", "web-43707843"]},
+    {"key": "studio-kids-dino-head-bottle", "categories": ["drinkware"], "ids": ["studio-kids-dino-head-bottle", "web-43806720"], "slots": ["kids8"]},
+    {"key": "web-43806706", "categories": ["drinkware"], "ids": ["web-43806706", "web-43751181", "studio-kids-truck-bottle"], "slots": ["kids7"]},
+    {"key": "photo-wide-bottle-steel-brown", "categories": ["drinkware"], "ids": ["cherry-flask", "photo-wide-bottle-steel-brown", "photo-wide-bottle-berry", "photo-wide-bottle-fruit"], "slots": ["bestsellers7", "drinkware5"]},
+    {"key": "web-9855153", "categories": ["cooler-bags"], "ids": ["web-9855153", "web-CG-1"], "slots": ["bestsellers16"]},
+    {"key": "studio-steel-bento-blue", "categories": ["lunch-boxes"], "ids": ["studio-rainbow-steel-bento", "studio-steel-bento-blue", "studio-steel-bento-burgundy", "studio-steel-bento-chocolate"], "slots": ["bestsellers3"]},
+    {"key": "web-43818495", "categories": ["lunch-boxes"], "ids": ["web-43818495", "web-43789504"]},
+    {"key": "web-43806676", "categories": ["drinkware"], "ids": ["web-43806676", "web-43806683"]},
+    {"key": "studio-steel-duo-blue", "categories": ["lunch-boxes"], "ids": ["studio-steel-duo-blue", "web-43818426"]},
+    {"key": "steel-lunchbox", "categories": ["lunch-boxes"], "ids": ["steel-lunchbox", "web-43818464"]},
+    {"key": "studio-steel-bento-olive", "categories": ["lunch-boxes"], "ids": ["studio-steel-bento-olive", "studio-steel-bento-neutral"], "slots": ["lunch boxes5"]},
+    {"key": "web-9894712", "categories": ["cooler-bags"], "ids": ["web-9894712", "web-148991613", "web-147428503"]},
+    {"key": "web-900893", "categories": ["lunch-boxes"], "ids": ["web-900893"]},
+    {"key": "steel-rose", "categories": ["lunch-boxes"], "ids": ["steel-rose", "steel-sage"], "slots": ["lunch boxes11"]},
+    {"key": "web-43751068", "categories": ["lunch-boxes"], "ids": ["web-43751068"]},
+    {"key": "studio-camo-bento-blue", "categories": ["lunch-boxes"], "ids": ["silicone-lunchbox", "studio-camo-bento-blue"], "slots": ["bestsellers1", "lunch boxes2"]},
+    {"key": "web-9550283", "categories": ["salad-bowls"], "ids": ["web-9550283"]},
+    {"key": "web-9610570", "categories": ["food-jars"], "ids": ["web-9610570"]},
+    {"key": "web-43159888", "categories": ["drinkware"], "ids": ["web-43159888", "web-43159901"]},
+    {"key": "web-142479301", "categories": ["lunch-bags"], "ids": ["web-142479301", "bag-cherry"]},
+    {"key": "web-43336265", "categories": ["drinkware"], "ids": ["web-43336265", "web-43336241", "web-43331666"]},
+    {"key": "web-43336333", "categories": ["lunch-boxes"], "ids": ["web-43336333", "web-43540334", "web-43540273", "web-43336364"]},
+    {"key": "web-43388615", "categories": ["drinkware"], "ids": ["web-43388615", "web-43272211", "web-43164271", "web-43164288"]},
+    {"key": "web-43480005", "categories": ["lunch-bags"], "ids": ["web-43480005"]},
+    {"key": "web-43478941", "categories": ["drinkware"], "ids": ["web-43478941"]},
+    {"key": "web-7125294", "categories": ["lunch-boxes"], "ids": ["web-7125294"]},
+    {"key": "web-43541508", "categories": ["drinkware"], "ids": ["web-43541508", "studio-kids-strawberry-cup"], "slots": ["kids1"]},
+    {"key": "web-43541317", "categories": ["lunch-bags"], "ids": ["web-43541317"]},
+    {"key": "web-43547890", "categories": ["lunch-boxes"], "ids": ["web-43547890", "web-43232819", "web-43232802"]},
+    {"key": "web-43547913", "categories": ["lunch-boxes"], "ids": ["web-43547913", "web-43233069", "web-43233052"]},
+    {"key": "web-43547920", "categories": ["lunch-boxes"], "ids": ["web-43547920", "web-43479733", "web-43479726"]},
+    {"key": "web-43627622", "categories": ["lunch-bags"], "ids": ["web-43627622", "bag-stripe", "studio-bag-polka-cocoa"], "slots": ["bags9"]},
+    {"key": "web-43783397", "categories": ["lunch-bags"], "ids": ["web-43783397"]},
+    {"key": "web-43815500", "categories": ["lunch-boxes"], "ids": ["web-43815500", "web-43817733", "web-43815517", "web-43817740"]},
+    {"key": "web-276500-004", "categories": ["lunch-boxes"], "ids": ["web-276500-004"]},
+    {"key": "compact-bag", "categories": ["lunch-bags"], "ids": ["photo-compact-bag-pink", "photo-compact-bag-blue", "photo-compact-bag-navy-red", "photo-compact-bag-lilac-mint"], "slots": ["bestsellers11", "bags10"]},
+    {"key": "classic", "categories": ["drinkware"], "ids": ["photo-classic-lilac", "photo-classic-berry", "photo-classic-black", "photo-classic-botanical"], "slots": ["bestsellers4"]}
+  ],
+  "placements": {
+    "bestsellers13": [
+      "photo-steel-square-berry"
+    ],
+    "bestsellers14": [
+      "photo-printed-bag-lemon",
+      "photo-printed-bag-fruit",
+      "photo-printed-bag-ballet",
+      "photo-printed-bag-palm"
+    ],
+    "bestsellers15": [
+      "photo-steel-mini-cocoa"
+    ],
+    "lunch boxes1": [
+      "bento-blue",
+      "bento-purple",
+      "web-43336357",
+      "web-43336326"
+    ],
+    "lunch boxes3": [
+      "studio-modular-bento-blue"
+    ],
+    "lunch boxes4": [
+      "studio-slim-steel-box-blue"
+    ],
+    "lunch boxes6": [
+      "photo-lunchbox-cutlery-olive"
+    ],
+    "lunch boxes7": [
+      "studio-steel-box-mint"
+    ],
+    "lunch boxes8": [
+      "studio-plastic-bento-mint"
+    ],
+    "lunch boxes9": [
+      "photo-steel-square-berry"
+    ],
+    "lunch boxes10": [
+      "photo-steel-divided-berry"
+    ],
+    "drinkware1": [
+      "studio-classic-gunmetal",
+      "photo-classic-lilac",
+      "photo-classic-berry",
+      "photo-classic-black"
+    ],
+    "drinkware4": [
+      "photo-loop-bottle-rose"
+    ],
+    "drinkware6": [
+      "photo-steel-mini-cocoa"
+    ],
+    "drinkware8": [
+      "photo-coffee-cup-sky"
+    ],
+    "drinkware10": [
+      "studio-hexagon-bottle-blue"
+    ],
+    "bags2": [
+      "bag-check-blue"
+    ],
+    "bags3": [
+      "photo-backpack-mint-blue"
+    ],
+    "bags4": [
+      "photo-cooler-stay-cool"
+    ],
+    "bags5": [
+      "photo-puffer-bag-mint"
+    ],
+    "bags6": [
+      "photo-bag-gingham-green"
+    ],
+    "bags7": [
+      "photo-puffer-crossbody-aqua"
+    ],
+    "bags8": [
+      "photo-quilted-tote-white"
+    ],
+    "kids2": [
+      "photo-straw-cup-coral-check"
+    ],
+    "kids3": [
+      "studio-kids-flip-bottle-purple"
+    ],
+    "kids4": [
+      "studio-kids-unicorn-lunch-set"
+    ],
+    "kids5": [
+      "photo-kids-bag-mint-cherry"
+    ],
+    "kids9": [
+      "studio-kids-dinosaur-bag"
+    ]
+  }
+}

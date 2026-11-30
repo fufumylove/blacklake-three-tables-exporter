@@ -1,0 +1,20 @@
+<article class="pc-progress-sheet" data-contract-timeline>
+  <header><h3>{{ contract.number }}</h3><span class="pc-badge">{{ progress.current }}</span></header>
+  <p class="pc-progress-meta">{{ contract.body.contact.full or contract.supplier }} · {{ contract.body.buyer }}</p>
+  <p class="pc-progress-intro">{{ progress.summary }}</p>
+  <ol class="pc-progress-steps">
+    {% for row in progress.steps %}
+    <li class="pc-step-{{ row.tone or 'waiting' }}">
+      <div><strong>{{ row.title }}</strong><span class="pc-step-status">{{ row.status }}</span></div>
+      {% if row.at %}<time>{{ row.at }}</time>{% endif %}
+      {% if row.note %}<small>{{ row.note }}</small>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% if progress.history %}
+  <details class="pc-progress-history"><summary>历次操作记录（{{ progress.history|length }}）</summary>
+    <ol>{% for e in progress.history %}<li><strong>{{ e.title }}</strong> · V{{ e.version }}<br><time>{{ e.at }}</time>{% if e.note %}<small>{{ e.note }}</small>{% endif %}</li>{% endfor %}</ol>
+  </details>
+  {% endif %}
+  <a class="pc-action" href="{{ url_for('purchase_contracts.detail',ident=contract.id) }}">查看合同详情 →</a>
+</article>

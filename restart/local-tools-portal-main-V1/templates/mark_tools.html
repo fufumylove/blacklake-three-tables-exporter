@@ -1,0 +1,450 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+{% macro filename_options(mark_tools) %}
+<details class="filename-options">
+  <summary class="filename-options-summary">
+    <span class="filename-options-title">
+      <span class="filename-options-title-icon"><i data-lucide="list-ordered"></i></span>
+      <span class="filename-options-copy">
+        <strong>输出文件名设置（可选）</strong>
+        <small>不选择时沿用默认命名</small>
+      </span>
+    </span>
+    <span class="filename-options-toggle" aria-hidden="true">
+      <span class="filename-toggle-open">展开设置</span>
+      <span class="filename-toggle-close">收起设置</span>
+      <i data-lucide="chevron-down"></i>
+    </span>
+  </summary>
+  <div class="filename-options-body">
+    <p>勾选后会自动排到前面，已勾选项目可拖动排序；工具类型和 AU/NZ/TG 尾缀会自动保留，不勾选则沿用默认文件名。</p>
+    <div class="filename-option-list" data-filename-option-list>
+      {% for option in mark_tools.filename_options %}
+      <div class="filename-option-row" data-filename-option-row>
+        <button class="filename-drag-handle" type="button" aria-label="拖动排序" data-filename-drag-handle disabled>
+          <i data-lucide="grip-vertical"></i>
+        </button>
+        <label class="filename-option-check">
+          <input type="checkbox" name="filename_fields" value="{{ option.key }}" data-filename-option-check />
+          <span>{{ option.label }}</span>
+        </label>
+        <input type="hidden" name="filename_order_{{ option.key }}" value="{{ loop.index }}" data-filename-order />
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</details>
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">PURCHASE WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">模板状态</p>
+          <div class="stats-chip-row">
+            {% if mark_tools.can_use_standard %}<span class="status-chip {% if mark_tools.standard_ready %}status-ready{% else %}status-host{% endif %}">
+              普通唛头模板{% if mark_tools.standard_ready %}已就绪{% else %}待补齐{% endif %}
+            </span>{% endif %}
+            {% if mark_tools.can_use_cambodia %}<span class="status-chip {% if mark_tools.cambodia_ready %}status-ready{% else %}status-host{% endif %}">
+              柬埔寨模板{% if mark_tools.cambodia_ready %}已就绪{% else %}待补齐{% endif %}
+            </span>{% endif %}
+            {% if mark_tools.can_use_christmas %}<span class="status-chip {% if mark_tools.christmas_ready %}status-ready{% else %}status-host{% endif %}">
+              圣诞唛头模板{% if mark_tools.christmas_ready %}已就绪{% else %}待补齐{% endif %}
+            </span>{% endif %}
+            {% if mark_tools.can_use_xmas %}<span class="status-chip {% if mark_tools.xmas_ready %}status-ready{% else %}status-host{% endif %}">
+              040部门模板{% if mark_tools.xmas_ready %}已就绪{% else %}待补齐{% endif %}
+            </span>{% endif %}
+            {% if mark_tools.can_use_bts %}<span class="status-chip {% if mark_tools.bts_ready %}status-ready{% else %}status-host{% endif %}">
+              BTS模板{% if mark_tools.bts_ready %}已就绪{% else %}待补齐{% endif %}
+            </span>{% endif %}
+          </div>
+          <p class="helper helper-spaced">
+            这里虽然改成了网站工具，但使用方式还是你自己手动选择输入 Excel。区别只是不用再弹 Python 窗口，Mac / Windows 都能直接在浏览器里上传。
+          </p>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Mark Builder</p>
+            <h2>{{ tool.name }}</h2>
+            <p>先选要走的唛头类型，再上传表格。细节规则需要时再往下展开查看。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="chat-helper-strip compact-strip compact-rule-card">
+            <p class="panel-label">处理说明</p>
+            <div class="rule-list">
+              {% if mark_tools.can_use_standard %}<p><strong>普通唛头：</strong>系统会根据 `客户简称` 自动判断走 `Kmart` 还是 `Target` 模板。</p>{% endif %}
+              {% if mark_tools.can_use_cambodia %}<p><strong>柬埔寨唛头：</strong>系统按上传表格的列名读取字段，并根据 `销售合同` 里是否包含 `NZ` 来决定使用 `NZ / AU` 范本。</p>{% endif %}
+              {% if mark_tools.can_use_christmas %}<p><strong>柬埔寨圣诞：</strong>系统读取圣诞订单汇总，按 AU / NZ / Target 范本生成，并按 keycode 从固定对照表填入红色行内容。</p>{% endif %}
+              {% if mark_tools.can_use_xmas %}<p><strong>040部门圣诞：</strong>系统读取同一套圣诞订单汇总，按 AU / NZ / TG 范本生成，标题栏固定保留 CHRISTMAS HOME。</p>{% endif %}
+              {% if mark_tools.can_use_bts %}<p><strong>BTS唛头：</strong>仅处理原有订单汇总中备注含 BTS 的订单，自动使用 Kmart AU／NZ 或 Target 黄色标题条模板，并保留各自的印刷尺寸说明。</p>{% endif %}
+              <p><strong>下载方式：</strong>只生成 1 份时直接下载 Excel；批量生成多份时自动打包成 zip。</p>
+            </div>
+          </section>
+
+          <div class="workflow-stack mark-tools-workflow{% if mark_tools.focus_cambodia %} workflow-stack-focus-cambodia{% endif %}{% if mark_tools.focus_christmas %} workflow-stack-focus-christmas{% endif %}{% if mark_tools.focus_xmas %} workflow-stack-focus-xmas{% endif %}">
+            {% if mark_tools.can_use_standard %}<section class="workflow-card" id="standard-mark">
+              <div class="workflow-head">
+                <span class="workflow-step">普通</span>
+                <div>
+                  <h3>普通唛头</h3>
+                  <p>适合常规 Kmart / Target 出货明细，按模板生成普通唛头。</p>
+                </div>
+              </div>
+
+              <div class="rule-list workflow-note-list">
+                <p><strong>上传标准：</strong>普通唛头明细表，按表头列名读取。</p>
+                <p><strong>读取字段：</strong>`销售合同 / 客户合同 / 客户简称 / 中文品名 / 产品编号 / 英文品名 / 合同数量 / 单箱`。</p>
+                <p><strong>填入内容：</strong>市场、部门号、订单号、keycode、英文品名、装量、箱数、毛重、尺寸行。</p>
+                <p><strong>适用规则：</strong>客户简称含 Kmart 走 Kmart AU / NZ；其他行走 Target。</p>
+              </div>
+
+              <form
+                class="tool-form"
+                action="{{ mark_tools.standard_route }}"
+                method="post"
+                enctype="multipart/form-data"
+                data-download-progress-form
+                data-progress-processing-title="正在生成唛头"
+                data-progress-processing-text="服务器正在读取表格并生成普通唛头文件，请保持页面打开。"
+                data-progress-upload-waiting-text="浏览器正在上传文件，服务器随后开始生成唛头。"
+                data-progress-upload-complete-text="文件已发送，服务器正在读取唛头数据。"
+                data-progress-fallback-suffix="-普通唛头.zip"
+                data-progress-default-filename="普通唛头生成结果.zip"
+                data-progress-success-text="生成文件已开始下载："
+                data-progress-no-download-text="服务器没有生成唛头文件，请检查上传表格后重试。"
+                data-progress-empty-response-text="没有收到服务器响应，请稍后重新上传。"
+              >
+                <label class="upload-surface">
+                  <span class="upload-title">上传普通唛头数据表</span>
+                  <span class="upload-tip">请选择包含普通唛头明细的 Excel。可以是一批数据，系统会按每一行分别生成唛头文件。</span>
+                  <input class="file-input" type="file" name="source_file" accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required data-progress-file-input {% if not mark_tools.standard_ready %}disabled{% endif %} />
+                </label>
+                {{ filename_options(mark_tools) }}
+                <button class="tool-button" type="submit" data-progress-submit {% if not mark_tools.standard_ready %}disabled{% endif %}><i class="button-icon" data-lucide="stamp"></i><span>生成普通唛头</span></button>
+              </form>
+              <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+                <div class="download-progress-head">
+                  <strong data-progress-title>等待开始</strong>
+                  <span data-progress-percent>0%</span>
+                </div>
+                <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <div class="download-progress-fill" data-progress-fill></div>
+                </div>
+                <p class="download-progress-text" data-progress-text>选择文件后开始处理。</p>
+                <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+              </section>
+            </section>{% endif %}
+
+            {% if mark_tools.can_use_cambodia %}<section class="workflow-card" id="cambodia-mark">
+              <div class="workflow-head">
+                <span class="workflow-step">柬埔寨</span>
+                <div>
+                  <h3>柬埔寨唛头</h3>
+                  <p>适合柬埔寨常规唛头数据表，按 AU / NZ 模板生成。</p>
+                </div>
+              </div>
+
+              <div class="rule-list workflow-note-list">
+                <p><strong>上传标准：</strong>柬埔寨唛头明细表，按表头列名读取。</p>
+                <p><strong>读取字段：</strong>`销售合同 / 客户合同 / 中文品名 / 产品编号 / 英文品名 / 单箱或装量 / 箱数`。</p>
+                <p><strong>填入内容：</strong>订单号、keycode、英文品名、装量、箱数、净重、毛重、尺寸行。</p>
+                <p><strong>适用规则：</strong>销售合同里带 `NZ` 的行会走 `NZ` 范本，其他行默认走 `AU` 范本。</p>
+              </div>
+
+              <form
+                class="tool-form"
+                action="{{ mark_tools.cambodia_route }}"
+                method="post"
+                enctype="multipart/form-data"
+                data-download-progress-form
+                data-progress-processing-title="正在生成唛头"
+                data-progress-processing-text="服务器正在读取表格并生成柬埔寨唛头文件，请保持页面打开。"
+                data-progress-upload-waiting-text="浏览器正在上传文件，服务器随后开始生成唛头。"
+                data-progress-upload-complete-text="文件已发送，服务器正在读取唛头数据。"
+                data-progress-fallback-suffix="-柬埔寨唛头.zip"
+                data-progress-default-filename="柬埔寨唛头生成结果.zip"
+                data-progress-success-text="生成文件已开始下载："
+                data-progress-no-download-text="服务器没有生成唛头文件，请检查上传表格后重试。"
+                data-progress-empty-response-text="没有收到服务器响应，请稍后重新上传。"
+              >
+                <label class="upload-surface">
+                  <span class="upload-title">上传柬埔寨唛头数据表</span>
+                  <span class="upload-tip">请选择包含柬埔寨唛头表头的 Excel。系统会按每一行批量生成结果。</span>
+                  <input class="file-input" type="file" name="source_file" accept=".xlsx,.xlsm,.xltx,.xltm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required data-progress-file-input {% if not mark_tools.cambodia_ready %}disabled{% endif %} />
+                </label>
+                {{ filename_options(mark_tools) }}
+                <button class="tool-button" type="submit" data-progress-submit {% if not mark_tools.cambodia_ready %}disabled{% endif %}><i class="button-icon" data-lucide="package"></i><span>生成柬埔寨唛头</span></button>
+              </form>
+              <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+                <div class="download-progress-head">
+                  <strong data-progress-title>等待开始</strong>
+                  <span data-progress-percent>0%</span>
+                </div>
+                <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <div class="download-progress-fill" data-progress-fill></div>
+                </div>
+                <p class="download-progress-text" data-progress-text>选择文件后开始处理。</p>
+                <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+              </section>
+            </section>{% endif %}
+
+            {% if mark_tools.can_use_christmas %}<section class="workflow-card" id="cambodia-christmas-mark">
+              <div class="workflow-head">
+                <span class="workflow-step">圣诞</span>
+                <div>
+                  <h3>柬埔寨圣诞唛头</h3>
+                  <p>适合柬埔寨圣诞产品，按 AU / NZ / Target 模板生成。</p>
+                </div>
+              </div>
+
+              <div class="rule-list workflow-note-list">
+                <p><strong>上传标准：</strong>`2026年度圣诞节订单汇总` 的 `汇总` 表，红色行使用内置对照表。</p>
+                <p><strong>读取字段：</strong>`销售合同 / 客户合同 / 客户简称 / 中文品名 / 产品编号 / 英文品名 / 合同数量 / 装量 / 箱数 / 长 / 宽 / 高 / 净重 / 毛重`。</p>
+                <p><strong>填入内容：</strong>CARTON MARKINGS、部门号、订单号、keycode、英文品名、装量、箱数、重量、尺寸行。</p>
+                <p><strong>适用规则：</strong>Target 走 Target；销售合同带 `NZ` 的 Kmart 行走 NZ；其他行默认走 AU。</p>
+              </div>
+
+              <form
+                class="tool-form"
+                action="{{ mark_tools.cambodia_christmas_route }}"
+                method="post"
+                enctype="multipart/form-data"
+                data-download-progress-form
+                data-progress-processing-title="正在生成圣诞唛头"
+                data-progress-processing-text="服务器正在读取订单汇总、匹配红色行，并生成圣诞唛头文件，请保持页面打开。"
+                data-progress-upload-waiting-text="浏览器正在上传文件，服务器随后开始生成圣诞唛头。"
+                data-progress-upload-complete-text="文件已发送，服务器正在读取订单汇总。"
+                data-progress-fallback-suffix="-柬埔寨圣诞唛头.zip"
+                data-progress-default-filename="柬埔寨圣诞唛头生成结果.zip"
+                data-progress-success-text="生成文件已开始下载："
+                data-progress-no-download-text="服务器没有生成圣诞唛头文件，请检查上传表格后重试。"
+                data-progress-empty-response-text="没有收到服务器响应，请稍后重新上传。"
+              >
+                <label class="upload-surface">
+                  <span class="upload-title">上传柬埔寨圣诞订单汇总</span>
+                  <span class="upload-tip">请选择圣诞节订单汇总 Excel。红色行内容已内置固定对照表，不需要另外上传。</span>
+                  <input class="file-input" type="file" name="source_file" accept=".xlsx,.xlsm,.xltx,.xltm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required data-progress-file-input {% if not mark_tools.christmas_ready %}disabled{% endif %} />
+                </label>
+                {{ filename_options(mark_tools) }}
+                <button class="tool-button" type="submit" data-progress-submit {% if not mark_tools.christmas_ready %}disabled{% endif %}><i class="button-icon" data-lucide="gift"></i><span>生成圣诞唛头</span></button>
+              </form>
+              <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+                <div class="download-progress-head">
+                  <strong data-progress-title>等待开始</strong>
+                  <span data-progress-percent>0%</span>
+                </div>
+                <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <div class="download-progress-fill" data-progress-fill></div>
+                </div>
+                <p class="download-progress-text" data-progress-text>选择文件后开始处理。</p>
+                <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+              </section>
+            </section>{% endif %}
+
+            {% if mark_tools.can_use_xmas %}<section class="workflow-card" id="xmas-mark">
+              <div class="workflow-head">
+                <span class="workflow-step">040</span>
+                <div>
+                  <h3>040部门圣诞唛头</h3>
+                  <p>适合 2026 Home 040 部门圣诞产品，按 AU / NZ / TG 模板生成。</p>
+                </div>
+              </div>
+
+              <div class="rule-list workflow-note-list">
+                <p><strong>上传标准：</strong>同圣诞订单汇总，以 `汇总` 表优先，不读取红色行对照表。</p>
+                <p><strong>读取字段：</strong>`销售合同 / 客户合同 / 客户简称 / 中文品名 / 产品编号 / 英文品名 / 合同数量 / 装量 / 箱数 / 长 / 宽 / 高 / 毛重`。</p>
+                <p><strong>填入内容：</strong>部门号、订单号、keycode、英文品名、装量、箱数、GRS.WT.、尺寸行，标题固定 CHRISTMAS HOME。</p>
+                <p><strong>适用规则：</strong>Target / TG 走 TG；销售合同带 `NZ` 走 NZ；其他行默认走 AU。</p>
+              </div>
+
+              <form
+                class="tool-form"
+                action="{{ mark_tools.xmas_route }}"
+                method="post"
+                enctype="multipart/form-data"
+                data-download-progress-form
+                data-progress-processing-title="正在生成040部门圣诞唛头"
+                data-progress-processing-text="服务器正在读取订单汇总并生成040部门圣诞唛头文件，请保持页面打开。"
+                data-progress-upload-waiting-text="浏览器正在上传文件，服务器随后开始生成040部门圣诞唛头。"
+                data-progress-upload-complete-text="文件已发送，服务器正在读取订单汇总。"
+                data-progress-fallback-suffix="-040部门圣诞唛头结果.zip"
+                data-progress-default-filename="040部门圣诞唛头生成结果.zip"
+                data-progress-success-text="生成文件已开始下载："
+                data-progress-no-download-text="服务器没有生成040部门圣诞唛头文件，请检查上传表格后重试。"
+                data-progress-empty-response-text="没有收到服务器响应，请稍后重新上传。"
+              >
+                <label class="upload-surface">
+                  <span class="upload-title">上传040部门圣诞订单汇总</span>
+                  <span class="upload-tip">请选择圣诞订单汇总 Excel。标题栏固定保留 CHRISTMAS HOME，不需要红色行对照表。</span>
+                  <input class="file-input" type="file" name="source_file" accept=".xlsx,.xlsm,.xltx,.xltm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required data-progress-file-input {% if not mark_tools.xmas_ready %}disabled{% endif %} />
+                </label>
+                {{ filename_options(mark_tools) }}
+                <button class="tool-button" type="submit" data-progress-submit {% if not mark_tools.xmas_ready %}disabled{% endif %}><i class="button-icon" data-lucide="gift"></i><span>生成040部门圣诞唛头</span></button>
+              </form>
+              <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+                <div class="download-progress-head">
+                  <strong data-progress-title>等待开始</strong>
+                  <span data-progress-percent>0%</span>
+                </div>
+                <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <div class="download-progress-fill" data-progress-fill></div>
+                </div>
+                <p class="download-progress-text" data-progress-text>选择文件后开始处理。</p>
+                <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+              </section>
+            </section>{% endif %}
+          {% if mark_tools.can_use_bts %}
+          <section class="workflow-card" id="bts-mark"{% if mark_tools.focus_bts %} style="order: -1"{% endif %}>
+            <div class="workflow-head">
+              <span class="workflow-step">BTS</span>
+              <div><h3>BTS唛头</h3><p>沿用原有订单汇总，生成开学季黄色标题条正侧唛。</p></div>
+            </div>
+            <div class="rule-list">
+              <p><strong>输入表：</strong>与原有唛头工具相同，读取订单、产品编号、英文品名、箱数、毛重和长宽高。</p>
+              <p><strong>筛选条件：</strong>仅生成备注中包含 BTS 的订单，不区分大小写；其他订单自动跳过。请保留备注列。</p>
+              <p><strong>输出样式：</strong>保留 BACK TO SCHOOL HOME 黄色标题条和正侧唛，Kmart 另含两行装箱数量。两种模板右侧均保留相同的五条紫色黄条高度说明，供印刷人员核对尺寸。</p>
+              <p><strong>模板判断：</strong>沿用普通唛头规则：客户简称含 Kmart 时，销售合同含 NZ 使用 Kmart NZ，其余使用 Kmart AU；其他客户使用 Target。</p>
+              <p><strong>编号与装量：</strong>Kmart 取括号前编号，两行装箱数量均取“单箱”；Target 取括号内编号并保留后缀。</p>
+            </div>
+            <form class="tool-form" action="{{ mark_tools.bts_route }}" method="post" enctype="multipart/form-data"
+              data-download-progress-form
+              data-progress-processing-title="正在生成BTS唛头"
+              data-progress-processing-text="正在读取订单汇总并生成BTS唛头，请保持页面打开。"
+              data-progress-upload-waiting-text="正在上传订单汇总表。"
+              data-progress-upload-complete-text="文件已发送，正在生成BTS唛头。"
+              data-progress-fallback-suffix="-BTS唛头结果.zip"
+              data-progress-default-filename="BTS唛头结果.zip"
+              data-progress-success-text="生成文件已开始下载："
+              data-progress-no-download-text="未生成文件，请检查页面提示和上传表格。"
+              data-progress-empty-response-text="没有收到服务器响应，请稍后重试。">
+              <label class="upload-surface">
+                <span class="upload-title">上传BTS订单汇总</span>
+                <span class="upload-tip">选择原有订单汇总 Excel，保留备注列；支持 BTS 订单、BTS26 等备注。</span>
+                <input class="file-input" type="file" name="source_file" accept=".xlsx,.xlsm,.xltx" required data-progress-file-input {% if not mark_tools.bts_ready %}disabled{% endif %} />
+              </label>
+              {{ filename_options(mark_tools) }}
+              <button class="tool-button" type="submit" data-progress-submit {% if not mark_tools.bts_ready %}disabled{% endif %}><i class="button-icon" data-lucide="tag"></i><span>生成BTS唛头</span></button>
+            </form>
+            <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+              <div class="download-progress-head"><strong data-progress-title>等待开始</strong><span data-progress-percent>0%</span></div>
+              <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="download-progress-fill" data-progress-fill></div></div>
+              <p class="download-progress-text" data-progress-text>选择文件后开始处理。</p>
+              <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+            </section>
+          </section>
+          {% endif %}
+          </div>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看模板规则和输出说明</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

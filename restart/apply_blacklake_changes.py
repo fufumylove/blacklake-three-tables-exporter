@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Idempotently apply the Blacklake three-table export changes to a V1 copy.
+
+Does not touch git, does not commit, does not push. Run on a working copy.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE / "local-tools-portal-main-V1"
+BACKUP = Path("E:/workbuddy/spaces/2026_11_25_16-46-41/backup/local-tools-portal-p0")
+
+SCRIPT_REL = "tool_library/scripts/小工单/黑湖三表导出.py"
+TEST_REL = "tests/test_blacklake_process_export.py"
+SCRIPT_SHA = "1affd0197092bf5b500b0ad80049b41d565a432543dec71e38a66f9557321993"
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def copy_new_file(rel: str) -> None:
+    src = BACKUP / rel
+    dst = ROOT / rel
+    expected = sha256(src)
+    if dst.exists():
+        if sha256(dst) == expected:
+            print(f"skip  {rel} (already correct)")
+            return
+        raise SystemExit(f"ERROR: {rel} exists with unexpected hash: {sha256(dst)}")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(src.read_bytes())
+    print(f"copy  {rel}")
+
+
+def replace_once(path: Path, old: str, new: str, label: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    if new in text and old not in text:
+        print(f"skip  {label} (already applied)")
+        return
+    if old not in text:
+        raise SystemExit(f"ERROR: pattern not found for {label}")
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    print(f"edit  {label}")
+
+
+def main() -> None:
+    if not ROOT.is_dir():
+        raise SystemExit(f"ERROR: working copy not found: {ROOT}")
+
+    copy_new_file(SCRIPT_REL)
+    copy_new_file(TEST_REL)
+
+    if sha256(ROOT / SCRIPT_REL) != SCRIPT_SHA:
+        raise SystemExit("ERROR: script sha256 does not match registry value")
+
+    adapter = '''    "小工单/黑湖三表导出.py": {
+        "kind": "cli",
+        "mode_label": "网页运行",
+        "summary": "上传工价表，选择需要生成的表并下载结果。",
+        "action_label": "生成所选文件",
+        "fields": [
+            {"name": "input_file", "kind": "file", "label": "工价表文件", "required": True, "accept": ".xlsx"},
+            {
+                "name": "export_tables",
+                "kind": "checkbox_group",
+                "label": "需要生成的表",
+                "required": True,
+                "default": ["process"],
+                "help": "默认只生成工序表；需要工艺路线表或绩效表时再勾选。",
+                "options": [
+                    {"value": "process", "label": "工序表", "description": "按工价表生成工序明细"},
+                    {"value": "route", "label": "工艺路线表", "description": "按章节生成工艺路线"},
+                    {"value": "performance", "label": "绩效表", "description": "按工序生成绩效表"},
+                ],
+            },
+        ],
+        "runner": {
+            "mode": "cli",
+            "args": [
+                "--input",
+                {"source": "field", "field": "input_file", "type": "path_str"},
+                "--output-dir",
+                {"source": "output_directory", "dirname": "黑湖三表导出结果", "type": "path_str"},
+                "--tables",
+                {"source": "field", "field": "export_tables", "type": "text_list"},
+            ],
+        },
+    },
+'''
+    replace_once(
+        ROOT / "script_adapters.py",
+        '    "请假精简明细.py": {\n',
+        adapter + '    "请假精简明细.py": {\n',
+        "script_adapters adapter entry",
+    )
+
+    registry_entry = '''    "小工单/黑湖三表导出.py": {
+      "enabled": true,
+      "sha256": "1affd0197092bf5b500b0ad80049b41d565a432543dec71e38a66f9557321993",
+      "adapter_kind": "cli",
+      "department": "data",
+      "display_name": "黑湖小工单三表导出"
+    },
+'''
+    replace_once(
+        ROOT / "tool_library/script_registry.json",
+        '    "小工单/pythonProject/算工资/1.员工报表简化格式.py": {\n',
+        registry_entry + '    "小工单/pythonProject/算工资/1.员工报表简化格式.py": {\n',
+        "script_registry entry",
+    )
+
+    expected_entry = '            "小工单/黑湖三表导出.py": ("script-c26b94ee099a", "黑湖小工单三表导出", "cli"),\n'
+    replace_once(
+        ROOT / "tests/test_script_manifest.py",
+        '            "金蝶/pythonProject/订单更新详细核对.py": (\n'
+        '                "script-458ef4bbda09",\n'
+        '                "订单更新详细核对",\n'
+        '                "cli",\n'
+        '            ),\n'
+        '        }\n',
+        '            "金蝶/pythonProject/订单更新详细核对.py": (\n'
+        '                "script-458ef4bbda09",\n'
+        '                "订单更新详细核对",\n'
+        '                "cli",\n'
+        '            ),\n'
+        + expected_entry
+        + '        }\n',
+        "test_script_manifest expected entry",
+    )
+
+    replace_once(
+        ROOT / "docs/CURRENT_STATE.md",
+        "| 获批共享脚本 | 16 | `tool_library/script_registry.json` 中 `enabled=true` |",
+        "| 获批共享脚本 | 17 | `tool_library/script_registry.json` 中 `enabled=true` |",
+        "CURRENT_STATE scripts count",
+    )
+    replace_once(
+        ROOT / "docs/CURRENT_STATE.md",
+        "| 独立脚本入口 | 10 | 获批脚本扣除 3 个 `existing_tool` 和 3 个 `salary` 内部步骤 |",
+        "| 独立脚本入口 | 11 | 获批脚本扣除 3 个 `existing_tool` 和 3 个 `salary` 内部步骤 |",
+        "CURRENT_STATE entry count",
+    )
+    replace_once(
+        ROOT / "README.md",
+        "16 个获批脚本，其中 10 个",
+        "17 个获批脚本，其中 11 个",
+        "README summary count",
+    )
+
+    print("DONE: changes applied to", ROOT)
+
+
+if __name__ == "__main__":
+    main()

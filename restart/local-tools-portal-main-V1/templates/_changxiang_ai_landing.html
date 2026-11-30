@@ -1,0 +1,147 @@
+<div class="page-shell employee-shell cx-ai-landing-shell" data-cx-ai-view="landing">
+  {% include "_auth_bar.html" %}
+
+  <header class="employee-page-header cx-ai-landing-header">
+    <div>
+      <p class="panel-label">CHANGXIANG READ-ONLY AI</p>
+      <h1>畅想数据智能问答</h1>
+      <p>出货、销量和交期按采购计划的交货日期与产品数量统计，出货次数按客户 PO 去重。也可查询账号权限内的合同、库存、单证、财务和质量资料。</p>
+    </div>
+    <div class="employee-header-actions">
+      <a class="employee-icon-link cx-ai-start-chat" href="{{ ai_query_action }}?new=1"><i data-lucide="square-pen"></i><span>创建新对话</span></a>
+      <a class="employee-icon-link" href="{{ url_for('index') }}"><i data-lucide="layout-dashboard"></i><span>工作台首页</span></a>
+    </div>
+  </header>
+
+  <section class="cx-ai-source-banner is-landing" role="note" aria-label="默认销售统计来源的时效">
+    <p><strong>Q8 历史导出数据，非实时</strong><span>默认不含工作台本地新增、编辑。</span></p>
+    {{ source_dates(mirror_query_status.source_freshness) }}
+    {% if mirror_query_status.source_freshness.freshness_status == 'unknown' %}<p>部分默认来源日期待确认；每次查询仅核验所需来源。</p>{% endif %}
+    <small>默认采购计划与销售合同来源 · 上海时间。较早的历史期间仍可按已核验记录统计；每条回答单独列明相关批次。</small>
+  </section>
+
+  <main class="cx-ai-landing-layout">
+    <section class="employee-panel cx-ai-landing-main">
+      <div class="employee-panel-head">
+        <div>
+          <p class="panel-label">ASK</p>
+          <h2>询问畅想数据</h2>
+        </div>
+        <span class="cx-ai-landing-readonly"><i data-lucide="shield-check"></i>只读统计</span>
+      </div>
+
+      <form class="cx-ai-landing-form" action="{{ ai_query_action }}" method="post" data-cx-ai-form>
+        <input type="hidden" name="csrf_token" value="{{ changxiang_ai_csrf_token }}" />
+        <input type="hidden" name="conversation_id" value="" />
+        <label for="cx-ai-question">输入问题</label>
+        <textarea id="cx-ai-question" name="question" maxlength="{{ query_max_length }}" rows="3" placeholder="例如：未完成销售合同中的不锈钢饭盒有哪些？" required>{{ question }}</textarea>
+        <div class="cx-ai-landing-form-foot">
+          <small>首问后会自动进入独立对话，可继续追问上一轮订单、产品和交期。</small>
+          <button class="employee-primary-button" type="submit"><i data-lucide="sparkles"></i><span>开始询问</span></button>
+        </div>
+        <div class="cx-ai-submit-state" role="status" aria-live="polite"><span></span>正在理解问题并核验数据库，请稍候…</div>
+      </form>
+
+      <section class="cx-ai-landing-library" aria-labelledby="cx-ai-landing-library-title">
+        <div class="cx-ai-landing-section-heading">
+          <div><span class="panel-label">QUESTION LIBRARY</span><h3 id="cx-ai-landing-library-title">常用外贸问题</h3></div>
+          <small>点一下即可带入问题，也可以用平时的说法直接提问。</small>
+        </div>
+        <div class="cx-ai-landing-category-grid">
+          <article>
+            <div class="cx-ai-landing-category-title"><i data-lucide="calendar-check-2"></i><strong>出货、销售与交期</strong></div>
+            <button type="button" data-cx-ai-prompt="最近的一个交期有哪些产品，分别是哪些客户？">最近交期产品与客户</button>
+            <button type="button" data-cx-ai-prompt="keycode 为 XXXXXXX 的产品到现在一共出了多少次货？">Keycode 累计出货（客户 PO 去重）</button>
+            <button type="button" data-cx-ai-prompt="Sainsbury 上个月销量多少？列出全部 PO 和产品 Keycode。">客户销量与产品明细</button>
+            <button type="button" data-cx-ai-prompt="客户还有多少未完成订单？">客户未完成订单</button>
+          </article>
+          <article>
+            <div class="cx-ai-landing-category-title"><i data-lucide="ship"></i><strong>出运与单证</strong></div>
+            <button type="button" data-cx-ai-prompt="出运单 INV-1 的单证状态是什么？">查指定出运单</button>
+            <button type="button" data-cx-ai-prompt="未来 30 天有哪些待出运单？">未来 30 天出运单安排</button>
+            <button type="button" data-cx-ai-prompt="发票 INV-1 的结汇单据是什么？">发票关联单证</button>
+          </article>
+          <article>
+            <div class="cx-ai-landing-category-title"><i data-lucide="factory"></i><strong>采购与工厂</strong></div>
+            <button type="button" data-cx-ai-prompt="客户 PO 2655771 里面要出哪些货？">客户 PO 货品明细</button>
+            <button type="button" data-cx-ai-prompt="下一个采购交期有多少合同要交？">下一个采购交期</button>
+            <button type="button" data-cx-ai-prompt="有哪些逾期采购合同？">采购逾期</button>
+            <button type="button" data-cx-ai-prompt="采购计划与销售订单有哪些数量差异？">采购计划核对</button>
+          </article>
+          <article>
+            <div class="cx-ai-landing-category-title"><i data-lucide="package-search"></i><strong>产品与库存</strong></div>
+            <button type="button" data-cx-ai-prompt="未完成销售合同中的不锈钢饭盒有哪些？">销售合同待交产品</button>
+            <button type="button" data-cx-ai-prompt="keycode XXXXXXX 当前库存是多少？">Keycode 当前库存</button>
+            <button type="button" data-cx-ai-prompt="未来 30 天销售、采购、库存和出运有哪些风险？">跨表风险分析</button>
+          </article>
+          <article>
+            <div class="cx-ai-landing-category-title"><i data-lucide="badge-dollar-sign"></i><strong>财务与结算</strong></div>
+            <button type="button" data-cx-ai-prompt="TARGET 历史回款金额是多少？">客户回款汇总</button>
+            <button type="button" data-cx-ai-prompt="bright 历史付款金额是多少？">工厂付款汇总</button>
+            <button type="button" data-cx-ai-prompt="发票 INV-1 的结汇单据是什么？">发票结汇状态</button>
+            <button type="button" data-cx-ai-prompt="销售合同 SO-1 的利润是多少？">订单利润核算</button>
+          </article>
+          <article>
+            <div class="cx-ai-landing-category-title"><i data-lucide="clipboard-check"></i><strong>质量与样品</strong></div>
+            <button type="button" data-cx-ai-prompt="客诉 C-1 处理到哪里了？">客诉处理进度</button>
+            <button type="button" data-cx-ai-prompt="采购合同 PO-1 的验货报告结果是什么？">验货报告结果</button>
+            <button type="button" data-cx-ai-prompt="寄样运单 TNT-S-1 到了吗？">寄样状态</button>
+            <button type="button" data-cx-ai-prompt="收样运单 TNT-R-1 状态是什么？">收样状态</button>
+          </article>
+        </div>
+      </section>
+
+      {% if query_error %}
+      <section class="cx-ai-alert is-error" role="alert">
+        <i data-lucide="circle-alert"></i>
+        <div><strong>本次没有生成统计结果</strong><p>{{ query_error }}</p></div>
+      </section>
+      {% else %}
+      <div class="employee-empty-state cx-ai-landing-empty">
+        <i data-lucide="message-square-text"></i>
+        <strong>从一个问题开始</strong>
+        <span>提交后进入带历史记录和上下文理解的对话页面。</span>
+      </div>
+      {% endif %}
+    </section>
+
+    <aside class="employee-rail cx-ai-landing-rail">
+      <section class="employee-rail-card">
+        <div class="employee-rail-head">
+          <h2>服务状态</h2>
+          <span class="employee-status-dot {{ 'is-ok' if ai_query_status.ready and mirror_query_status.ready else 'is-warn' }}"></span>
+        </div>
+        <div class="employee-stat-list">
+          <span><i data-lucide="zap"></i> 默认解析 <b>{{ ai_query_status.flash_model }}</b></span>
+          <span><i data-lucide="brain-circuit"></i> 复杂兜底 <b>{{ ai_query_status.pro_model }}</b></span>
+          <span><i data-lucide="database"></i> 历史资料 <b>{{ '可查询' if mirror_query_status.ready else '待检查' }}</b></span>
+          <span><i data-lucide="clock-3"></i> 时效 <b>{{ '今天发布，非实时' if mirror_query_status.source_freshness.freshness_status == 'today' else '查看来源批次日期' }}</b></span>
+          <span><i data-lucide="list-checks"></i> 固定问答 <b>{{ mirror_query_status.supported_query_count or 45 }} 类 + 通用分析</b></span>
+        </div>
+        {% if not ai_query_status.ready %}<p class="cx-ai-landing-note">{{ ai_query_status.reason }}</p>{% endif %}
+        {% if mirror_query_status.reason %}<p class="cx-ai-landing-note">{{ mirror_query_status.reason }}</p>{% endif %}
+      </section>
+
+      <section class="employee-rail-card">
+        <div class="employee-rail-head"><h2>数据怎么流动</h2></div>
+        <ol class="cx-ai-landing-flow">
+          <li><b>1</b><span>Flash 理解问题、实体和查询计划。</span></li>
+          <li><b>2</b><span>服务器按白名单从历史导出数据库只读查询。</span></li>
+          <li><b>3</b><span>复杂问题由 Pro 协助理解；缺资料或无法核验时明确说明。</span></li>
+          <li><b>4</b><span>回答展示数据截止时间、口径、筛选和关联单据。</span></li>
+        </ol>
+      </section>
+
+      <section class="employee-rail-card">
+        <div class="employee-rail-head"><h2>安全边界</h2></div>
+        <ul class="cx-ai-landing-safety">
+          <li>不会写入畅想正式版或历史导出数据库。</li>
+          <li>数量、金额和日期必须由数据库计算。</li>
+          <li>数据库访问限制为只读表字段白名单。</li>
+          <li>查询设置超时、行数上限和完整审计。</li>
+          <li>数据不足时明确说明，不强行猜答案。</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+</div>

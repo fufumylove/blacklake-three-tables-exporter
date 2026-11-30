@@ -1,0 +1,11 @@
+# 本地 fork 改动文件备份清单
+# 源目录: C:/Users/QCAdmin/Desktop/润植东来/local-tools-portal-main
+# 目标目录: E:\workbuddy\spaces\2026_11_25_16-46-41\backup\local-tools-portal-p0
+
+tool_library/scripts/小工单/黑湖三表导出.py	1affd0197092bf5b500b0ad80049b41d565a432543dec71e38a66f9557321993
+tests/test_blacklake_process_export.py	3462828c78acdc4a55b2b0fc71fd2b2c0dce54e89fbcb0bf2cc1f80d9ea05da7
+script_adapters.py	ac9c4b0a42c64229b4f299205f67deb761a0dbab46c39136f31baf9be84d767b
+tool_library/script_registry.json	436e4a0336d4324ee3726feecb0cfef2d8b70ceac36efa990009ac30eac8fb8a
+tests/test_script_manifest.py	fa26a4e4c2a068b490ddef847a072b2de245dd72bba364a234af8f42e0a64cfb
+docs/CURRENT_STATE.md	6be567b5a27232f9addf1176b667c851c126420884da63e699857eb44421eda2
+README.md	d7b73e8ca3b6b23f41076110f2b4675392b3fd24caaf5c1a4553e0163968dd5b

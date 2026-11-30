@@ -1,0 +1,129 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+{% from "_tool_macros.html" import tool_directory_sidebar %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-2') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260902-tool-sidebar-2') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">MISCELLANEOUS WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">匹配规则</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">产品编号</span>
+            <span class="status-chip status-support">工序名称</span>
+            <span class="status-chip status-host">三表结果</span>
+          </div>
+          <div class="rule-list helper-spaced">
+            <p>从工序编号最后一个短横线前提取产品编号。</p>
+            <p>按“产品编号 + 工序名称”匹配绩效工资单价。</p>
+            <p>下载匹配结果、未匹配工序和绩效重复配置，工资单价在结果表 D 列。</p>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        {{ tool_directory_sidebar(tool, tool_nav_items) }}
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Process &amp; Performance Merge</p>
+            <h2>{{ tool.name }}</h2>
+            <p>上传小工单导出的工序文件和绩效工资配置文件，下载匹配完成的结果。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}<span>{{ tag }}</span>{% endfor %}
+          </div>
+
+          <section class="workflow-card">
+            <div class="workflow-head">
+              <span class="workflow-step">2 个 Excel</span>
+              <div>
+                <h3>生成工序绩效合并结果</h3>
+                <p>两个文件都需为小工单直接导出的 `.xlsx` 文件。</p>
+              </div>
+            </div>
+
+            <form
+              class="tool-form"
+              action="{{ tool.run_route }}"
+              method="post"
+              enctype="multipart/form-data"
+              data-download-progress-form
+              data-progress-requires-file="1"
+              data-progress-file-label="工序和绩效工资配置文件"
+              data-progress-processing-title="正在合并工序和绩效"
+              data-progress-processing-text="服务器正在核对产品编号、工序名称、工资单价和重复配置，请保持页面打开。"
+              data-progress-upload-waiting-text="浏览器正在上传两个 Excel 文件。"
+              data-progress-upload-complete-text="文件已上传，服务器正在生成匹配结果、未匹配工序和绩效重复配置。"
+              data-progress-success-text="合并结果已开始下载："
+              data-progress-default-filename="工序绩效合并结果.xlsx"
+              data-progress-no-download-text="服务器没有生成 Excel，请检查上传文件的表头和内容。"
+              data-progress-empty-response-text="没有收到服务器响应，请稍后重新上传。"
+              data-progress-html-response="1"
+            >
+              <label class="file-drop" for="process-file">
+                <span class="file-drop-icon"><i data-lucide="list-tree"></i></span>
+                <span><strong>选择工序文件</strong><small>需要包含“工序编号、工序名称”等列</small></span>
+                <input id="process-file" class="file-input" type="file" name="process_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required data-progress-file-input />
+              </label>
+              <label class="file-drop" for="performance-file">
+                <span class="file-drop-icon"><i data-lucide="badge-dollar-sign"></i></span>
+                <span><strong>选择绩效工资配置文件</strong><small>需要包含“产品编号、工序名称、工资单价（元）”等列</small></span>
+                <input id="performance-file" class="file-input" type="file" name="performance_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required data-progress-file-input />
+              </label>
+              <button class="tool-button" type="submit" data-progress-submit>
+                <i class="button-icon" data-lucide="combine"></i>
+                <span>{{ tool.button_label }}</span>
+              </button>
+            </form>
+
+            <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+              <div class="download-progress-head"><strong data-progress-title>等待开始</strong><span data-progress-percent>0%</span></div>
+              <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="download-progress-fill" data-progress-fill></div></div>
+              <p class="download-progress-text" data-progress-text>选择两个文件后开始合并。</p>
+              <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+            </section>
+          </section>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div><p class="panel-label">使用说明</p><h3>处理规则与输出内容</h3></div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block"><strong>适合做什么</strong><p>{{ tool_usage.scene }}</p></article>
+              <article class="usage-block"><strong>输入要求</strong><ul class="usage-list">{% for item in tool_usage.inputs %}<li>{{ item }}</li>{% endfor %}</ul></article>
+              <article class="usage-block"><strong>使用步骤</strong><ol class="usage-list usage-list-number">{% for item in tool_usage.steps %}<li>{{ item }}</li>{% endfor %}</ol></article>
+              <article class="usage-block"><strong>输出结果</strong><ul class="usage-list">{% for item in tool_usage.outputs %}<li>{{ item }}</li>{% endfor %}</ul></article>
+              <article class="usage-block usage-block-wide"><strong>补充说明</strong><ul class="usage-list">{% for item in tool_usage.notes %}<li>{{ item }}</li>{% endfor %}</ul></article>
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

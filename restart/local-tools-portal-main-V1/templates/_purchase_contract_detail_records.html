@@ -1,0 +1,59 @@
+{% from '_purchase_contract_file_links.html' import file_actions %}
+<header class="pc-card"><p class="eyebrow">采购合同 · v{{ contract.body.version }}</p><h1>{{ contract.number }}</h1><h2>{{ contract.body.contact.full }}</h2><p>采购员：{{ contract.body.buyer }} · 签订日期：{{ contract.body.signed_date }}</p><strong>{{ '已删除' if contract.body.get('deleted_at') else (contract.body.source_status if contract.body.q8_id else pc_labels.get(contract.state,contract.state)) }}</strong>{% if contract.body.plan_changed and contract.state!='cancelled' %}<p class="pc-alert">总表已更新，合同及附件保留原审批版本。未发件合同请退回重做；已发件合同请提交线下变更处理依据，由领导核实后恢复付款。</p>{% endif %}{% if contract.body.q8_id %}{% include '_purchase_contract_original.html' %}{% else %}<p class="pc-file-row"><span class="pc-file-name">合同全文（含第二至第十条）</span>{{ file_actions(contract.body.file_id, '整份合同（含第二至第十条）', download_text='下载原格式 Excel') }}</p>{% endif %}</header>
+
+{% if not contract.body.q8_id %}
+<section class="pc-card"><h2>送审附件核对</h2>
+{% if contract.body.shipment_file_id or contract.body.stamped_file_id %}
+<div class="pc-scroll"><table class="pc-contract-list">
+<thead><tr><th scope="col">附件名称</th><th scope="col">操作</th></tr></thead><tbody>
+{% if contract.body.shipment_file_id %}
+{% set label = '本版本供应商出运明细（' ~ contract.body.shipment_rows ~ ' 条）' %}
+<tr><td>{{ label }}<small>包括该供应商在完整总表中的全部采购员及历史记录。</small></td><td>{{ file_actions(contract.body.shipment_file_id, label) }}</td></tr>
+{% endif %}
+{% if contract.body.stamped_file_id %}
+<tr><td>审批盖章 PDF</td><td>{{ file_actions(contract.body.stamped_file_id, '审批盖章 PDF') }}</td></tr>
+{% endif %}
+</tbody></table></div>
+{% endif %}
+{% if not contract.body.shipment_file_id %}<p class="pc-alert">缺少出运附件。请上传负责人重新上传完整总表，再由采购重新生成合同；相同总表不会重复创建待办。</p>{% endif %}
+</section>
+{% endif %}{% include '_purchase_contract_linked_shipments.html' %}<section class="pc-card"><h2>产品明细</h2><div class="pc-scroll"><table><thead><tr><th>销售合同</th><th>PO</th><th>产品编号 / 品名</th><th>数量</th><th>单价</th><th>金额</th><th>交期</th></tr></thead><tbody>{% for r in contract.body.rows %}<tr><td>{{ r['销售合同'] }}</td><td>{{ r['客户合同'] }}</td><td>{{ r['产品编号'] }}<br>{{ r['中文品名'] }}</td><td>{{ r['合同数量'] }}</td><td>{{ r['采购单价'] }}</td><td>{{ r['采购总价'] }}</td><td>{{ r['交货日期'] }}</td></tr>{% endfor %}</tbody></table></div>{% for d in contract.body.differences %}<p class="pc-alert">{{ d }}</p>{% endfor %}{% if contract.body.difference_note %}<p>采购差异说明：{{ contract.body.difference_note }}</p>{% endif %}</section>
+{% if not contract.body.q8_id %}<section class="pc-card" id="contract-returns"><h2>邮件与回签文件</h2><p>发件：it@orientgrow.com</p><p>邮件收件人（每封均包含 sales1、sales2）：{{ contract.recipients|join('；') }}</p>{% if contract.missing_emails %}<p class="pc-alert">待补齐邮箱：{{ contract.missing_emails|join('、') }}。领导及采购员邮箱请由管理员在上传与配置中填写。</p>{% endif %}<p>只有审批通过且生成对应版本盖章文件后，才会自动发送。接收邮件附件不代表回传已确认。</p>
+
+{% for r in contract.returns %}<article class="pc-return"><strong>v{{ r.version }} · {{ {'pending':'待确认','confirmed':'已确认','rejected':'不符合要求'}.get(r.status,r.status) }}</strong>{% if r.body.source_kind=='manual' %}<p>采购手动上传 · {{ r.body.uploader }} · {{ r.body.received }}</p>{% if r.body.note %}<p>{{ r.body.note }}</p>{% endif %}{% else %}<p>邮件：{{ r.body.subject }} · 发件人：{{ r.body.sender }} · {{ r.body.received }}</p>{% endif %}{% for f in r.body.files %}<p>{{ file_links(f.id, f.name) }}</p>{% endfor %}</article>{% else %}<p>暂无已关联回传附件。</p>{% endfor %}</section>
+{% include '_purchase_contract_fulfillment.html' %}{% endif %}<section class="pc-card"><h2>历史版本与记录</h2><div class="pc-scroll">
+<table class="pc-contract-list">
+<thead><tr><th scope="col">版本</th><th scope="col">记录时间</th><th scope="col">合同文件</th><th scope="col">出运明细</th><th scope="col">盖章件</th></tr></thead>
+<tbody>
+{% for v in contract.versions %}
+<tr><td><span class="pc-version">V{{ v.version }}</span></td><td>{{ v.body.created }}</td>
+  <td>{{ file_actions(v.file_id, ' v' ~ v.version ~ ' 合同') if v.file_id else '畅想原合同' }}</td>
+  <td>{{ file_actions(v.body.shipment_file_id, '出运明细') if v.body.shipment_file_id else '—' }}</td>
+  <td>{{ file_actions(v.body.stamped_file_id, '本版盖章 PDF') if v.body.stamped_file_id else '—' }}</td></tr>
+{% else %}<tr><td colspan="5" class="pc-empty">暂无历史版本。</td></tr>{% endfor %}
+</tbody>
+</table>
+</div><ol>{% for e in contract.events %}<li>{{ e.created }} · {{ e.kind }}{% if e.body.note %}：{{ e.body.note }}{% endif %}</li>{% endfor %}</ol><details><summary>钉钉通知状态</summary>{% for n in contract.notifications %}<p>{{ {'pending':'等待发送','sent':'已发送','failed':'发送失败'}.get(n.status,n.status) }}{% if n.error %} · {{ n.error }}{% endif %}</p>{% else %}<p>暂无通知记录。</p>{% endfor %}</details></section>
+<details class="pc-card">
+  <summary>企业微信逐人投递记录</summary>
+  {% if contract.wecom_notifications %}
+    {% set channels={'group':'群内 @','personal':'个人卡片'} %}
+    {% set states={'pending':'等待发送','sending':'投递中','sent':'接口已接受','retry':'等待重试','blocked':'需修正配置','unknown':'结果未知，需人工核对','cancelled':'已取消'} %}
+    {% if contract.wecom_notifications|selectattr('channel','equalto','group')|list %}
+      <p>群机器人接口接受消息后，请由对应成员在手机上确认是否收到 @ 提醒。</p>
+    {% endif %}
+    {% for n in contract.wecom_notifications %}
+      <p>事件 {{ n.event_id }} · 工具站账号 {{ n.recipient }} · {{ channels.get(n.channel,'渠道待确认') }} · {{ states.get(n.status,n.status) }} · 尝试 {{ n.attempts }} 次{% if n.error %} · {{ n.error }}{% endif %}</p>
+      {% if pc_actor.role=='admin' and n.status=='blocked' %}
+        <form method="post" action="{{ url_for('purchase_contracts.wecom_retry') }}">
+          <input type="hidden" name="csrf_token" value="{{ pc_csrf }}">
+          <input type="hidden" name="event_id" value="{{ n.event_id }}">
+          <input type="hidden" name="recipient" value="{{ n.recipient }}">
+          <button>修正后补发此人</button>
+        </form>
+      {% endif %}
+    {% endfor %}
+  {% else %}
+    <p>暂无企微投递记录。</p>
+  {% endif %}
+</details>

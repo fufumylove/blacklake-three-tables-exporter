@@ -1,0 +1,165 @@
+/* List rows grow with their titles instead of squeezing four text rows into 132px. */
+.proof-card-grid.is-list-view {
+  grid-template-columns: minmax(0, 1060px);
+  gap: 14px;
+}
+
+.proof-card-grid.is-list-view .proof-card,
+.proof-card-grid.is-list-view .proof-upload-card {
+  width: 100%;
+  max-width: none;
+}
+
+.proof-card-grid.is-list-view .proof-card {
+  display: block;
+  min-height: 156px;
+}
+
+.proof-card-grid.is-list-view .proof-card-link {
+  grid-template-columns: 136px minmax(0, 1fr);
+  grid-template-rows: auto;
+  min-height: 156px;
+}
+
+.proof-card-grid.is-list-view .proof-card-preview {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: auto;
+  min-height: 156px;
+  padding: 12px 12px 64px;
+}
+
+.proof-card-grid.is-list-view .proof-card-preview img {
+  width: 100%;
+  height: 80px;
+  object-fit: contain;
+}
+
+.proof-card-grid.is-list-view .is-review-complete .proof-card-preview {
+  align-items: center;
+  padding-bottom: 12px;
+}
+
+.proof-card-grid.is-list-view .proof-card-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  gap: 7px;
+  padding: 16px 64px 16px 20px;
+}
+
+.proof-card-grid.is-list-view .proof-card-copy strong {
+  display: block;
+  overflow: visible;
+  min-height: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-line-clamp: unset;
+  overflow-wrap: anywhere;
+}
+
+.proof-card-grid.is-list-view .proof-card-copy > span {
+  margin-top: 0;
+}
+
+.proof-card-grid.is-list-view .proof-card-deadline {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  padding: 5px 9px;
+  line-height: 1.35;
+}
+
+.proof-card-grid.is-list-view .proof-card-deadline svg {
+  flex: 0 0 14px;
+}
+
+.proof-card-grid.is-list-view .proof-card-progress {
+  top: auto;
+  bottom: 14px;
+  left: 20px;
+  transform: none;
+}
+
+.proof-card-grid.is-list-view .proof-card-progress summary {
+  min-width: 94px;
+  min-height: 38px;
+  padding: 5px 10px;
+}
+
+.proof-card-grid.is-list-view .proof-card-progress-popover {
+  width: min(340px, calc(100vw - 64px));
+}
+
+.proof-card-grid.is-list-view .proof-card-progress-popover::before {
+  left: 34px;
+}
+
+.proof-card-grid.is-list-view .proof-review-inbox-card {
+  min-height: 100px;
+}
+
+.proof-card-grid.is-list-view .proof-review-inbox-copy {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+}
+
+.proof-card-grid.is-list-view .proof-review-inbox-copy b {
+  font-size: 36px;
+  line-height: 1;
+}
+
+@media (max-width: 600px) {
+  .proof-card-grid.is-list-view .proof-card-link {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+
+  .proof-card-grid.is-list-view .proof-card-preview {
+    padding: 12px 8px 62px;
+  }
+
+  .proof-card-grid.is-list-view .proof-card-copy {
+    gap: 6px;
+    padding: 14px 54px 14px 12px;
+  }
+
+  .proof-card-grid.is-list-view .proof-card-copy strong {
+    font-size: 14px;
+  }
+
+  .proof-card-grid.is-list-view .proof-card-progress {
+    left: 8px;
+  }
+
+  .proof-card-grid.is-list-view .proof-card-progress summary {
+    min-width: 68px;
+    gap: 4px;
+    padding: 5px;
+  }
+
+  .proof-card-grid.is-list-view .proof-card-progress-help {
+    width: 20px;
+    height: 20px;
+  }
+
+  .proof-card-grid.is-list-view .proof-card-progress-count {
+    min-width: 28px;
+  }
+
+  .proof-card-grid.is-list-view .proof-card-quick-delete,
+  .proof-card-grid.is-list-view .proof-card-quick-restore {
+    right: 8px;
+  }
+
+  .proof-card-grid.is-list-view .proof-review-inbox-copy {
+    gap: 10px;
+    padding: 16px 12px;
+  }
+}

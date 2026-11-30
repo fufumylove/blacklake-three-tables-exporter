@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}物料 ERP{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', filename='materials_erp_v2.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='materials_erp_workspace.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='materials_erp_list.css') }}"><script src="{{ url_for('static', filename='materials_erp_frame.js') }}" data-workspace="{{ url_for('materials_erp_v2_workspace') }}" data-method="{{ request.method }}"></script>{% if detail_layout %}<link rel="stylesheet" href="{{ url_for('static',filename='materials_erp_detail.css') }}">{% endif %}<link rel="stylesheet" href="{{ url_for('static', filename='materials_erp_lookup.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='materials_erp_theme.css') }}"></head>
+<body class="erp-body"><a class="erp-skip" href="#erp-content">跳到主要内容</a>
+<aside class="erp-sidebar"><a class="erp-brand" href="{{ url_for('materials_erp_sales_v2') }}">物料 ERP</a><nav aria-label="业务模块">
+{% for key,label,detail,endpoint in [('sales','销售管理','销售订单 · 销售出库','materials_erp_sales_v2'),('purchase','采购管理','采购订单 · 采购入库','materials_erp_v2_purchase'),('production','生产管理','BOM · 任务 · 领料 · 完工','materials_erp_v2_production'),('inventory','库存管理','出入库 · 库存 · 清点','materials_erp_v2_inventory'),('master','基础资料','商品 · 供应商 · 仓库','materials_erp_v2_master'),('settings','系统设置','角色权限 · 操作日志','materials_erp_v2_settings')] %}
+<a {% if active_module == key %}class="active" aria-current="page"{% endif %} href="{{ url_for(endpoint) }}">{{ label }}<span>{{ detail }}</span></a>
+{% endfor %}</nav><a class="erp-back" href="/">返回工作台</a></aside>
+<main id="erp-content" class="erp-main {% if not list_layout %}erp-content{% endif %} {% if detail_layout %}erp-detail{% endif %}">{% block content %}{% endblock %}</main>
+{% if detail_layout %}<script src="{{ url_for('static',filename='materials_erp_detail_nav.js') }}" defer></script>{% endif %}
+{% include '_materials_erp_lookup.html' %}<script src="{{ url_for('static',filename='materials_erp_lookup.js') }}" defer></script>
+{% block scripts %}{% endblock %}</body></html>

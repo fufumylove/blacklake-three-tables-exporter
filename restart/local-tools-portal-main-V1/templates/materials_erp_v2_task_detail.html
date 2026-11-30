@@ -1,0 +1,49 @@
+{% from '_materials_erp_people_choice.html' import people_choice %}
+{% extends "materials_erp_v2_base.html" %}
+{% from "_materials_erp_entry_fields.html" import choice, number %}
+{% set active_module = "production" %}
+{% set detail_layout = true %}
+{% block title %}生产任务 - 物料 ERP{% endblock %}
+{% block content %}
+{% set editable = can_write and task.status == '未审核' %}
+<p class="erp-detail-breadcrumb"><a href="{{ url_for('materials_erp_v2_production',view='tasks') }}">生产任务单</a> / {{ task.task_no }}</p>
+<header class="erp-detail-heading"><h1>生产任务单 <small>{{ task.task_no }}</small></h1><span class="erp-status {{ 'approved' if task.status == '已审核' else 'draft' }}">{{ task.status }}</span><div class="erp-detail-actions">
+{% if editable %}<button class="erp-primary" form="task-editor">保存并重算用料</button>{% endif %}
+{% if (task.status == '未审核' and can_approve) or (task.status == '已审核' and can_reverse) %}<form method="post" data-production-action><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button name="action" value="{{ '审核' if task.status == '未审核' else '反审核' }}">{{ '审核任务' if task.status == '未审核' else '反审核任务' }}</button></form>{% endif %}
+{% if can_print and task.status != '已删除' %}<a class="erp-button" data-production-saved-link target="_blank" rel="noopener" href="{{ url_for('materials_erp_v2_print',kind='task',identifier=task.id) }}">打印预览</a>{% endif %}
+{% if task.status == '已审核' %}<form method="post" action="{{ url_for('materials_erp_v2_shortage') }}" data-production-action><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="task_id" value="{{ task.id }}"><button>查看缺料 / 生成采购</button></form>{% endif %}
+{% if task.status == '已审核' and can_inventory %}<a class="erp-button" data-production-saved-link href="{{ url_for('materials_erp_v2_inventory_from_task',task_id=task.id,operation='issue') }}">生成生产领料单</a><a class="erp-button" data-production-saved-link href="{{ url_for('materials_erp_v2_inventory_from_task',task_id=task.id,operation='finish') }}">生成完工入库单</a>{% endif %}
+</div></header>
+{% if form_error %}<p class="erp-notice" role="alert">操作未完成：{{ form_error }}。填写内容已保留；若提示版本变化，请先核对最新单据。</p>{% endif %}
+<p class="erp-notice" id="production-unsaved" {% if not has_submitted %}hidden{% endif %}>当前修改尚未保存，请先保存，再审核、打印或进行后续操作。</p>
+{% if task.status in ['已取消','已删除'] %}<p class="erp-notice">此任务{{ task.status }}，不占用库存，也不计入销售订单已安排生产数量。恢复后回到未审核状态，审核后才重新占用库存。历史关联和操作记录保留。</p>{% endif %}
+{% if editable or has_submitted %}
+<section class="erp-detail-section" data-summary-labels="任务单号|成品|交货日期"><h2>基本信息</h2>
+<form method="post" id="task-editor" data-production-editor data-has-submitted="{{ '1' if has_submitted else '0' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ form_values.get('revision',task.revision) }}"><fieldset class="erp-form-grid" {% if not editable %}disabled{% endif %}>
+<label>任务单号<input name="task_no" value="{{ form_values.get('task_no',task.task_no) }}" required maxlength="160"></label>
+<label>生产数量{{ number('quantity','生产数量',form_values.get('quantity',task.quantity)) }}</label>
+<label>BOM 版本{{ choice('bom_id','BOM 版本',boms,form_values.get('bom_id',task.bom_id),'bom') }}</label>
+<label>领料仓库{{ choice('warehouse_id','领料仓库',warehouses,form_values.get('warehouse_id',task.warehouse_id),'warehouse') }}</label>
+{{ people_choice(people, form_values, task, people_snapshots, fields=people_fields) }}
+<label>销售合同<input readonly value="{{ task.order_no }}"></label><label>客户<input readonly value="{{ task.customer_name }}"></label><label>客户 PO<input readonly value="{{ task.po_number }}"></label><label>交货日期<input readonly value="{{ task.delivery_on }}"></label><label>成品<input readonly value="{{ task.product_code }} {{ task.product_name }}"></label></fieldset><p class="erp-detail-hint" data-people-feedback>选择生产负责人可带入所属部门。</p></form><p class="erp-detail-hint">保存后按所选 BOM 重新计算用料，审核后才占用库存。</p></section>
+{% else %}<section class="erp-detail-section" data-summary-labels="任务单号|成品|交货日期"><h2>基本信息</h2><dl class="erp-detail-fields">{% for label,value in [('任务单号',task.task_no),('销售合同',task.order_no),('客户',task.customer_name),('客户 PO',task.po_number),('交货日期',task.delivery_on),('成品',task.product_code+' '+task.product_name),('生产数量',task.quantity|string+' '+task.unit),('领料仓库',task.warehouse_name)] + people_display %}<div><dt>{{ label }}</dt><dd>{{ value or '—' }}</dd></div>{% endfor %}<div><dt>BOM 版本</dt><dd><a href="{{ url_for('materials_erp_v2_bom_detail',bom_id=task.bom_id) }}">{{ task.version }}</a></dd></div></dl></section>{% endif %}<section class="erp-detail-section erp-detail-lines"><h2>材料信息</h2>
+<div class="erp-grid-scroll" tabindex="0" role="region" aria-label="任务用料，可横向滚动">
+<table class="admin-table">
+<thead><tr><th scope="col">序号</th><th scope="col">物料编码</th><th scope="col">物料名称</th><th scope="col">单位</th><th scope="col" class="numeric">需求数量</th><th scope="col" class="numeric">已领数量</th><th scope="col" class="numeric">未领数量</th></tr></thead>
+<tbody>{% for m in materials %}<tr><td class="numeric">{{ loop.index }}</td><td>{{ m.code }}</td><td class="erp-document-text-cell">{{ m.name }}</td><td>{{ m.unit }}</td><td class="numeric">{{ m.required }}</td><td class="numeric">{{ m.issued }}</td><td class="numeric">{{ m.remaining }}</td></tr>{% else %}<tr><td colspan="7">暂无任务用料</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="erp-detail-hint">需求数量以最近保存的任务为准；已领数量仅统计已审核的生产领料单。未领数量 = 需求数量 − 已领数量，不代表缺料数量或可用库存；不同单位不合计。</p>
+</section>
+{% include '_materials_erp_related_documents.html' %}
+{% if can_view_inventory %}<details><summary>领料及完工单据</summary>
+<div class="erp-grid-scroll erp-grid-compact" tabindex="0" role="region" aria-label="领料及完工明细，可横向滚动">
+<table class="admin-table">
+<thead><tr><th scope="col">序号</th><th scope="col">单据编号</th><th scope="col">类型</th><th scope="col">审核状态</th><th scope="col">商品编码</th><th scope="col">商品名称</th><th scope="col">单位</th><th scope="col" class="numeric">数量</th><th scope="col">仓库 / 仓位</th></tr></thead>
+<tbody>{% for d in documents %}<tr><td class="numeric">{{ loop.index }}</td><td><a href="{{ url_for('materials_erp_v2_inventory_detail',doc_id=d.id) }}">{{ d.doc_no }}</a></td><td>{{ d.kind }}</td><td><span class="erp-status {{ 'approved' if d.status == '已审核' else 'draft' }}">{{ d.status }}</span></td><td>{{ d.code }}</td><td class="erp-document-text-cell">{{ d.name }}</td><td>{{ d.unit }}</td><td class="numeric">{{ d.quantity }}</td><td>{{ d.warehouse_name }} / {{ d.location_name }}</td></tr>{% else %}<tr><td colspan="9">暂无领料或完工单据</td></tr>{% endfor %}</tbody>
+</table></div><p class="erp-detail-hint">按单据明细展示，包含未审核及历史单据；仅已审核单据影响库存及已领数量。</p>
+</details>{% endif %}
+{% if (can_reverse and task.status in ['未审核','已审核']) or (can_write and task.status in ['未审核','已取消','已删除']) %}<details {% if action_values %}open{% endif %}><summary>任务取消、删除与恢复</summary><p>仅无采购、领料和完工关联单据的任务可以处理。删除后可在“已删除”列表恢复；原任务号和历史记录保留。</p><form method="post" class="form-grid" data-production-action data-production-state data-has-submitted="{{ '1' if action_values else '0' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ action_values.get('revision',task.revision) }}"><label>操作原因<input name="reason" value="{{ action_values.get('reason','') }}" maxlength="300" required placeholder="填写取消、删除或恢复的原因"></label>{% if can_reverse and task.status in ['未审核','已审核'] %}<button name="action" value="取消">取消任务并释放占用</button>{% endif %}{% if can_write and task.status in ['未审核','已取消'] %}<button name="action" value="删除">移入已删除</button>{% endif %}{% if can_write and task.status in ['已取消','已删除'] %}<button name="action" value="恢复">恢复为未审核</button>{% endif %}</form></details>{% endif %}
+
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_document_people.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_production_edit.js') }}"></script>{% endblock %}

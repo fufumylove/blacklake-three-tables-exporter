@@ -1,0 +1,58 @@
+{% from '_purchase_contract_payment_receipts.html' import receipt_images, receipt_upload with context %}
+{% from '_purchase_contract_file_links.html' import file_links %}
+{% macro workflow_fields() -%}<input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="revision" value="{{ contract.revision }}">{%- endmacro %}
+{% set confirmation_title = '采购下一步' if buyer_view else '财务确认' if pc_finance and not pc_reviewer else '审批确认' %}
+<section class="pc-approval-dock" aria-label="{{ confirmation_title }}" id="approval-confirmation">
+<h2>{{ confirmation_title }}</h2><p class="helper">当前合同：<strong>{{ contract.number }}</strong> · V{{ contract.body.version }}</p>
+{% set pending = namespace(count=0) %}
+{% if contract.can_approve or (buyer_view and contract.state in ['review','rejected','stamp_pending']) %}{% set pending.count = pending.count + 1 %}
+{% include '_purchase_contract_decision.html' %}
+{% endif %}
+{% if buyer_view %}{% include '_purchase_contract_buyer_dock.html' %}{% endif %}
+{% if not contract.body.get('deleted_at') %}
+{% if pc_finance %}
+<script defer src="{{ url_for('static', filename='purchase_contract_receipts.js') }}"></script>
+<section class="pc-payment-summary" aria-label="付款核对">
+<h3>付款核对</h3><p>合同总额：<strong>{{ contract.total }}</strong><br>累计已付：<strong>{{ contract.paid_total }}</strong><br>剩余应付：<strong>{{ contract.balance }}</strong>{% if contract.body.rows %} {{ contract.body.rows[0]['采购币种'] }}{% endif %}</p>
+{% for previous in contract.payments|reverse if previous.state=='paid' %}
+<article class="pc-previous-payment"><h4>已付款 · {{ contract.payment_kinds[previous.body.kind] }} · {{ previous.body.amount }}</h4><p>付款确认时间：{{ previous.body.paid_at }}<br>收款单位：{{ previous.body.account.full }}</p>
+{{ receipt_images(previous) }}
+{% if pc_actor.id==previous.body.finance_id %}<details><summary>补传本笔付款凭证</summary>{{ receipt_upload(previous) }}</details>{% endif %}
+</article>{% else %}<p class="helper">此前暂无已确认付款。</p>{% endfor %}
+</section>
+{% if contract.body.plan_changed or contract.body.change_pending %}<p class="pc-alert">合同存在待处理变更，财务确认已暂停。</p>{% endif %}
+{% if not contract.body.plan_changed %}
+{% for p in contract.payments if p.state=='approved' and pc_actor.id==p.body.finance_id %}
+{% set pending.count = pending.count + 1 %}
+<article class="pc-approval-item" id="payment-{{ p.id }}"><h3>付款确认 · {{ contract.payment_kinds[p.body.kind] }}</h3>
+<p class="pc-approval-amount">{{ p.body.amount }}{% if contract.body.rows %} {{ contract.body.rows[0]['采购币种'] }}{% endif %}{% if p.body.percent %}（{{ p.body.percent }}%）{% endif %}</p>
+<p>期望付款：{{ p.body.expected_date }}</p>{% if p.body.note %}<p>{{ p.body.note }}</p>{% endif %}
+<p>收款单位：{{ p.body.account.full }}<br>户名：{{ p.body.account.account_holder }}<br>开户行：{{ p.body.account.bank }}<br>账号：{{ p.body.account.account }}</p>
+{% for d in p.body.account.documents %}<p>{{ file_links(d.file_id, '开票资料 · ' ~ d.name) }}</p>{% endfor %}
+<p><a class="pc-action" href="#payment-info-{{ p.id }}">查看本次付款完整资料 ↓</a></p>
+<h4>本次付款凭证</h4>{{ receipt_images(p) }}{{ receipt_upload(p) }}
+{% if p.state=='approved' and pc_finance and pc_actor.id==p.body.finance_id %}<form method="post" action="{{ url_for('purchase_contracts.workflow',ident=contract.id) }}">{{ workflow_fields() }}<input type="hidden" name="payment_id" value="{{ p.id }}"><input type="hidden" name="payment_revision" value="{{ p.revision }}"><p><label><input type="checkbox" name="confirmed" value="yes" required>已在线下完成本次付款 {{ p.body.amount }}</label></p>{% if p.body.amount|float >= contract.balance|float and contract.body.shipped_at %}<p><label><input type="checkbox" name="settle" value="yes">同时确认整份合同全部付清</label></p>{% endif %}<button name="action" value="paid">本次已付款</button></form>{% endif %}
+</article>{% endfor %}
+{% if pc_finance and contract.state=='fulfillment' and contract.payment_plan.paid and contract.payment_plan.balance <= 0 %}<article class="pc-approval-item"><h3>整份合同结清确认</h3>{% set pending.count = pending.count + 1 %}<form action="{{ url_for('purchase_contracts.workflow',ident=contract.id) }}" method="post">{{ workflow_fields() }}<p><label><input type="checkbox" name="confirmed" value="yes" required>确认全部付清（须已回签、已出货，且没有其他未完成申请或变更）</label></p><button name="action" value="settle">确认全部付清</button></form></article>{% endif %}
+{% endif %}{% endif %}
+
+{% if contract.body.plan_changed %}<p class="pc-alert">关联计划已变更，付款审批已暂停，请先核对差异。</p>{% endif %}
+{% if contract.body.difference_note %}<details class="pc-alert"><summary>采购差异说明</summary><p>{{ contract.body.difference_note }}</p></details>{% endif %}
+{% if not contract.body.plan_changed %}
+{% for p in contract.payments if p.state=='review' and pc_actor.id in p.body.reviewers %}
+{% set pending.count = pending.count + 1 %}
+<article class="pc-approval-item" id="payment-{{ p.id }}"><h3>付款审批 · {{ contract.payment_kinds[p.body.kind] }}</h3>
+<p class="pc-approval-amount">{{ p.body.amount }}{% if contract.body.rows %} {{ contract.body.rows[0]['采购币种'] }}{% endif %}{% if p.body.percent %}（{{ p.body.percent }}%）{% endif %}</p>
+<p>期望付款：{{ p.body.expected_date }}</p>{% if p.body.note %}<p>{{ p.body.note }}</p>{% endif %}
+<p>收款单位：{{ p.body.account.full }}</p>
+{% for d in p.body.account.documents %}<p>{{ file_links(d.file_id, '开票资料 · ' ~ d.name) }}</p>{% endfor %}
+<p><a class="pc-action" href="#payment-info-{{ p.id }}">查看本次付款完整资料 ↓</a></p>
+<form method="post" action="{{ url_for('purchase_contracts.workflow',ident=contract.id) }}">{{ workflow_fields() }}<input type="hidden" name="payment_id" value="{{ p.id }}"><input type="hidden" name="payment_revision" value="{{ p.revision }}"><label>审批意见 / 退回原因<textarea name="note" maxlength="4000"></textarea></label><button name="action" value="payment_approve">通过本次付款申请</button><button name="action" value="payment_reject" class="pc-secondary">退回采购</button></form>
+</article>{% endfor %}{% endif %}
+{% for d in contract.changes if d.state=='review' and pc_actor.id in d.body.reviewers %}
+{% set pending.count = pending.count + 1 %}
+<article class="pc-approval-item" id="change-{{ d.id }}"><h3>变更核实</h3><p>{{ '继续使用原合同' if d.body.resolution=='original' else '另有有效变更文件' }}</p><p>{{ d.body.note }}</p><p>{{ file_links(d.body.file_id, '变更处理依据') }}</p>
+<form method="post" action="{{ url_for('purchase_contracts.workflow',ident=contract.id) }}">{{ workflow_fields() }}<input type="hidden" name="change_id" value="{{ d.id }}"><input type="hidden" name="change_revision" value="{{ d.revision }}"><label>核实说明 / 退回原因<textarea name="note" maxlength="4000"></textarea></label><button name="action" value="change_approve">确认处理结果，解除暂停</button><button class="pc-secondary" name="action" value="change_reject">退回补充</button></form>
+</article>{% endfor %}{% endif %}
+{% if not pending.count and not buyer_view %}<p class="helper">{{ '当前没有待您确认的付款或结清事项。' if pc_finance and not pc_reviewer else '当前没有轮到您处理的审批。' }}</p>{% endif %}
+</section>

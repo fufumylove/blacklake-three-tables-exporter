@@ -1,0 +1,256 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact">
+        <div class="hero-copy">
+          <p class="eyebrow">TOOL WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel">
+          <p class="panel-label">云端运行</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">{{ tool.department_name }}</span>
+            <span class="status-chip status-support">PDF 拆分</span>
+            <span class="status-chip status-host">浏览器直接下载</span>
+          </div>
+          <p class="helper">
+            这个工具现在运行在云端服务器上。系统会先读取 PDF 里的 keycode，既可以按你指定的款号导出，也可以一键拆分全部不同款号。
+          </p>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading">
+            <p class="tool-kicker">Ready To Run</p>
+            <h2>{{ tool.name }}</h2>
+            <p>{{ tool.summary }}</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="detail-card label-split-workspace" data-label-splitter>
+            <div class="library-toolbar">
+              <div>
+                <p class="panel-label">两步完成</p>
+                <h3>先读标贴，再批量选款号导出</h3>
+                <p class="helper">第一步支持一次上传 1 个或多个标贴 PDF，系统会统一读取；单个 keycode 会直接下载 PDF，多个 keycode 或全部款号拆分都会下载 1 个压缩包。</p>
+              </div>
+              <span class="status-chip status-ready">采购工具</span>
+            </div>
+
+            <section class="label-split-product-map">
+              <div class="label-split-product-map-copy">
+                <p class="panel-label">产品资料映射</p>
+                <h4>上传产品资料 Excel，给导出文件名补中文品名</h4>
+                <p class="helper">上传后系统会优先按 `产品编号` 做对应，也会兼容 `产品条码`、`客户产品编号` 作为备用匹配键；后续标贴导出文件名会变成 `PO号_keycode_中文品名_页数.pdf`。</p>
+                {% if label_splitter.product_map.ready %}
+                <div class="mini-tags">
+                  <span>已加载 {{ label_splitter.product_map.count }} 条</span>
+                  <span>{{ label_splitter.product_map.filename }}</span>
+                  <span>更新于 {{ label_splitter.product_map.updated_at }}</span>
+                </div>
+                {% else %}
+                <div class="mini-tags">
+                  <span>当前还没有产品资料映射</span>
+                </div>
+                {% endif %}
+              </div>
+              <form class="tool-form label-split-product-map-form" action="{{ label_splitter.product_map_route }}" method="post" enctype="multipart/form-data">
+                <label class="upload-surface">
+                  <span class="upload-title">上传产品资料.xlsx</span>
+                  <span class="upload-tip">至少需要包含 `产品编号` 和 `中文品名` 两列；如果有 `产品条码`、`客户产品编号`，系统也会一起拿来做备用匹配。后续如果有新版资料，直接在这里重新上传覆盖即可。</span>
+                  <input class="file-input" type="file" name="product_map_file" accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required />
+                </label>
+                <div class="detail-badge-row detail-badge-row-inline">
+                  <button class="tool-button tool-button-inline" type="submit">更新产品资料</button>
+                  <a class="tool-link ghost-link" href="{{ label_splitter.product_map_download_route }}">下载当前产品资料</a>
+                </div>
+              </form>
+            </section>
+
+            <div class="label-split-grid">
+              <form
+                class="tool-form label-split-panel"
+                action="{{ label_splitter.index_route }}"
+                method="post"
+                enctype="multipart/form-data"
+                data-tool-form
+                data-label-split-index-form
+              >
+                <label class="upload-surface">
+                  <span class="upload-title">第一步：选择一个或多个客户标贴 PDF</span>
+                  <span class="upload-tip">如果客户给的是 1 个总 PDF，直接选这 1 个文件即可；如果拆分材料分散在多个 PDF 里，也可以一次多选，系统会统一读取后再进入第二步。</span>
+                  <input class="file-input" type="file" name="files" accept=".pdf,application/pdf" multiple data-file-input required />
+                </label>
+                <input type="hidden" name="folder_name" value="" data-folder-name />
+                <p class="selection-note" data-selection-note>尚未选择文件。</p>
+                <button class="tool-button" type="submit" data-index-button>读取标贴文件</button>
+              </form>
+
+              <form class="tool-form label-split-panel" action="{{ tool.run_route }}" method="post" data-label-split-export-form>
+                <input type="hidden" name="job_id" value="" data-label-job-id />
+                <input type="hidden" name="export_mode" value="selected" data-export-mode />
+
+                <div class="label-split-row-toolbar">
+                  <div>
+                    <label class="field-block">
+                      <span class="field-label">第二步：输入产品款号（keycode / CPID）</span>
+                    </label>
+                    <p class="helper">一行一个款号。输入时会自动给出相近匹配项，点建议卡片会填入当前正在编辑的那一行。</p>
+                  </div>
+                  <button class="table-action-button" type="button" data-add-keycode-row>新增一行</button>
+                </div>
+
+                <div class="label-split-bulk-bar">
+                  <div class="rule-list">
+                    <p><strong>新增功能：</strong>如果这一单里所有不同 keycode 都要拆分，可以直接点右侧按钮，不用一行一行填。</p>
+                    <p>系统会把所有不同 `PO + keycode / CPID` 的标贴分别导出成 PDF，再统一打成 1 个 zip。</p>
+                  </div>
+                  <button class="tool-link ghost-link label-split-bulk-button" type="submit" disabled data-export-all-button data-export-mode-trigger="all">
+                    <i class="button-icon" data-lucide="package-2"></i>
+                    <span>一键拆分全部款号</span>
+                  </button>
+                </div>
+
+                <div class="label-split-row-stack" data-keycode-rows></div>
+                <template data-keycode-row-template>
+                  <div class="label-split-row" data-keycode-row>
+                    <div class="label-split-row-main">
+                      <input
+                        class="text-input"
+                        type="text"
+                        name="keycode_query"
+                        value=""
+                        placeholder="例如 42477822 或 71758749*8A"
+                        autocomplete="off"
+                        disabled
+                        data-keycode-query
+                      />
+                      <button class="table-row-delete" type="button" data-delete-keycode-row>删除</button>
+                    </div>
+                    <div class="label-split-inline-suggestions" data-row-suggestions></div>
+                  </div>
+                </template>
+
+                <p class="selection-note" data-selected-note>请先完成第一步，读取标贴文件。</p>
+                <button class="tool-button" type="submit" disabled data-export-button data-export-mode-trigger="selected">导出标贴结果</button>
+              </form>
+            </div>
+
+            <section class="label-split-summary" hidden data-index-summary>
+              <div class="label-split-summary-head">
+                <div>
+                  <p class="panel-label">识别结果</p>
+                  <h3>当前文件里可选的款号</h3>
+                  <p class="helper" data-index-status>标贴索引已生成。</p>
+                </div>
+                <div class="detail-badge-row detail-badge-row-inline" data-label-stats></div>
+              </div>
+
+              <div class="label-split-meta">
+                <p class="helper" data-label-source-summary></p>
+                <p class="helper" data-label-po-summary></p>
+              </div>
+            </section>
+          </section>
+
+          <section class="usage-card">
+            <p class="panel-label">使用说明</p>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>工具治理 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body class="admin-console-page">
+    <div class="page-shell">
+      {% include "_admin_nav.html" %}
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <section class="auth-card auth-card-wide admin-console-card">
+        <div class="admin-page-header">
+          <div class="admin-page-title">
+            <p class="panel-label">TOOL GOVERNANCE</p>
+            <h1>工具治理</h1>
+            <p class="directory-copy">这里只维护首页展示、摘要、部门、推荐、隐藏和排序；不会改 Python 脚本、runner 参数、上传字段或服务器配置。</p>
+          </div>
+          <div class="admin-summary-row">
+            <article class="admin-metric">
+              <span>目录工具</span>
+              <strong>{{ catalog_tools|length }}</strong>
+              <small>包含隐藏项</small>
+            </article>
+            <article class="admin-metric">
+              <span>隐藏</span>
+              <strong>{{ catalog_tools|selectattr('is_hidden')|list|length }}</strong>
+              <small>普通入口不显示</small>
+            </article>
+            <article class="admin-metric">
+              <span>推荐</span>
+              <strong>{{ catalog_tools|selectattr('is_featured')|list|length }}</strong>
+              <small>首页优先展示</small>
+            </article>
+          </div>
+        </div>
+
+        {% for bot in [dingtalk_bot, dingtalk_test_bot] %}
+        <section class="admin-panel" id="dingtalk-{{ bot.channel }}">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">{{ bot.panel_label }}</p>
+              <h2>{{ bot.title }}</h2>
+              <p>{{ bot.description }}</p>
+            </div>
+            <div class="mini-tags">
+              <span>{{ bot.status_label }}</span>
+              <span>{{ bot.ready_label }}</span>
+              <span>日志 {{ bot.log_count }} 条</span>
+            </div>
+          </div>
+          <div class="admin-governance-actions">
+            <div class="admin-governance-source">
+              机器人地址：{{ '已配置' if bot.webhook_configured else '未配置' }}；
+              签名密钥：{{ '已配置' if bot.secret_configured else '未配置' }}；
+              @全员：{{ '开启' if bot.at_all else '关闭' }}；
+              最后调整：{{ bot.updated_at|datetime_human }}{% if bot.updated_by %} · {{ bot.updated_by }}{% endif %}
+            </div>
+            <form action="{{ url_for('admin_dingtalk_bot_control') }}" method="post">
+              <input type="hidden" name="channel" value="{{ bot.channel }}" />
+              <input type="hidden" name="return_to" value="{{ url_for('admin_tools') }}#dingtalk-{{ bot.channel }}" />
+              {% if bot.enabled %}
+              <input type="hidden" name="action" value="disable" />
+              <button class="tool-link ghost-link auth-danger" type="submit">关闭机器人</button>
+              {% else %}
+              <input type="hidden" name="action" value="enable" />
+              <button class="tool-button tool-button-inline" type="submit" {% if not bot.can_enable %}disabled{% endif %}>启用机器人</button>
+              {% endif %}
+            </form>
+            {% if bot.channel == 'test' %}
+            <form action="{{ url_for('admin_dingtalk_test_message') }}" method="post">
+              <button class="tool-link ghost-link" type="submit" {% if not bot.can_send_test %}disabled{% endif %}>发送测试消息</button>
+            </form>
+            {% endif %}
+          </div>
+        </section>
+        {% endfor %}
+
+        <section class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">FILTER</p>
+              <h2>当前目录</h2>
+              <p>隐藏工具仍会显示在这里，方便管理员恢复。</p>
+            </div>
+          </div>
+          <label class="tool-search-field admin-tool-search">
+            <i data-lucide="search"></i>
+            <input class="text-input" type="search" placeholder="搜索工具名、部门、来源或脚本路径" data-tool-search />
+          </label>
+        </section>
+
+        <section class="admin-tool-governance-list">
+          {% for tool in catalog_tools %}
+          <article class="admin-panel admin-tool-governance-card" id="tool-{{ loop.index }}" data-catalog-tool data-search="{{ tool.search_text }}">
+            <div class="admin-tool-governance-head">
+              <div>
+                <p class="panel-label">{{ tool.source_kind_label }} / {{ tool.catalog_key }}</p>
+                <h2>{{ tool.name }}</h2>
+                <p>{{ tool.summary }}</p>
+              </div>
+              <div class="mini-tags">
+                <span>{{ tool.department_name }}</span>
+                <span>{{ '隐藏' if tool.is_hidden else '显示' }}</span>
+                <span>{{ '推荐' if tool.is_featured else '未推荐' }}</span>
+                <span>运行 {{ tool.total_runs }} 次</span>
+                <span>失败 {{ tool.failed_runs }} 次</span>
+              </div>
+            </div>
+
+            <form class="admin-governance-form" action="{{ url_for('admin_tool_overrides') }}" method="post">
+              <input type="hidden" name="catalog_key" value="{{ tool.catalog_key }}" />
+              <input type="hidden" name="return_to" value="{{ url_for('admin_tools') }}#tool-{{ loop.index }}" />
+              <div class="admin-governance-grid">
+                <label class="field-block">
+                  <span class="field-label">显示名</span>
+                  <input class="text-input" type="text" name="display_name" value="{{ tool.override_display_name }}" placeholder="{{ tool.name }}" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">部门</span>
+                  <select class="text-input" name="department_id">
+                    <option value="">保持原分类</option>
+                    {% for department in departments %}
+                    <option value="{{ department.id }}" {% if department.id == tool.department_id %}selected{% endif %}>{{ department.name }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="field-block">
+                  <span class="field-label">子分组</span>
+                  <input class="text-input" type="text" name="subsection_id" value="{{ tool.subsection_id }}" placeholder="暂未设置可留空" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">排序数字</span>
+                  <input class="text-input" type="number" name="sort_order" value="{{ tool.sort_order if tool.sort_order is not none else '' }}" placeholder="数字越小越靠前" />
+                </label>
+              </div>
+              <label class="field-block">
+                <span class="field-label">摘要</span>
+                <textarea class="text-area admin-governance-summary" name="summary" placeholder="{{ tool.summary }}">{{ tool.override_summary }}</textarea>
+              </label>
+              <div class="admin-governance-actions">
+                <label class="toggle-control">
+                  <input type="checkbox" name="is_featured" value="1" {% if tool.is_featured %}checked{% endif %} />
+                  <span>首页推荐</span>
+                </label>
+                <label class="toggle-control">
+                  <input type="checkbox" name="is_hidden" value="1" {% if tool.is_hidden %}checked{% endif %} />
+                  <span>从普通入口隐藏</span>
+                </label>
+                <a class="tool-link ghost-link" href="{{ tool.route }}">打开工具</a>
+                <button class="tool-button tool-button-inline" type="submit">保存展示配置</button>
+              </div>
+              <p class="admin-governance-source">来源：{{ tool.source_detail or tool.source_kind_label }}；最近使用：{{ tool.last_used_at|datetime_human }}；最近失败：{{ tool.recent_failed_at|datetime_human }}</p>
+            </form>
+          </article>
+          {% endfor %}
+          <div class="tool-search-empty" data-tool-search-empty hidden>
+            <h3>没有匹配的工具</h3>
+            <p>换一个关键词试试。</p>
+          </div>
+        </section>
+      </section>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>写邮件 - {{ company_name }}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='mailbox.css', v='20261104-folders') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body class="employee-page mailbox-page mail-app">
+    <div class="page-shell employee-shell">
+      {% include "_auth_bar.html" %}
+      {% with messages = get_flashed_messages() %}{% if messages %}<section class="flash-stack" role="status" aria-live="polite">{% for flash_message in messages %}<div class="flash">{{ flash_message }}</div>{% endfor %}</section>{% endif %}{% endwith %}
+      <div class="mail-workspace mail-editor-workspace">{% include "_mailbox_sidebar.html" %}<div class="mail-editor-scroll">
+      <header class="employee-page-header mailbox-header">
+        <div><p class="breadcrumb-line"><a class="back-link" href="{{ url_for('account_mailbox') }}">个人邮箱</a><span>/</span><span>写邮件</span></p><p class="panel-label">COMPOSE</p><h1>写邮件</h1><p>先保存草稿，再次检查收件人、主题和正文后才能发送。</p></div>
+        <div class="employee-header-actions"><a class="employee-icon-link" href="{{ url_for('account_mailbox') }}"><i data-lucide="arrow-left"></i><span>返回收件箱</span></a></div>
+      </header>
+      <main class="mailbox-compose-layout">
+        <section class="employee-panel mailbox-draft-card">
+          <form class="mailbox-form" method="post" action="{{ url_for('create_account_mailbox_compose_draft') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <label><span>从</span><input value="{{ connection.email_address }}" readonly /></label>
+            <label><span>收件人</span><input name="to_addresses" type="text" maxlength="8000" required placeholder="name@example.com，多个地址用英文逗号分隔" autocomplete="off" /></label>
+            <label><span>抄送（可选）</span><input name="cc_addresses" type="text" maxlength="8000" placeholder="name@example.com" autocomplete="off" /></label>
+            <label><span>主题（可选）</span><input name="subject" maxlength="500" autocomplete="off" /></label>
+            <label><span>正文</span><textarea name="body_text" rows="18" maxlength="500000" required></textarea></label>
+            <button class="tool-button" type="submit"><i data-lucide="save"></i>保存并检查草稿</button>
+          </form>
+        </section>
+        <aside class="mailbox-security-card is-compact"><i data-lucide="shield-check"></i><h2>发送保护</h2><ul><li>收件人与抄送将以纯邮箱地址校验。</li><li>草稿不会自动发信。</li><li>发送前仍须由你再次勾选确认。</li><li>网络结果不确定时不会自动重试。</li></ul></aside>
+      </main>
+      </div></div>
+    </div>
+  </body>
+</html>

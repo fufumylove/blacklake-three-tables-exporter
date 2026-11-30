@@ -1,0 +1,38 @@
+{% extends "materials_erp_v2_base.html" %}
+{% set active_module = "purchase" %}
+{% set detail_layout = true %}
+{% block title %}采购订单引入 - 物料 ERP{% endblock %}
+{% block content %}
+<p class="erp-detail-breadcrumb"><a href="{{ url_for('materials_erp_v2_purchase') }}">采购订单</a> / 引入</p>
+<header class="erp-detail-heading"><h1>采购订单引入 <small>{{ '3 · 导入结果' if result else '2 · 核对预览' if parsed else '1 · 选择文件' }}</small></h1><div class="erp-detail-actions">
+  <a class="erp-button" href="{{ url_for('materials_erp_v2_purchase_import_template') }}">下载导入模板</a>
+  {% if parsed and not result %}<a class="erp-button" href="{{ url_for('materials_erp_v2_purchase_import') }}">重新选择文件</a><button class="erp-primary" form="purchase-import-confirm" {% if not parsed.eligible_count %}disabled{% endif %}>确认新增有效采购单</button>{% endif %}
+  {% if result %}<a class="erp-button" href="{{ url_for('materials_erp_v2_purchase_import') }}">导入另一份文件</a>{% endif %}
+</div></header>
+{% if form_error %}<p class="erp-notice erp-error" role="alert">{{ form_error }}。请重新选择修正后的文件。</p>{% endif %}
+{% if not parsed %}
+<section class="erp-detail-section"><h2>选择采购文件</h2>
+  <p>一张采购单可有多条商品明细。仅新增未审核订单；已存在的单号不重复导入，同单任意一行有误则整单不导入。</p>
+  <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="erp-form-grid"><label>采购文件<input type="file" name="file" accept=".csv,.xlsx" required></label></div><p><button class="erp-primary">上传并预览</button></p></form>
+</section>
+<section class="erp-detail-section"><h2>填写规则</h2>
+  <p>必填：采购单号、供应商、币别、商品编码、数量、含税单价和税率。商品编码须与基础资料一致；税率填写 13 代表 13%。同一采购单的供应商、供应商编码、币别和货币编码须一致。</p>
+  <p>供应商编码为可选列。填写后按编码关联供应商，并校验名称、带入联系人和结算条款；留空则按手工供应商导入，不按名称自动匹配。已有七列表格仍可使用。</p>
+  <p>货币编码为可选列。填写后按编码关联货币，币别须填写该货币的编码或名称；订单保存标准编码，并保留上传时的名称和符号。留空则保留手工币别。金额不会自动换算。</p>
+  <p>支持 CSV / XLSX，最大 5 MB、5000 行，每张采购单最多 500 条明细。编码列设为文本以保留前导零；公式请先粘贴为值。</p>
+</section>
+{% elif result %}
+<section class="erp-detail-section"><h2>导入结果</h2><p role="status">已新增 {{ result.imported|length }} 张采购订单，{{ result.failures|length }} 条失败说明。</p>
+{% if result.orders %}<div class="erp-grid-scroll erp-grid-compact" tabindex="0" role="region" aria-label="已导入采购订单"><table class="admin-table"><thead><tr><th>采购单号</th><th>单据状态</th></tr></thead><tbody>{% for order in result.orders %}<tr><td><a href="{{ url_for('materials_erp_v2_purchase_detail',order_id=order.id) }}">{{ order.order_no }}</a></td><td>未审核</td></tr>{% endfor %}</tbody></table></div>{% elif result.imported %}<p>成功单号：{{ result.imported|join('、') }}</p>{% endif %}
+<p>点击单号核对供应商、商业条款及商品明细。采购订单本身不增加库存。</p></section>
+{% else %}
+<section class="erp-detail-section"><h2>导入前预览</h2><p>{{ parsed['items']|length }} 条可识别明细；{{ parsed.errors|length }} 条错误。可新增 {{ parsed.eligible_count }} 张采购订单。存在错误的采购单整单跳过。</p>
+<p>供应商编码为空的行使用手工名称；已关联的联系人及条款按本次上传时的资料保存。货币信息同样保留上传时的资料。确认时会再次检查供应商、货币和商品是否可用。</p></section>
+{% set linked = parsed['items']|selectattr('supplier_snapshot')|unique(attribute='supplier_code')|list %}
+{% if linked %}<section class="erp-detail-section erp-detail-lines"><h2>供应商联系信息与结算约定</h2><div class="erp-grid-scroll erp-grid-compact" tabindex="0" role="region" aria-label="供应商带入信息，可横向滚动"><table class="admin-table"><thead><tr><th>供应商编码</th><th>供应商名称</th><th>联系人</th><th>电话</th><th>地址</th><th>结算方式及期限</th></tr></thead><tbody>{% for row in linked %}{% set s=row.supplier_snapshot %}<tr><td>{{ s.code }}</td><td>{{ s.name }}</td><td>{{ s.contract.supplier_contact }}</td><td>{{ s.contract.supplier_phone }}</td><td>{{ s.contract.supplier_address }}</td><td>{{ s.contract.payment_terms }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+<section class="erp-detail-section erp-detail-lines"><h2>采购明细</h2><div class="erp-grid-scroll erp-grid-compact" tabindex="0" role="region" aria-label="导入采购明细，可横向滚动"><table class="admin-table"><thead><tr><th>行号</th><th>整单处理</th><th>采购单号</th><th>供应商编码</th><th>供应商</th><th>币别</th><th>商品编码</th><th>商品名称</th><th>单位</th><th>数量</th><th>含税单价</th><th>税率 %</th></tr></thead><tbody>{% for row in parsed['items'] %}<tr><td>{{ row.source_row }}</td><td>{{ '可新增' if row.importable else '整单跳过' }}</td><td>{{ row.order_no }}</td><td>{{ row.supplier_code or '手工供应商' }}</td><td>{{ row.supplier }}</td><td>{% if row.currency_snapshot %}{{ row.currency_snapshot.code }} · {{ row.currency_snapshot.name }}{% if row.currency_snapshot.symbol %}（{{ row.currency_snapshot.symbol }}）{% endif %}{% else %}{{ row.currency }} · 手工币别{% endif %}</td><td>{{ row.product_code }}</td><td>{{ row.product_name }}</td><td>{{ row.unit }}</td><td class="numeric">{{ row.quantity }}</td><td class="numeric">{{ row.tax_price }}</td><td class="numeric">{{ row.tax_rate }}</td></tr>{% endfor %}</tbody></table></div><div class="erp-totals">{{ parsed['items']|length }} 条可识别明细 · {{ parsed.eligible_count }} 张可新增采购单</div></section>
+<form id="purchase-import-confirm" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"></form>
+{% endif %}
+{% set errors = result.failures if result else parsed.errors if parsed else [] %}
+{% if errors %}<section class="erp-detail-section erp-detail-lines"><h2>失败说明 <a href="{{ url_for('materials_erp_v2_purchase_import_errors', token=token) }}">下载失败说明</a></h2><div class="erp-grid-scroll erp-grid-compact" tabindex="0" role="region" aria-label="导入失败说明，可横向滚动"><table class="admin-table"><thead><tr><th>文件行号</th><th>采购单号</th><th>原因</th></tr></thead><tbody>{% for error in errors %}<tr><td>{{ error.row }}</td><td>{{ error.order_no }}</td><td>{{ error.reason }}</td></tr>{% endfor %}</tbody></table></div><p class="erp-detail-hint">请修正原文件中的失败订单后重新上传；已成功的订单不要重复提交。</p></section>{% endif %}
+{% endblock %}

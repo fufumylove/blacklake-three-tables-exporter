@@ -1,0 +1,26 @@
+{% macro file_actions(ident, label, preview_text='预览', download_text='下载原件') -%}
+<span class="pc-file-actions">
+  <a class="pc-action" href="{{ url_for('purchase_contracts.preview', ident=ident) }}" target="_blank" rel="noopener" aria-label="预览{{ label }}">{{ preview_text }}</a>
+  <a class="pc-action" href="{{ url_for('purchase_contracts.file', ident=ident) }}" aria-label="下载{{ label }}">{{ download_text }}</a>
+</span>
+{%- endmacro %}
+
+{% macro file_links(ident, label) -%}
+<span class="pc-file-row">
+  <span class="pc-file-name">{{ label }}</span>
+  {{ file_actions(ident, label) }}
+</span>
+{%- endmacro %}
+
+{% macro billing_table(documents, empty_message) %}
+<div class="pc-scroll">
+<table class="pc-contract-list">
+<thead><tr><th scope="col">开票资料</th><th scope="col">上传时间</th><th scope="col">操作</th></tr></thead>
+<tbody>
+{% for d in documents %}
+<tr><td>{{ d.name }}</td><td>{{ d.created }}</td><td>{{ file_actions(d.file_id, d.name) }}</td></tr>
+{% else %}<tr><td colspan="3" class="pc-empty">{{ empty_message }}</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+{% endmacro %}

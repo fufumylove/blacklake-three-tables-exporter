@@ -1,0 +1,79 @@
+{% macro breakdown(title, rows, kind='plain', total=0) %}
+<section class="wa-card"><h2>{{ title }}</h2>
+  {% if rows %}<ol class="wa-ranking">
+  {% for row in rows %}<li>
+    <div class="wa-rank-label">
+      {% if kind == 'page' %}<a href="//orientgrow.com{{ row.name }}" target="_blank" rel="noopener noreferrer">{{ page_name(row.name) }}</a>
+      {% elif kind == 'product' %}<a href="//orientgrow.com/zh/products/{{ row.name }}/" target="_blank" rel="noopener noreferrer">{{ products[row.name].name if row.name in products else row.name }}</a>
+      {% elif kind == 'language' %}{{ '中文' if row.name == 'zh' else 'English' }}
+      {% else %}{{ row.name }}{% endif %}
+      <span>{{ row.views }} <small>次 · {{ '%.1f'|format(100 * row.views / total) if total else '0' }}%</small></span>
+    </div><div class="wa-track"><span style="width:{{ 100 * row.views / total if total else 0 }}%"></span></div>
+  </li>{% endfor %}</ol>{% else %}<p class="wa-empty">所选时段暂无记录。</p>{% endif %}
+</section>
+{% endmacro %}
+<!doctype html><html lang="zh-CN"><head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>官网数据 · Orientgrow 管理员后台</title>
+  {% include '_favicon.html' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='website_analytics.css', v='20261019-sources') }}">
+  <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head><body class="admin-console-page wa-page"><div class="page-shell">
+{% include '_admin_nav.html' %}
+<main class="wa-main">
+  <header class="wa-header"><div><p class="wa-eyebrow">ORIENTGROW.COM</p><h1>官网数据</h1><p>浏览趋势、来源渠道、访问地区与设备</p></div>
+    <div class="wa-freshness"><span class="wa-dot {{ 'is-off' if not analytics.available }}"></span>{{ '统计已接入' if analytics.available else '统计暂不可用' }}<small>更新于 {{ analytics.generated_at }} · 北京时间</small></div>
+  </header>
+  <section class="wa-controls" aria-label="报告时间范围">
+    <nav aria-label="快捷日期">{% for days in [7,30,90] %}<a href="{{ url_for('admin_website_analytics', days=days) }}" {% if not request.args.get('start') and request.args.get('days','30') == days|string %}aria-current="true"{% endif %}>近 {{ days }} 天</a>{% endfor %}</nav>
+    <form method="get"><label>开始<input type="date" name="start" value="{{ analytics.start }}" max="{{ today }}" required></label><span>—</span><label>结束<input type="date" name="end" value="{{ analytics.end }}" max="{{ today }}" required></label><button type="submit">查看</button></form>
+    <a class="wa-export" href="{{ url_for('admin_website_analytics', start=analytics.start, end=analytics.end, format='csv') }}">导出每日数据 ↓</a>
+  </section>
+  {% if error %}<p role="alert" class="wa-notice">{{ error }}</p>{% endif %}
+  {% if not analytics.available %}<section class="wa-card wa-empty"><h2>统计暂不可用</h2><p>暂时无法读取统计库，请稍后刷新。这里不会把读取失败显示为零访问。</p></section>
+  {% else %}
+  <p class="wa-coverage">{{ analytics.start }} 至 {{ analytics.end }}{% if analytics.started_at %} · 首次采集 {{ analytics.started_at }}；此前未采集，首日及今天可能为不完整日。{% else %} · 已准备好，等待官网的第一条有效访问；历史数据未采集。{% endif %}</p>
+  <section class="wa-metrics" aria-label="所选时段汇总">
+    <article><span>浏览量 <small>PV</small></span><strong>{{ analytics.views if analytics.has_coverage else '—' }}</strong><p>已采集的页面浏览次数，重复事件去重</p></article>
+    <article><span>访客人次 <small>按日去重</small></span><strong>{{ analytics.visitor_days if analytics.has_coverage else '—' }}</strong><p>每日匿名访客估算相加，跨天会重复计数</p></article>
+    <article><span>产品详情浏览</span><strong>{{ analytics.product_views if analytics.has_coverage else '—' }}</strong><p>{% if analytics.has_coverage %}占全部浏览 {{ '%.1f'|format(100 * analytics.product_views / analytics.views) if analytics.views else '0' }}%{% else %}所选时段未采集{% endif %}</p></article>
+  </section>
+  <section class="wa-card wa-trend"><div class="wa-section-heading"><h2>每日访问趋势</h2><p><i></i>浏览量 <i class="wa-uv-key"></i>匿名访客估算</p></div>
+    {% if analytics.started_at and analytics.views %}
+    <div class="wa-chart {{ 'wa-dense' if analytics.daily|length > 90 }}" role="group" aria-label="每日浏览量与匿名访客趋势；柱子可聚焦查看数值，下方可展开每日明细">
+      <div class="wa-axis"><span>{{ maximum }}</span><span>0</span></div>
+      <div class="wa-bars">{% for row in analytics.daily %}<div class="wa-day {% if not row.covered %}wa-uncovered{% endif %}" tabindex="0" aria-label="{{ row.day }}：{% if row.covered %}浏览 {{ row.views }} 次，匿名访客 {{ row.visitors }}{% else %}未采集{% endif %}">
+        <div class="wa-bar-pair">{% if row.covered %}<span class="wa-pv" style="height:{{ 100 * row.views / maximum }}%"></span><span class="wa-uv" style="height:{{ 100 * row.visitors / maximum }}%"></span>{% endif %}</div>
+        <span class="wa-tooltip">{{ row.day }}<br>{% if row.covered %}浏览 {{ row.views }} · 访客 {{ row.visitors }}{% else %}未采集{% endif %}</span>
+      </div>{% endfor %}</div>
+    </div><div class="wa-x-axis"><span>{{ analytics.start }}</span><span>{{ analytics.end }}</span></div>
+    {% else %}<p class="wa-empty">{{ '所选时段暂无有效访问记录。' if analytics.has_coverage else '所选时段尚未采集数据，开始采集后将在这里显示趋势。' }}</p>{% endif %}
+    <details><summary>查看每日明细</summary><div class="wa-table-wrap"><table><thead><tr><th>日期</th><th>浏览量</th><th>匿名访客估算</th></tr></thead><tbody>{% for row in analytics.daily %}<tr><td>{{ row.day }}</td><td>{{ row.views if row.covered else '未采集' }}</td><td>{{ row.visitors if row.covered else '—' }}</td></tr>{% endfor %}</tbody></table></div></details>
+  </section>
+  <div class="wa-grid">
+    {{ breakdown('热门页面 · 前 10', analytics.pages, 'page', analytics.views) }}
+    {{ breakdown('热门产品 · 前 10', analytics.products, 'product', analytics.product_views) }}
+    {{ breakdown('来源渠道', analytics.channels, 'plain', analytics.views) }}
+    <div class="wa-split">{{ breakdown('设备分布', analytics.devices, 'plain', analytics.views) }}{{ breakdown('页面语言', analytics.languages, 'language', analytics.views) }}</div>
+  </div>
+  <section class="wa-card" id="sources"><div class="wa-section-heading"><h2>来源明细 <small>按浏览量 · 前 10</small></h2><a class="wa-export" href="{{ url_for('admin_website_analytics', start=analytics.start, end=analytics.end, format='csv', report='sources') }}">导出全部来源 ↓</a></div>
+    <p class="wa-source-note">“来源未提供”可能是直接输入、书签、聊天软件或浏览器隐藏来源，无法进一步区分。以下为页面浏览的来源，不代表独立获客人数。</p>
+    {% if analytics.sources %}<div class="wa-table-wrap"><table><thead><tr><th>渠道 / 名称</th><th>来源域名</th><th>识别依据</th><th>浏览量</th></tr></thead><tbody>{% for row in analytics.sources[:10] %}<tr><td><strong>{{ row.name }}</strong><small class="wa-cell-note">{{ row.channel }}</small></td><td>{{ row.source if row.source not in ['直接访问 / 来源未提供','站内入口'] else '—' }}</td><td>{{ row.source_method }}</td><td>{{ row.views }} <small>({{ '%.1f'|format(100 * row.views / analytics.views) }}%)</small></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="wa-empty">所选时段暂无来源记录。</p>{% endif %}
+    <details class="wa-sharing"><summary>分享时怎样让来源更容易识别？</summary><p>使用带来源标记的链接；无需填写客户姓名或联系方式。示例：</p><div class="wa-share-links"><span>微信</span><code>https://orientgrow.com/zh/?utm_source=wechat</code><span>邮件</span><code>https://orientgrow.com/en/?utm_source=email</code><span>二维码</span><code>https://orientgrow.com/zh/?utm_source=qr</code></div><p>链接标记按分享者填写的值统计，不能证明访客实际使用了对应应用。仅识别预设渠道，不保存其他查询参数。</p></details>
+  </section>
+  <section class="wa-detail-intro"><h2>地区与设备详情</h2><p>{% if analytics.details_started_at %}详细采集开始于 {{ analytics.details_started_at }}。{% else %}等待访客同意统计后的首条记录。{% endif %}当前时段 {{ analytics.detail_views }} 次已同意的详细记录，{{ analytics.geo_views }} 次识别到大致地区；旧记录不追溯补造。下方占比以详细记录为分母。</p></section>
+  <div class="wa-grid">
+    {{ breakdown('国家 / 地区 / 城市 · 前 10', analytics.regions, 'plain', analytics.detail_views) }}
+    {{ breakdown('设备类别', analytics.device_names, 'plain', analytics.detail_views) }}
+    {{ breakdown('浏览器', analytics.browsers, 'plain', analytics.detail_views) }}
+    {{ breakdown('操作系统', analytics.systems, 'plain', analytics.detail_views) }}
+  </div>
+  <p class="wa-source-note">地区由 IP 离线推测，VPN、代理和运营商出口可能影响结果，不能作为精确位置。城市名称采用资料库原文。<a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a> · CC BY 4.0</p>
+  <section class="wa-card"><h2>最近浏览记录 <small>所选时段 · 最多 30 条</small></h2>
+    {% if analytics.recent %}<div class="wa-table-wrap"><table><thead><tr><th>时间（北京）</th><th>页面</th><th>设备 / 浏览器 / 系统</th><th>来源</th><th>大致地区</th></tr></thead><tbody>{% for row in analytics.recent %}<tr><td>{{ row.time }}</td><td>{{ page_name(row.path) }}</td><td>{{ row.device }}{% if row.consent_version %}<small class="wa-cell-note">{{ row.device_name }} · {{ row.browser }} · {{ row.os }}</small>{% else %}<small class="wa-cell-note">详情未采集（旧记录）</small>{% endif %}</td><td>{{ row.source_label }}<small class="wa-cell-note">{{ row.channel }} · {{ row.source_method }}</small></td><td>{{ row.location }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="wa-empty">暂无浏览记录。</p>{% endif %}
+  </section>
+  {% endif %}
+  <details class="wa-method"><summary>统计口径与范围</summary><p>只统计官网有效页面，不包含 /tools 工作站、/designs 方案备选、图片、搜索或筛选操作。重复事件会去重，已知机器人及发送“不跟踪”信号的浏览器不计入。浏览器拦截、断网等情况可能导致少计。</p><p>访客估算由当日匿名摘要去重，不保存原始 IP、完整浏览器标识或 Cookie；同网络同浏览器可能合并，同一人跨设备可能重复。访客人次不能视作跨日期的独立人数。来源保存域名与预设分享渠道标签（utm_source），不保存其他查询参数。空来源无法区分直接输入与浏览器隐藏来源。浏览器内切换页面沿用当前页面打开时的来源；完整重新加载时以浏览器新提供的信息为准，不做跨设备或跨会话追踪。</p><p>所有卡片、图表、记录和导出使用同一日期范围；比例以当前范围的浏览量为分母，热门产品比例以产品详情浏览为分母。最多保留 366 天记录，日期为北京时间。上线前没有可用于本报告的浏览器统计。新版本仅在访客明确接受访问统计后采集，拒绝或撤回同意后停止；Cookie 只记录选择 180 天，不记录访客编号。DNT / GPC 不跟踪信号始终优先。设备由浏览器标识推测，可能不准确，不收集精确硬件型号或个人设备名称。地区库缺失时显示“地区库暂不可用”，不影响官网使用。</p></details>
+</main></div></body></html>

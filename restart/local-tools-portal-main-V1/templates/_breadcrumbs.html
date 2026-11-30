@@ -1,0 +1,22 @@
+{% macro department_tool_breadcrumb(tool, current_label=None, parent_route=None, parent_label=None) -%}
+{% set department_route = url_for('department_page', department_id=tool.department_id) if tool.department_id else url_for('index') %}
+{% set resolved_parent_route = parent_route or department_route %}
+{% set resolved_parent_label = parent_label or ('返回' ~ tool.department_name ~ '工具' if tool.department_id else '返回工作台首页') %}
+<nav class="tool-context-nav" aria-label="工具页面导航">
+  <a class="tool-context-nav__back" href="{{ resolved_parent_route }}"><i data-lucide="arrow-left"></i><span>{{ resolved_parent_label }}</span></a>
+  <a class="tool-context-nav__home" href="{{ url_for('index') }}"><i data-lucide="house"></i><span>工作台首页</span></a>
+</nav>
+<nav class="tool-breadcrumb" aria-label="当前位置">
+  <ol class="breadcrumb-line">
+    <li><a class="breadcrumb-link" href="{{ url_for('index') }}">首页</a></li>
+    <li aria-hidden="true">/</li>
+    {% if tool.department_id %}
+    <li><a class="breadcrumb-link" href="{{ department_route }}">{{ tool.department_name }}</a></li>
+    {% else %}
+    <li>{{ tool.department_name }}</li>
+    {% endif %}
+    <li aria-hidden="true">/</li>
+    <li aria-current="page">{{ current_label or tool.name }}</li>
+  </ol>
+</nav>
+{%- endmacro %}

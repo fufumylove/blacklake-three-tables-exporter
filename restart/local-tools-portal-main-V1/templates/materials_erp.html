@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body class="erp-system-page">
+    <div class="erp-system-shell">
+      <aside class="erp-system-sidebar">
+        <div class="erp-system-brand">
+          <div class="erp-system-brand-mark">ERP</div>
+          <div>
+            <strong>{{ tool.name }}</strong>
+            <small>五模块业务工作台</small>
+          </div>
+        </div>
+
+        <div class="erp-system-user">
+          <span class="status-chip status-ready">已登录</span>
+          <strong>{{ auth_user_name }}</strong>
+          <small>{{ auth_user.username }}</small>
+        </div>
+
+        <nav class="erp-system-nav">
+          {% for item in materials_erp.nav_items %}
+          <div class="erp-system-nav-item">
+            <a class="erp-system-nav-link{% if item.is_active or materials_erp.current_view == item.id %} is-active{% endif %}" href="{{ item.href }}">
+              <i class="erp-system-nav-icon" data-lucide="{{ item.icon }}"></i>
+              <span class="erp-system-nav-copy">
+                <strong>{{ item.label }}</strong>
+                <small>{{ item.count }} {{ item.count_label }}</small>
+              </span>
+            </a>
+            {% if item.flyout_columns %}
+            <div class="erp-system-nav-flyout">
+              {% for column in item.flyout_columns %}
+              <section>
+                <h3>{{ column.title }}</h3>
+                {% for entry in column['items'] %}
+                <a class="{% if entry.is_active %}is-active{% endif %}" href="{{ entry.href }}">{{ entry.label }}</a>
+                {% endfor %}
+              </section>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </nav>
+
+        <section class="erp-sidebar-note">
+          <p class="panel-label">账套状态</p>
+          <div class="mini-tags">
+            <span>物料 {{ materials_erp.metrics.material_count }}</span>
+            <span>供应商 {{ materials_erp.metrics.supplier_count }}</span>
+            <span>单位 {{ materials_erp.metrics.unit_count }}</span>
+            <span>BOM {{ materials_erp.metrics.bom_count }}</span>
+            <span>订单 {{ materials_erp.metrics.sales_order_count }}</span>
+          </div>
+          <p>单据、库存、BOM 独立保存，重新登录后继续保留。</p>
+        </section>
+      </aside>
+
+      <main class="erp-system-main">
+        <header class="erp-system-topbar">
+          <div class="erp-system-topbar-copy">
+            <p class="panel-label">MATERIAL WORKBENCH</p>
+            <h1>{{ materials_erp.header_title }}</h1>
+            <p>{{ materials_erp.header_summary }}</p>
+          </div>
+          <div class="erp-system-topbar-actions">
+            <a class="tool-link ghost-link" href="{{ url_for('department_page', department_id=tool.department_id) }}"><i data-lucide="arrow-left"></i><span>返回{{ tool.department_name }}工具</span></a>
+            <a class="tool-link ghost-link" href="{{ url_for('index') }}"><i data-lucide="house"></i><span>工作台首页</span></a>
+            {% if not auth_is_guest %}<a class="tool-link ghost-link" href="{{ url_for('account_history') }}">我的记录</a>{% endif %}
+            {% if auth_is_admin %}
+            <a class="tool-link ghost-link" href="{{ url_for('admin_users') }}">管理员后台</a>
+            {% endif %}
+            <form action="{{ url_for('logout') }}" method="post">
+              <button class="tool-link ghost-link" type="submit">退出登录</button>
+            </form>
+          </div>
+        </header>
+
+        <datalist id="erp-supplier-options">
+          {% for supplier in materials_erp.supplier_options %}
+          <option value="{{ supplier.name }}" label="{{ supplier.label }}" data-search="{{ supplier.search_text }}"></option>
+          {% endfor %}
+        </datalist>
+        <datalist id="erp-unit-options">
+          {% for unit in materials_erp.unit_options %}
+          <option value="{{ unit.name }}" label="{{ unit.label }}" data-search="{{ unit.search_text }}"></option>
+          {% endfor %}
+        </datalist>
+
+        {% if materials_erp.current_view != 'dashboard' %}
+        <section class="erp-tab-strip">
+          {% for tab in materials_erp.tabs %}
+          <div class="erp-tab{% if tab.is_active %} is-active{% endif %}">
+            <a class="erp-tab-main" href="{{ tab.href }}">{{ tab.label }}</a>
+            {% if tab.closable %}
+            <a
+              class="erp-tab-close"
+              href="{{ url_for('close_materials_erp_tab', tab_id=tab.id, current_tab_id=materials_erp.current_tab_id, view=materials_erp.current_view, mode=materials_erp.current_mode, order_id=materials_erp.selected_sales_order.id if materials_erp.selected_sales_order else None) }}"
+              aria-label="关闭标签"
+            >
+              ×
+            </a>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </section>
+        {% endif %}
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <section class="flash-stack">
+              {% for message in messages %}
+                <div class="flash">{{ message }}</div>
+              {% endfor %}
+            </section>
+          {% endif %}
+        {% endwith %}
+
+        {% if materials_erp.current_view != 'dashboard' and materials_erp.current_mode != 'list' %}
+        <section class="erp-floating-actions">
+          <div class="erp-module-actions">
+            {% for action in materials_erp.top_actions %}
+            <a class="erp-action-button{% if action.kind == 'primary' %} is-primary{% endif %}" href="{{ action.href }}">{{ action.label }}</a>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
+        {% if materials_erp.current_view == 'dashboard' %}
+        <section class="erp-dashboard-grid">
+          <div class="erp-dashboard-main">
+            <section class="erp-dashboard-board">
+              <div class="erp-dashboard-head">
+                <div>
+                  <p class="panel-label">TODAY SNAPSHOT</p>
+                  <h2>经营概览</h2>
+                </div>
+              </div>
+              <div class="erp-stat-grid">
+                <article class="erp-stat-card">
+                  <span>物料档案</span>
+                  <strong>{{ materials_erp.metrics.material_count }}</strong>
+                  <small>已启用的物料基础资料</small>
+                </article>
+                <article class="erp-stat-card">
+                  <span>库存预警</span>
+                  <strong>{{ materials_erp.metrics.low_stock_count }}</strong>
+                  <small>低于安全库存的物料</small>
+                </article>
+                <article class="erp-stat-card">
+                  <span>销售待办</span>
+                  <strong>{{ materials_erp.pending_sales_orders|length }}</strong>
+                  <small>待出库或待跟踪订单</small>
+                </article>
+                <article class="erp-stat-card">
+                  <span>今日业务</span>
+                  <strong>{{ materials_erp.purchase_today_total }} / {{ materials_erp.outbound_today_total }}</strong>
+                  <small>采购入库 / 销售出库</small>
+                </article>
+              </div>
+            </section>
+
+            <section class="erp-dashboard-board">
+              <div class="erp-dashboard-head">
+                <div>
+                  <p class="panel-label">FAST ACCESS</p>
+                  <h2>快捷进入</h2>
+                </div>
+              </div>
+              <div class="erp-quick-grid">
+                <a class="erp-quick-card" href="{{ url_for('materials_erp_home', view='sales') }}">
+                  <i data-lucide="briefcase-business"></i>
+                  <strong>销售订单</strong>
+                  <p>处理销售待办、缺料提示和订单全流程跟踪。</p>
+                </a>
+                <a class="erp-quick-card" href="{{ url_for('materials_erp_home', view='bom') }}">
+                  <i data-lucide="git-branch-plus"></i>
+                  <strong>BOM 清单</strong>
+                  <p>维护成品用料、版本和物料消耗结构。</p>
+                </a>
+                <a class="erp-quick-card" href="{{ url_for('materials_erp_home', view='purchase') }}">
+                  <i data-lucide="shopping-cart"></i>
+                  <strong>采购管理</strong>
+                  <p>登记采购入库批次，沉淀供应商到货记录。</p>
+                </a>
+                <a class="erp-quick-card" href="{{ url_for('materials_erp_home', view='inventory') }}">
+                  <i data-lucide="boxes"></i>
+                  <strong>库存查询</strong>
+                  <p>查看当前可用、安全库存和建议补货量。</p>
+                </a>
+              </div>
+            </section>
+
+            <section class="erp-dashboard-board">
+              <div class="erp-dashboard-head">
+                <div>
+                  <p class="panel-label">RECENT ACTIVITY</p>
+                  <h2>业务动态</h2>
+                </div>
+              </div>
+              <div class="erp-activity-list">
+                {% for item in materials_erp.recent_activity %}
+                <article class="erp-activity-item">
+                  <div class="erp-activity-icon {% if item.kind == 'purchase' %}is-purchase{% else %}is-outbound{% endif %}">
+                    <i data-lucide="{% if item.kind == 'purchase' %}package-plus{% else %}package-minus{% endif %}"></i>
+                  </div>
+                  <div class="erp-activity-copy">
+                    <strong>{{ item.title }}</strong>
+                    <p>{{ item.meta }}</p>
+                  </div>
+                  <span>{{ item.date_text }}</span>
+                </article>
+                {% else %}
+                <div class="chat-empty admin-empty-state">
+                  <h3>还没有业务活动</h3>
+                  <p>录入采购、销售或出库后，这里会按日期形成业务轨迹。</p>
+                </div>
+                {% endfor %}
+              </div>
+            </section>
+          </div>
+
+          <aside class="erp-dashboard-side">
+            <section class="erp-warning-panel">
+              <div class="erp-dashboard-head">
+                <div>
+                  <p class="panel-label">ALERTS</p>
+                  <h2>预警信息</h2>
+                </div>
+              </div>
+              <div class="erp-warning-list">
+                {% if materials_erp.low_stock_items %}
+                  {% for item in materials_erp.low_stock_items[:8] %}
+                  <article class="erp-warning-item">
+                    <div>
+                      <strong>{{ item.code }} · {{ item.name }}</strong>
+                      <p>当前 {{ item.available_qty }} {{ item.unit }}，建议补货 {{ item.suggested_purchase_qty }} {{ item.unit }}</p>
+                    </div>
+                    <span class="status-chip status-pending">低库存</span>
+                  </article>
+                  {% endfor %}
+                {% else %}
+                  <article class="erp-warning-item">
+                    <div>
+                      <strong>当前没有低库存预警</strong>
+                      <p>所有物料当前可用量都高于安全库存。</p>
+                    </div>
+                  </article>
+                {% endif %}
+              </div>
+            </section>
+
+            <section class="erp-warning-panel">
+              <div class="erp-dashboard-head">
+                <div>
+                  <p class="panel-label">SHORTAGE</p>
+                  <h2>缺料订单</h2>
+                </div>
+              </div>
+              <div class="erp-warning-list">
+                {% if materials_erp.shortage_sales_orders %}
+                  {% for item in materials_erp.shortage_sales_orders[:6] %}
+                  <article class="erp-warning-item">
+                    <div>
+                      <strong>{{ item.order_no }}</strong>
+                      <p>{{ item.customer_name }} · {{ item.product_name or item.product_code or '未绑定产品' }}</p>
+                    </div>
+                    <span class="status-chip status-pending">缺料</span>
+                  </article>
+                  {% endfor %}
+                {% else %}
+                  <article class="erp-warning-item">
+                    <div>
+                      <strong>当前没有缺料订单</strong>
+                      <p>现有销售单按 BOM 展开后，库存都还足够。</p>
+                    </div>
+                  </article>
+                {% endif %}
+              </div>
+            </section>
+          </aside>
+        </section>
+        {% endif %}
+
+        {% if materials_erp.current_view in ['sales', 'bom', 'purchase', 'inventory', 'base', 'units', 'logs'] and materials_erp.current_mode == 'list' %}
+        <section class="erp-list-page">
+          <section class="erp-list-board">
+            <div class="erp-module-toolbar">
+              <form class="erp-filter-bar" method="get" action="{{ url_for('materials_erp_home') }}">
+                <input type="hidden" name="view" value="{{ materials_erp.current_view }}" />
+                <label class="erp-search-field">
+                  <i data-lucide="search"></i>
+                  <input
+                    class="text-input"
+                    type="search"
+                    name="q"
+                    value="{{ materials_erp.search_text }}"
+                    placeholder="{% if materials_erp.current_view == 'sales' %}搜索销售单号、客户、产品{% elif materials_erp.current_view == 'bom' %}搜索产品编号、产品名称、版本{% elif materials_erp.current_view == 'purchase' %}搜索采购批次号、供应商、物料{% elif materials_erp.current_view == 'base' %}搜索供应商名称、联系人、电话{% elif materials_erp.current_view == 'units' %}搜索单位名称、编号、备注{% elif materials_erp.current_view == 'logs' %}搜索模块、动作、用户、错误信息{% else %}搜索物料编号、名称、供应商{% endif %}"
+                  />
+                </label>
+                {% if materials_erp.current_view == 'sales' %}
+                <select class="text-input erp-filter-select" name="status">
+                  <option value="">全部状态</option>
+                  <option value="待出库" {% if materials_erp.status_value == '待出库' %}selected{% endif %}>待出库</option>
+                  <option value="已出库" {% if materials_erp.status_value == '已出库' %}selected{% endif %}>已出库</option>
+                </select>
+                {% endif %}
+                {% if materials_erp.current_view == 'inventory' %}
+                <select class="text-input erp-filter-select" name="low">
+                  <option value="">全部库存</option>
+                  <option value="1" {% if materials_erp.low_only %}selected{% endif %}>仅看低库存</option>
+                </select>
+                {% endif %}
+                <button class="tool-link ghost-link" type="submit">查询</button>
+              </form>
+
+              <div class="erp-module-actions">
+                {% for action in materials_erp.top_actions %}
+                <a class="erp-action-button{% if action.kind == 'primary' %} is-primary{% endif %}" href="{{ action.href }}">{{ action.label }}</a>
+                {% endfor %}
+              </div>
+            </div>
+
+            {% if materials_erp.current_view == 'sales' %}
+            <div class="admin-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>下单日期</th>
+                    <th>销售单号</th>
+                    <th>销售批次号</th>
+                    <th>客户名称</th>
+                    <th>产品</th>
+                    <th>数量</th>
+                    <th>状态</th>
+                    <th>缺料</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in materials_erp.filtered_sales_orders %}
+                  <tr>
+                    <td>{{ item.order_on }}</td>
+                    <td>{{ item.order_no }}</td>
+                    <td>{{ item.sales_batch_no or '—' }}</td>
+                    <td>{{ item.customer_name }}</td>
+                    <td>{{ item.product_name or item.product_code or '未绑定产品' }}</td>
+                    <td>{{ item.ordered_qty }}</td>
+                    <td><span class="status-chip {% if item.status == '已出库' %}status-ready{% else %}status-host{% endif %}">{{ item.status }}</span></td>
+                    <td>{% if item.has_shortage %}<span class="status-chip status-pending">缺料</span>{% else %}<span class="status-chip status-ready">正常{% endif %}</span></td>
+                    <td>
+                      <div class="erp-row-actions">
+                        <a class="tool-link ghost-link" href="{{ url_for('materials_erp_home', view='sales', mode='trace', order_id=item.id) }}">全流程跟踪</a>
+                        {% if item.status != '已出库' %}
+                        <details class="erp-row-action">
+                          <summary>执行出库</summary>
+                          <form action="{{ materials_erp.outbound_route }}" method="post">
+                            <input type="hidden" name="view" value="sales" />
+                            <input type="hidden" name="sales_order_id" value="{{ item.id }}" />
+                            <label class="field-block">
+                              <span class="field-label">出库批次号</span>
+                              <input class="text-input" type="text" name="batch_no" value="OB-{{ item.order_no }}" required />
+                            </label>
+                            <label class="field-block">
+                              <span class="field-label">出库日期</span>
+                              <input class="text-input" type="date" name="shipped_on" value="{{ materials_erp.today }}" required />
+                            </label>
+                            <label class="field-block">
+                              <span class="field-label">目的地</span>
+                              <input class="text-input" type="text" name="destination" value="柬埔寨" required />
+                            </label>
+                            <label class="field-block">
+                              <span class="field-label">备注</span>
+                              <input class="text-input" type="text" name="notes" placeholder="可留空" />
+                            </label>
+                            <button class="tool-link" type="submit">确认出库</button>
+                          </form>
+                        </details>
+                        {% else %}
+                        <span class="muted">已出库</span>
+                        {% endif %}
+                      </div>
+                    </td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="9">当前没有匹配到销售订单。</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% elif materials_erp.current_view == 'bom' %}
+            <div class="admin-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>产品编号</th>
+                    <th>产品名称</th>
+                    <th>版本</th>
+                    <th>单位</th>
+                    <th>物料数</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for bom in materials_erp.filtered_boms %}
+                  <tr>
+                    <td>{{ bom.product_code }}</td>
+                    <td>{{ bom.product_name }}</td>
+                    <td>{{ bom.version_text or '—' }}</td>
+                    <td>{{ bom.unit }}</td>
+                    <td>{{ bom.material_count }}</td>
+                    <td><span class="status-chip {% if bom.is_active %}status-ready{% else %}status-host{% endif %}">{{ '启用中' if bom.is_active else '已停用' }}</span></td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="6">当前没有匹配到 BOM。</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% elif materials_erp.current_view == 'purchase' %}
+            <div class="admin-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>入库日期</th>
+                    <th>采购批次号</th>
+                    <th>物料</th>
+                    <th>供应商</th>
+                    <th>数量</th>
+                    <th>单价</th>
+                    <th>备注</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in materials_erp.filtered_purchase_receipts %}
+                  <tr>
+                    <td>{{ item.received_on }}</td>
+                    <td>{{ item.receipt_no }}</td>
+                    <td>{{ item.material_code }} · {{ item.material_name }}</td>
+                    <td>{{ item.supplier_name or '—' }}</td>
+                    <td>{{ item.received_qty }} {{ item.material_unit }}</td>
+                    <td>{{ item.unit_cost|blank_if_zero or '—' }}</td>
+                    <td>{{ item.notes or '—' }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="7">当前没有匹配到采购入库批次。</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% elif materials_erp.current_view == 'base' %}
+            <div class="admin-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>供应商编号</th>
+                    <th>供应商名称</th>
+                    <th>联系人</th>
+                    <th>电话</th>
+                    <th>邮箱</th>
+                    <th>地址</th>
+                    <th>状态</th>
+                    <th>备注</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in materials_erp.filtered_suppliers %}
+                  <tr>
+                    <td>{{ item.code or '—' }}</td>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.contact_name or '—' }}</td>
+                    <td>{{ item.phone or '—' }}</td>
+                    <td>{{ item.email or '—' }}</td>
+                    <td>{{ item.address or '—' }}</td>
+                    <td><span class="status-chip {% if item.is_active %}status-ready{% else %}status-host{% endif %}">{{ '启用中' if item.is_active else '已停用' }}</span></td>
+                    <td>{{ item.notes or '—' }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="8">当前没有匹配到供应商。</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% elif materials_erp.current_view == 'units' %}
+            <div class="admin-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>单位编号</th>
+                    <th>单位名称</th>
+                    <th>小数位数</th>
+                    <th>状态</th>
+                    <th>备注</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in materials_erp.filtered_units %}
+                  <tr>
+                    <td>{{ item.code or '—' }}</td>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.precision_digits }}</td>
+                    <td><span class="status-chip {% if item.is_active %}status-ready{% else %}status-host{% endif %}">{{ '启用中' if item.is_active else '已停用' }}</span></td>
+                    <td>{{ item.notes or '—' }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="5">当前没有匹配到计量单位。</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% elif materials_erp.current_view == 'logs' %}
+            <div class="admin-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>用户</th>
+                    <th>模块</th>
+                    <th>动作</th>
+                    <th>状态</th>
+                    <th>对象</th>
+                    <th>错误原因</th>
+                    <th>入口</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in materials_erp.filtered_operation_logs %}
+                  <tr>
+                    <td>{{ item.created_at|datetime_human }}</td>
+                    <td>{{ item.display_name or item.username or '未知用户' }}</td>
+                    <td>{{ item.module }}</td>
+                    <td>{{ item.action }}</td>
+                    <td><span class="status-chip {% if item.status == '成功' %}status-ready{% else %}status-pending{% endif %}">{{ item.status }}</span></td>
+                    <td>
+                      <strong>{{ item.target_label or '—' }}</strong>
+                      {% if item.target_type %}<div class="muted">{{ item.target_type }}</div>{% endif %}
+                    </td>
+                    <td>{{ item.error_message or '—' }}</td>
+                    <td>{{ item.route or '—' }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="8">当前没有匹配到操作日志。</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <div class="admin-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>物料编号</th>
+                    <th>物料名称</th>
+                    <th>规格</th>
+                    <th>单位</th>
+                    <th>当前可用</th>
+                    <th>安全库存</th>
+                    <th>建议补货</th>
+                    <th>供应商</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in materials_erp.filtered_materials %}
+                  <tr>
+                    <td>{{ item.code }}</td>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.spec_text or '—' }}</td>
+                    <td>{{ item.unit }}</td>
+                    <td>{{ item.available_qty }}</td>
+                    <td>{{ item.safety_stock }}</td>
+                    <td>{{ item.suggested_purchase_qty|blank_if_zero or '0' }}</td>
+                    <td>{{ item.supplier_name or '—' }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="8">当前没有匹配到物料。</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% endif %}
+          </section>
+        </section>
+        {% endif %}
+
+        {% if materials_erp.current_view in ['sales', 'bom', 'purchase', 'inventory', 'base', 'units'] and materials_erp.current_mode == 'create' %}
+        <section class="erp-list-page">
+          <section class="erp-create-panel">
+            <div class="erp-dashboard-head">
+              <div>
+                <p class="panel-label">NEW RECORD</p>
+                <h2>{{ materials_erp.header_title }}</h2>
+              </div>
+            </div>
+
+            {% if materials_erp.current_view == 'sales' %}
+            <form class="erp-module-form" action="{{ materials_erp.sales_route }}" method="post">
+              <input type="hidden" name="view" value="sales" />
+              <div class="erp-form-grid">
+                <label class="field-block">
+                  <span class="field-label">销售单号</span>
+                  <input class="text-input" type="text" name="order_no" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">销售批次号</span>
+                  <input class="text-input" type="text" name="sales_batch_no" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">客户名称</span>
+                  <input class="text-input" type="text" name="customer_name" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">关联 BOM</span>
+                  <select class="text-input" name="bom_id" required>
+                    <option value="">请选择 BOM</option>
+                    {% for option in materials_erp.bom_options %}
+                    <option value="{{ option.id }}">{{ option.label }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="field-block">
+                  <span class="field-label">销售数量</span>
+                  <input class="text-input" type="number" step="0.01" name="ordered_qty" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">下单日期</span>
+                  <input class="text-input" type="date" name="order_on" value="{{ materials_erp.today }}" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">计划出货日期</span>
+                  <input class="text-input" type="date" name="planned_ship_on" value="{{ materials_erp.today }}" />
+                </label>
+                <label class="field-block erp-span-2">
+                  <span class="field-label">备注</span>
+                  <textarea class="text-area erp-textarea-short" name="notes"></textarea>
+                </label>
+              </div>
+                <div class="erp-form-actions">
+                  <button class="tool-button tool-button-inline" type="submit">保存销售订单</button>
+                </div>
+              </form>
+            <section class="erp-import-panel" id="sales-import">
+              <div class="erp-dashboard-head">
+                <div>
+                  <p class="panel-label">IMPORT PREP</p>
+                  <h2>按模板引入</h2>
+                </div>
+              </div>
+              <p class="support-copy">先提供标准模板，后续接入批量导入时沿用这套字段。</p>
+              <div class="erp-form-actions">
+                <a class="tool-link ghost-link" href="{{ url_for('download_materials_erp_template', view='sales') }}">下载销售模板</a>
+              </div>
+            </section>
+            {% elif materials_erp.current_view == 'bom' %}
+            <form class="erp-module-form" action="{{ materials_erp.bom_route }}" method="post">
+              <input type="hidden" name="view" value="bom" />
+              <div class="erp-form-grid">
+                <label class="field-block">
+                  <span class="field-label">产品编号</span>
+                  <input class="text-input" type="text" name="product_code" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">产品名称</span>
+                  <input class="text-input" type="text" name="product_name" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">版本</span>
+                  <input class="text-input" type="text" name="version_text" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">产品单位</span>
+                  <input class="text-input" type="text" name="unit" value="套" list="erp-unit-options" autocomplete="off" data-unit-picker required />
+                </label>
+                <label class="field-block erp-span-2">
+                  <span class="field-label">备注</span>
+                  <textarea class="text-area erp-textarea-short" name="notes"></textarea>
+                </label>
+                <div class="erp-line-sheet">
+                  <div class="erp-line-head">
+                    <div>
+                      <strong>物料明细</strong>
+                      <span>按行填写物料、单件用量、单位和损耗率。</span>
+                    </div>
+                    <button class="erp-line-button is-primary" type="button" data-add-bom-line>
+                      <i data-lucide="plus"></i>
+                      新增一行
+                    </button>
+                  </div>
+                  <div class="erp-bom-line-list" data-bom-lines>
+                    {% for _ in materials_erp.bom_line_slots %}
+                    <div class="erp-bom-line-row" data-bom-line-row>
+                      <label class="field-block">
+                        <span class="field-label">物料</span>
+                        <select class="text-input" name="bom_material_id" data-bom-line-material>
+                          <option value="">请选择物料</option>
+                          {% for option in materials_erp.material_options %}
+                          <option value="{{ option.id }}" data-unit="{{ option.unit }}">{{ option.label }}</option>
+                          {% endfor %}
+                        </select>
+                      </label>
+                      <label class="field-block">
+                        <span class="field-label">单件用量</span>
+                        <input class="text-input" type="number" step="0.0001" name="bom_usage_qty" />
+                      </label>
+                      <label class="field-block">
+                        <span class="field-label">单位</span>
+                        <input class="text-input" type="text" name="bom_unit" data-bom-line-unit readonly placeholder="自动带出" />
+                      </label>
+                      <label class="field-block">
+                        <span class="field-label">损耗率 %</span>
+                        <input class="text-input" type="number" step="0.01" name="bom_waste_rate" placeholder="0" />
+                      </label>
+                      <label class="field-block">
+                        <span class="field-label">备注</span>
+                        <input class="text-input" type="text" name="bom_line_note" />
+                      </label>
+                      <button class="erp-line-button erp-bom-line-remove" type="button" data-remove-bom-line>
+                        <i data-lucide="trash-2"></i>
+                        删除一行
+                      </button>
+                    </div>
+                    {% endfor %}
+                  </div>
+                  <template data-bom-line-template>
+                    <div class="erp-bom-line-row" data-bom-line-row>
+                      <label class="field-block">
+                        <span class="field-label">物料</span>
+                        <select class="text-input" name="bom_material_id" data-bom-line-material>
+                          <option value="">请选择物料</option>
+                          {% for option in materials_erp.material_options %}
+                          <option value="{{ option.id }}" data-unit="{{ option.unit }}">{{ option.label }}</option>
+                          {% endfor %}
+                        </select>
+                      </label>
+                      <label class="field-block">
+                        <span class="field-label">单件用量</span>
+                        <input class="text-input" type="number" step="0.0001" name="bom_usage_qty" />
+                      </label>
+                      <label class="field-block">
+                        <span class="field-label">单位</span>
+                        <input class="text-input" type="text" name="bom_unit" data-bom-line-unit readonly placeholder="自动带出" />
+                      </label>
+                      <label class="field-block">
+                        <span class="field-label">损耗率 %</span>
+                        <input class="text-input" type="number" step="0.01" name="bom_waste_rate" placeholder="0" />
+                      </label>
+                      <label class="field-block">
+                        <span class="field-label">备注</span>
+                        <input class="text-input" type="text" name="bom_line_note" />
+                      </label>
+                      <button class="erp-line-button erp-bom-line-remove" type="button" data-remove-bom-line>
+                        <i data-lucide="trash-2"></i>
+                        删除一行
+                      </button>
+                    </div>
+                  </template>
+                </div>
+              </div>
+                <div class="erp-form-actions">
+                  <button class="tool-button tool-button-inline" type="submit">保存 BOM</button>
+                </div>
+              </form>
+            <section class="erp-import-panel" id="bom-import">
+              <div class="erp-dashboard-head"><div><p class="panel-label">IMPORT PREP</p><h2>按模板引入</h2></div></div>
+              <p class="support-copy">先提供 BOM 标准模板，便于整理产品、版本和物料用量。</p>
+              <div class="erp-form-actions"><a class="tool-link ghost-link" href="{{ url_for('download_materials_erp_template', view='bom') }}">下载 BOM 模板</a></div>
+            </section>
+            {% elif materials_erp.current_view == 'purchase' %}
+            <form class="erp-module-form" action="{{ materials_erp.purchase_route }}" method="post">
+              <input type="hidden" name="view" value="purchase" />
+              <div class="erp-form-grid">
+                <label class="field-block">
+                  <span class="field-label">采购批次号</span>
+                  <input class="text-input" type="text" name="receipt_no" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">物料</span>
+                  <select class="text-input" name="material_id" required>
+                    <option value="">请选择物料</option>
+                    {% for option in materials_erp.material_options %}
+                    <option value="{{ option.id }}">{{ option.label }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="field-block">
+                  <span class="field-label">供应商</span>
+                  <input class="text-input" type="text" name="supplier_name" list="erp-supplier-options" autocomplete="off" placeholder="输入名称、编号、联系人可匹配" data-supplier-picker />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">入库日期</span>
+                  <input class="text-input" type="date" name="received_on" value="{{ materials_erp.today }}" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">入库数量</span>
+                  <input class="text-input" type="number" step="0.01" name="received_qty" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">参考单价</span>
+                  <input class="text-input" type="number" step="0.01" name="unit_cost" value="0" />
+                </label>
+                <label class="field-block erp-span-2">
+                  <span class="field-label">备注</span>
+                  <textarea class="text-area erp-textarea-short" name="notes"></textarea>
+                </label>
+              </div>
+                <div class="erp-form-actions">
+                  <button class="tool-button tool-button-inline" type="submit">保存采购入库</button>
+                </div>
+              </form>
+            <section class="erp-import-panel" id="purchase-import">
+              <div class="erp-dashboard-head"><div><p class="panel-label">IMPORT PREP</p><h2>按模板引入</h2></div></div>
+              <p class="support-copy">先提供采购入库模板，便于按批次整理供应商到货记录。</p>
+              <div class="erp-form-actions"><a class="tool-link ghost-link" href="{{ url_for('download_materials_erp_template', view='purchase') }}">下载采购模板</a></div>
+            </section>
+            {% elif materials_erp.current_view == 'base' %}
+            <form class="erp-module-form" action="{{ materials_erp.supplier_route }}" method="post">
+              <input type="hidden" name="view" value="base" />
+              <div class="erp-form-grid">
+                <label class="field-block">
+                  <span class="field-label">供应商编号</span>
+                  <input class="text-input" type="text" name="code" placeholder="可留空" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">供应商名称</span>
+                  <input class="text-input" type="text" name="name" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">联系人</span>
+                  <input class="text-input" type="text" name="contact_name" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">联系电话</span>
+                  <input class="text-input" type="text" name="phone" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">邮箱</span>
+                  <input class="text-input" type="email" name="email" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">地址</span>
+                  <input class="text-input" type="text" name="address" />
+                </label>
+                <label class="field-block erp-span-2">
+                  <span class="field-label">备注</span>
+                  <textarea class="text-area erp-textarea-short" name="notes"></textarea>
+                </label>
+              </div>
+              <div class="erp-form-actions">
+                <button class="tool-button tool-button-inline" type="submit">保存供应商</button>
+              </div>
+            </form>
+            <section class="erp-import-panel" id="supplier-import">
+              <div class="erp-dashboard-head"><div><p class="panel-label">IMPORT PREP</p><h2>按模板引入</h2></div></div>
+              <p class="support-copy">先提供供应商档案模板，便于统一维护名称、联系人和联系方式。</p>
+              <div class="erp-form-actions"><a class="tool-link ghost-link" href="{{ url_for('download_materials_erp_template', view='base') }}">下载供应商模板</a></div>
+            </section>
+            {% elif materials_erp.current_view == 'units' %}
+            <form class="erp-module-form" action="{{ materials_erp.unit_route }}" method="post">
+              <input type="hidden" name="view" value="units" />
+              <div class="erp-form-grid">
+                <label class="field-block">
+                  <span class="field-label">单位编号</span>
+                  <input class="text-input" type="text" name="code" placeholder="如 KG、PCS，可留空" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">单位名称</span>
+                  <input class="text-input" type="text" name="name" list="erp-unit-options" autocomplete="off" data-unit-picker required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">小数位数</span>
+                  <input class="text-input" type="number" min="0" max="6" step="1" name="precision_digits" value="2" required />
+                </label>
+                <label class="field-block erp-span-2">
+                  <span class="field-label">备注</span>
+                  <textarea class="text-area erp-textarea-short" name="notes"></textarea>
+                </label>
+              </div>
+              <div class="erp-form-actions">
+                <button class="tool-button tool-button-inline" type="submit">保存单位</button>
+              </div>
+            </form>
+            <section class="erp-import-panel" id="unit-import">
+              <div class="erp-dashboard-head"><div><p class="panel-label">IMPORT PREP</p><h2>按模板引入</h2></div></div>
+              <p class="support-copy">先提供计量单位模板，便于统一维护单位名称和小数位数。</p>
+              <div class="erp-form-actions"><a class="tool-link ghost-link" href="{{ url_for('download_materials_erp_template', view='units') }}">下载单位模板</a></div>
+            </section>
+            {% else %}
+            <form class="erp-module-form" action="{{ materials_erp.material_route }}" method="post">
+              <input type="hidden" name="view" value="inventory" />
+              <div class="erp-form-grid">
+                <label class="field-block">
+                  <span class="field-label">物料编号</span>
+                  <input class="text-input" type="text" name="code" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">物料名称</span>
+                  <input class="text-input" type="text" name="name" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">规格说明</span>
+                  <input class="text-input" type="text" name="spec_text" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">单位</span>
+                  <input class="text-input" type="text" name="unit" value="kg" list="erp-unit-options" autocomplete="off" data-unit-picker required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">安全库存</span>
+                  <input class="text-input" type="number" step="0.01" name="safety_stock" value="0" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">期初库存</span>
+                  <input class="text-input" type="number" step="0.01" name="opening_qty" value="0" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">默认供应商</span>
+                  <input class="text-input" type="text" name="supplier_name" list="erp-supplier-options" autocomplete="off" placeholder="输入名称、编号、联系人可匹配" data-supplier-picker />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">区域</span>
+                  <input class="text-input" type="text" name="region" value="柬埔寨" />
+                </label>
+                <label class="field-block erp-span-2">
+                  <span class="field-label">备注</span>
+                  <textarea class="text-area erp-textarea-short" name="notes"></textarea>
+                </label>
+              </div>
+                <div class="erp-form-actions">
+                  <button class="tool-button tool-button-inline" type="submit">保存物料</button>
+                </div>
+              </form>
+            <section class="erp-import-panel" id="inventory-import">
+              <div class="erp-dashboard-head"><div><p class="panel-label">IMPORT PREP</p><h2>按模板引入</h2></div></div>
+              <p class="support-copy">先提供物料档案模板，便于统一编号、规格、单位和安全库存。</p>
+              <div class="erp-form-actions"><a class="tool-link ghost-link" href="{{ url_for('download_materials_erp_template', view='inventory') }}">下载物料模板</a></div>
+            </section>
+            {% endif %}
+          </section>
+        </section>
+        {% endif %}
+
+        {% if materials_erp.current_view == 'sales' and materials_erp.current_mode == 'trace' and materials_erp.selected_sales_order %}
+        <section class="erp-list-page">
+          <section class="erp-list-board">
+            <div class="erp-dashboard-head">
+              <div>
+                <p class="panel-label">ORDER TRACE</p>
+                <h2>{{ materials_erp.selected_sales_order.order_no }} 全流程跟踪</h2>
+              </div>
+              <div class="mini-tags">
+                <span>{{ materials_erp.selected_sales_order.customer_name }}</span>
+                <span>{{ materials_erp.selected_sales_order.status }}</span>
+                <span>数量 {{ materials_erp.selected_sales_order.ordered_qty }}</span>
+              </div>
+            </div>
+            <div class="erp-stat-grid">
+              <article class="erp-stat-card">
+                <span>BOM</span>
+                <strong>{{ materials_erp.selected_sales_order.product_code or '—' }}</strong>
+                <small>{{ materials_erp.selected_sales_order.product_name or '未绑定产品' }}</small>
+              </article>
+              <article class="erp-stat-card">
+                <span>缺料项</span>
+                <strong>{{ materials_erp.procurement_trace_rows|selectattr('shortage_qty', 'gt', 0)|list|length }}</strong>
+                <small>需要补采购的物料</small>
+              </article>
+              <article class="erp-stat-card">
+                <span>计划出货</span>
+                <strong>{{ materials_erp.selected_sales_order.planned_ship_on or '—' }}</strong>
+                <small>目标发货日期</small>
+              </article>
+              <article class="erp-stat-card">
+                <span>状态</span>
+                <strong>{{ materials_erp.selected_sales_order.status }}</strong>
+                <small>当前订单执行状态</small>
+              </article>
+            </div>
+          </section>
+
+          <section class="erp-list-subgrid">
+            <section class="erp-list-subpanel">
+              <div class="erp-dashboard-head"><div><p class="panel-label">MATERIAL NEEDS</p><h2>物料需求</h2></div></div>
+              <div class="admin-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>物料</th>
+                      <th>基础用量</th>
+                      <th>含损耗消耗</th>
+                      <th>当前可用</th>
+                      <th>缺口</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for req in materials_erp.procurement_trace_rows %}
+                    <tr>
+                      <td>{{ req.material_code }} · {{ req.material_name }}</td>
+                      <td>{{ req.base_required_qty }} {{ req.material_unit }}</td>
+                      <td>{{ req.consumed_required_qty }} {{ req.material_unit }}</td>
+                      <td>{{ req.available_qty }} {{ req.material_unit }}</td>
+                      <td>{% if req.shortage_qty > 0 %}<span class="status-chip status-pending">{{ req.shortage_qty }} {{ req.material_unit }}</span>{% else %}<span class="status-chip status-ready">充足</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="erp-list-subpanel">
+              <div class="erp-dashboard-head"><div><p class="panel-label">PROCUREMENT LINK</p><h2>对应采购参考</h2></div></div>
+              <div class="erp-record-list">
+                {% for req in materials_erp.procurement_trace_rows %}
+                <article class="erp-record-card">
+                  <div class="erp-record-head">
+                    <div>
+                      <h4>{{ req.material_code }} · {{ req.material_name }}</h4>
+                      <p>{% if req.shortage_qty > 0 %}建议至少补 {{ req.shortage_qty }} {{ req.material_unit }}{% else %}当前库存足够，可直接备料{% endif %}</p>
+                    </div>
+                  </div>
+                  <div class="admin-table">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>最近采购批次</th>
+                          <th>入库日期</th>
+                          <th>供应商</th>
+                          <th>数量</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% for receipt in req.receipts %}
+                        <tr>
+                          <td>{{ receipt.receipt_no }}</td>
+                          <td>{{ receipt.received_on }}</td>
+                          <td>{{ receipt.supplier_name or '—' }}</td>
+                          <td>{{ receipt.received_qty }} {{ receipt.material_unit }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4">还没有这个物料的采购批次记录。</td></tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </div>
+                </article>
+                {% endfor %}
+              </div>
+            </section>
+          </section>
+
+          <section class="erp-list-subpanel">
+            <div class="erp-dashboard-head"><div><p class="panel-label">OUTBOUND STATUS</p><h2>出库状态</h2></div></div>
+            <div class="admin-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>出库日期</th>
+                    <th>批次号</th>
+                    <th>目的地</th>
+                    <th>总消耗</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for batch in materials_erp.outbound_batches if batch.sales_order_id == materials_erp.selected_sales_order.id %}
+                  <tr>
+                    <td>{{ batch.shipped_on }}</td>
+                    <td>{{ batch.batch_no }}</td>
+                    <td>{{ batch.destination }}</td>
+                    <td>{{ batch.consumed_total }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="4">当前订单还没有出库记录。</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+        {% endif %}
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+<div class="mail-reader-toolbar"><a class="mail-back" href="{{ url_for('account_mailbox', page=inbox_page_number, folder=selected_folder) }}"><i data-lucide="arrow-left"></i><span>返回第 {{ inbox_page_number }} 页</span></a><button class="mail-icon-button mail-ai-toggle" type="button" data-mail-ai><i data-lucide="sparkles"></i>AI 回复</button></div>
+<article class="mail-reading-content">
+  <h1 tabindex="-1">{{ message.subject or '（无主题）' }}</h1>
+  <div class="mail-sender-line"><span class="mail-account-avatar">{{ (message.sender_name or message.sender_email or '?')[0]|upper }}</span><div><strong>{{ message.sender_name or message.sender_email or '未知发件人' }}</strong><small>{{ message.sender_email }}</small></div><time>{{ message.received_at|datetime_human if message.received_at else '未知时间' }}</time></div>
+  <details class="mail-envelope"><summary>收件人：{{ message.to_text or connection.email_address }} <span>详细信息</span></summary>          <dl class="mailbox-message-meta">
+            <div><dt>发件人</dt><dd>{{ message.sender_name }}{% if message.sender_email %} &lt;{{ message.sender_email }}&gt;{% endif %}</dd></div>
+            <div><dt>收件人</dt><dd>{{ message.to_text or connection.email_address }}</dd></div>
+            {% if message.cc_text %}<div><dt>抄送</dt><dd>{{ message.cc_text }}</dd></div>{% endif %}
+            <div><dt>时间</dt><dd>{{ message.received_at|datetime_human if message.received_at else message.date_text or '未知' }}</dd></div>
+          </dl>
+</details>
+          {% if message.attachments %}
+          <section class="mailbox-attachments">
+            <h2><i data-lucide="paperclip"></i>附件</h2>
+            <ul>{% for attachment in message.attachments %}
+              <li>
+                <div class="mailbox-attachment-info"><strong>{{ attachment.filename or '未命名附件' }}</strong><span>{{ attachment.size|filesizeformat }} · {{ attachment.content_type }}</span></div>
+                <a class="employee-icon-link" href="{{ url_for('download_account_mailbox_attachment', uid_validity=message.uid_validity, uid=message.uid, attachment_index=attachment.index, folder=selected_folder) }}" download><i data-lucide="download"></i><span>下载附件</span></a>
+              </li>
+            {% endfor %}</ul>
+            <p>点击下载可保存到你的设备。附件不会保存在工具站，也不会提交给 AI。</p>
+          </section>
+          {% endif %}          <div class="mailbox-body-text">{{ message.body_text or '这封邮件没有可显示的文本正文。' }}</div>
+
+  <details class="mail-ai-panel" id="mail-ai-panel"><summary><i data-lucide="sparkles"></i>AI 辅助回复<span>展开</span></summary><div class="mail-ai-content">          <p>只处理当前这一封邮件，并会提交给 {{ ai_service_name }}。生成后仍需由你人工确认才能发送。</p>
+          <form class="mailbox-form" method="post" action="{{ url_for('generate_account_mailbox_draft', uid_validity=message.uid_validity, uid=message.uid, page=inbox_page_number, folder=selected_folder) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <label><span>补充要求</span><textarea name="reply_requirements" rows="5" maxlength="2000" placeholder="例如：先稳住客户，不承诺具体交期；提醒确认数量。"></textarea></label>
+            <div class="mailbox-form-grid">
+              <label><span>语言</span><select name="preferred_language">
+                <option value="英文" selected>英文</option>
+                <option value="简体中文">简体中文</option>
+                <option value="繁体中文">繁体中文</option>
+                <option value="中英双语">中英双语</option>
+                <option value="日文">日文</option>
+                <option value="法文">法文</option>
+                <option value="德文">德文</option>
+                <option value="西班牙文">西班牙文</option>
+                <option value="葡萄牙文">葡萄牙文</option>
+              </select></label>
+              <label><span>语气</span><select name="tone">
+                <option value="专业、礼貌、清晰" selected>专业、礼貌、清晰</option>
+                <option value="正式、严谨">正式、严谨</option>
+                <option value="友好、自然">友好、自然</option>
+                <option value="简洁、直接">简洁、直接</option>
+                <option value="委婉、体谅">委婉、体谅</option>
+                <option value="坚定、有礼">坚定、有礼</option>
+              </select></label>
+            </div>
+            <label class="mailbox-ai-consent"><input type="checkbox" name="confirm_ai" value="1" required /><span>我确认将当前邮件正文发送给 {{ ai_service_name }}。</span></label>
+            <button class="tool-button" type="submit"><i data-lucide="sparkles"></i>生成回复草稿</button>
+          </form></div></details>
+</article>

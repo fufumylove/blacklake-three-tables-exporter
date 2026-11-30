@@ -1,0 +1,156 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+{% from "_tool_macros.html" import tool_directory_sidebar %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {{ company_name }} {{ portal_title }}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260902-tool-sidebar-1') }}" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='assistant_chat.css', v='20260909-1') }}" />
+    <script src="{{ url_for('static', filename='assistant_chat.js', v='20260909-1') }}" defer></script>
+  </head>
+  <body class="employee-page assistant-workspace-page">
+    <div class="page-shell employee-shell">
+      {% include "_auth_bar.html" %}
+
+      <div class="tool-directory-layout">
+        {{ tool_directory_sidebar(tool, tool_nav_items) }}
+        <div class="tool-directory-content">
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <header class="employee-page-header">
+        <div>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}</h1>
+          <p>{{ tool.summary }}</p>
+        </div>
+        {% if not auth_is_guest %}<div class="employee-header-actions">
+          <a class="employee-icon-link" href="{{ url_for('account_workbench') }}"><i data-lucide="layout-dashboard"></i><span>我的工作台</span></a>
+          <a class="employee-icon-link" href="{{ url_for('account_history') }}"><i data-lucide="history"></i><span>我的记录</span></a>
+        </div>{% endif %}
+      </header>
+
+      <main class="assistant-workspace">
+        <section class="employee-panel assistant-chat-panel">
+          <div class="employee-panel-head">
+            <div>
+              <p class="panel-label">CHAT</p>
+              <h2>完整对话</h2>
+            </div>
+            <form class="employee-inline-form" action="{{ url_for('reset_assistant') }}" method="post" data-chat-reset>
+              <input type="hidden" name="return_to" value="assistant" />
+              <input type="hidden" name="csrf_token" value="{{ assistant.csrf_token }}" />
+              <button class="employee-ghost-button" type="submit"><i data-lucide="rotate-ccw"></i><span>清空</span></button>
+            </form>
+          </div>
+
+          <div class="assistant-prompt-row" aria-label="示范问题">
+            {% for prompt in assistant.starter_prompts %}
+            <button type="button" data-fill-prompt="{{ prompt }}">{{ prompt }}</button>
+            {% endfor %}
+          </div>
+
+          <div class="employee-chat-transcript">
+            {% if assistant.messages %}
+              {% for message in assistant.messages %}
+              <article class="employee-message-row is-{{ message.role }}">
+                <div class="employee-message-meta">{{ '你' if message.role == 'user' else tool.name }}</div>
+                <div class="employee-message-bubble{% if message.role == 'assistant' %} assistant-answer-content{% endif %}" {% if message.role == 'assistant' %}data-chat-answer{% endif %}>{{ message.content }}</div>
+                {% if message.role == 'assistant' and message.suggestions %}
+                <div class="employee-message-links">
+                  {% for suggestion in message.suggestions %}
+                  <a href="{{ suggestion.href }}">
+                    <strong>{{ suggestion.label }}</strong>
+                    <small>{{ suggestion.meta }}</small>
+                  </a>
+                  {% endfor %}
+                </div>
+                {% endif %}
+              </article>
+              {% endfor %}
+            {% else %}
+            <div class="employee-empty-state">
+              <i data-lucide="message-circle"></i>
+              <strong>还没有开始对话</strong>
+              <span>先问一句就行。</span>
+            </div>
+            {% endif %}
+          </div>
+
+          <form class="assistant-compose" action="{{ url_for('run_assistant') }}" method="post" data-chat-form>
+            <input type="hidden" name="csrf_token" value="{{ assistant.csrf_token }}" />
+            <input type="hidden" name="return_to" value="assistant" />
+            <label>回答方式 <select class="assistant-mode" name="mode"><option value="auto">自动判断</option><option value="quick">快速回答</option><option value="deep">深入分析</option></select></label>
+            <textarea class="text-area chat-input" name="message" maxlength="20000" placeholder="例如：海关单汇总怎么用？FOB 和 CIF 有什么区别？" required data-assistant-input>{{ assistant.draft }}</textarea>
+            <button class="employee-primary-button" type="submit"><i data-lucide="send"></i><span>{{ tool.button_label }}</span></button>
+          </form>
+        </section>
+
+        <aside class="employee-rail">
+          <section class="employee-rail-card assistant-file-guide-card">
+            <div class="employee-rail-head">
+              <h2>文件找入口</h2>
+            </div>
+            <form class="assistant-file-guide-form" action="{{ url_for('run_assistant_file_guide') }}" method="post" enctype="multipart/form-data">
+              <input class="assistant-file-input" type="file" name="guide_file" required accept=".pdf,.xlsx,.xls,.xlsm,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.heic,.heif,.ai" />
+              <button class="employee-primary-button" type="submit"><i data-lucide="file-search"></i><span>判断入口</span></button>
+            </form>
+          </section>
+
+          <section class="employee-rail-card">
+            <div class="employee-rail-head">
+              <h2>模型状态</h2>
+              <span class="employee-status-dot {{ 'is-ok' if assistant.ready else 'is-warn' }}"></span>
+            </div>
+            <div class="employee-stat-list">
+              <span><i data-lucide="bot"></i> 模式 <b>{{ assistant.mode_label }}</b></span>
+              <span><i data-lucide="cpu"></i> 默认模型 <b>{{ assistant.model if assistant.ready else '待配置' }}</b></span>
+              <span><i data-lucide="message-square-text"></i> 历史 <b>{{ assistant.messages|length }}</b></span>
+            </div>
+          </section>
+
+          <section class="employee-rail-card">
+            <div class="employee-rail-head">
+              <h2>快捷入口</h2>
+            </div>
+            <div class="employee-link-list">
+              <a href="{{ url_for('index') }}"><i data-lucide="home"></i><span>工作台首页</span></a>
+              {% if not auth_is_guest %}<a href="{{ url_for('account_workbench') }}"><i data-lucide="layout-dashboard"></i><span>我的工作台</span></a>
+              <a href="{{ url_for('account_history') }}"><i data-lucide="archive"></i><span>历史记录</span></a>
+              {% endif %}
+            </div>
+          </section>
+
+          <section class="employee-rail-card">
+            <div class="employee-rail-head">
+              <h2>常用工具</h2>
+            </div>
+            <div class="employee-link-list">
+              {% for nav_tool in tools[:6] %}
+              <a href="{{ url_for('tool_page', tool_id=nav_tool.id) }}" class="{% if nav_tool.id == tool.id %}is-current{% endif %}">
+                <i data-lucide="wrench"></i>
+                <span>{{ nav_tool.name }}</span>
+              </a>
+              {% endfor %}
+            </div>
+          </section>
+        </aside>
+      </main>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+{% set selected_unit = values.get('unit_id') or '' %}
+{% set current_unit = item.get('unit_id') if item is defined else none %}
+<label>计量单位资料<select data-erp-lookup name="unit_id" data-product-unit {% if locked|default(false) %}disabled{% endif %}>
+<option value="" {% if not selected_unit %}selected{% endif %}>手工填写单位</option>
+{% if current_unit %}<option value="{{ current_unit }}" data-unit-name="{{ item.unit }}" {% if selected_unit|string==current_unit|string %}selected{% endif %}>{{ unit_snapshot.get('code','') }} · {{ item.unit }}（已保存）</option>{% endif %}
+{% for u in units if u.id!=current_unit %}<option value="{{ u.id }}" data-unit-name="{{ u.name }}" {% if selected_unit|string==u.id|string %}selected{% endif %}>{{ u.code }} · {{ u.name }}{% if u.symbol %} · {{ u.symbol }}{% endif %}</option>{% endfor %}
+{% set available = units|map(attribute='id')|map('string')|list %}
+{% if selected_unit and selected_unit|string!=current_unit|string and selected_unit|string not in available %}<option value="{{ selected_unit }}" selected>所选单位不可用，请重新选择</option>{% endif %}
+</select>{% if locked|default(false) %}<input type="hidden" name="unit_id" value="{{ current_unit or '' }}">{% endif %}</label>
+<label>计量单位 *<input name="unit" required data-product-unit-text data-unit-locked="{{ 1 if locked|default(false) else 0 }}" value="{{ values.get('unit','') }}" maxlength="160" placeholder="例如：个、米、公斤" {% if selected_unit or locked|default(false) %}readonly{% endif %}></label>

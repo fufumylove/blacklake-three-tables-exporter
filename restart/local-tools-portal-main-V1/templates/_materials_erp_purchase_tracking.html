@@ -1,0 +1,17 @@
+<section class="erp-detail-section" id="purchase-tracking">
+  <h2>全流程跟踪</h2>
+  <div class="erp-totals"><span>制单已保存</span><span>采购审核 {{ order.status }}</span><strong>采购入库 {{ tracking.receipt_status }}</strong></div>
+  <p class="erp-muted">跟踪当前已保存订单；关联来源及入库单见下方。仅已审核入库计入已入库量，反审核后回退。未入库量包含待审核数量。</p>
+  {% if tracking.can_view_inventory %}
+  <div class="erp-grid-scroll" tabindex="0" role="region" aria-label="采购入库进度">
+    <table class="admin-table"><thead><tr><th>商品编码</th><th>商品名称</th><th>单位</th><th>采购数量</th><th>已入库数量</th><th>待审核入库数量</th><th>未入库数量</th></tr></thead><tbody>
+      {% for row in tracking.lines %}<tr><td>{{ row.code }}</td><td>{{ row.name }}</td><td>{{ row.unit }}</td><td>{{ row.ordered }}</td><td>{{ row.received }}</td><td>{{ row.pending }}</td><td>{{ row.remaining }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  {% endif %}
+  <details open><summary>操作记录（{{ tracking.events|length }}）</summary>
+    <div class="erp-grid-scroll" tabindex="0" role="region" aria-label="采购操作记录"><table class="admin-table"><thead><tr><th>时间（UTC）</th><th>单据编号</th><th>操作</th><th>操作账号 ID</th></tr></thead><tbody>
+      {% for event in tracking.events %}<tr><td>{{ event.created_at }}</td><td>{{ event.number }}</td><td>{{ event.action }}</td><td>{{ event.actor_id }}</td></tr>{% else %}<tr><td colspan="4">暂无操作记录</td></tr>{% endfor %}
+    </tbody></table></div>
+  </details>
+</section>

@@ -1,0 +1,8 @@
+{% if contract.body.q8_id or contract.linked_shipments %}
+<section class="pc-card"><h2>对应出运明细</h2>
+<div class="pc-scroll"><table><thead><tr><th>销售合同</th><th>客户 PO</th><th>产品编号 / 品名</th><th>采购员</th><th>数量</th><th>交货日期</th><th>已出运</th><th>操作</th></tr></thead><tbody>
+{% for row in contract.linked_shipments %}<tr>
+<td>{{ row.body.get('销售合同','') }}</td><td>{{ row.body.get('客户合同','') }}</td><td>{{ row.body.get('产品编号','') }}<br>{{ row.body.get('中文品名','') }}</td><td>{{ row.buyer }}</td><td>{{ row.body.get('合同数量','') }}</td><td>{{ row.body.get('交货日期','') }}</td><td>{{ {'':'','yes':'是','no':'否'}[row.shipped] }}</td><td><a class="pc-action" href="{{ url_for('purchase_contracts.shipments',q=row.body.get('销售合同','')) }}">查看出运明细</a></td>
+</tr>{% else %}<tr><td colspan="8">当前出运总表暂无唯一匹配记录。</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endif %}

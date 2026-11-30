@@ -1,0 +1,324 @@
+{% from "_tool_macros.html" import tool_directory_sidebar %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260902-tool-sidebar-1') }}" defer></script>
+  </head>
+  <body class="design-brainstorm-page">
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+
+      <div class="tool-directory-layout">
+        {{ tool_directory_sidebar(tool, tool_nav_items) }}
+        <div class="tool-directory-content">
+
+      <header class="brainstorm-topbar" aria-label="产品定义 Brainstorm 操作">
+        <a class="tool-link ghost-link" href="{{ url_for('department_page', department_id='design') }}"><i class="button-icon" data-lucide="arrow-left"></i><span>返回设计工具</span></a>
+        <a class="tool-link ghost-link" href="{{ url_for('index') }}"><i class="button-icon" data-lucide="house"></i><span>工作台首页</span></a>
+        <button class="tool-link" type="submit" form="brainstorm-generate-form" data-brainstorm-generate-submit><i class="button-icon" data-lucide="sparkles"></i><span>生成文案</span></button>
+        <a class="tool-link ghost-link" href="#brainstorm-dictionary"><i class="button-icon" data-lucide="layout-list"></i><span>管理大类</span></a>
+        <span class="brainstorm-count"><strong>{{ brainstorm.stats.category_total }}</strong><span>个大类</span></span>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <section class="brainstorm-template-board" aria-label="产品定义生成流程">
+        <article class="brainstorm-board-note is-blue">
+          <span>01</span>
+          <strong>选择大类</strong>
+        </article>
+        <article class="brainstorm-board-note is-yellow">
+          <span>02</span>
+          <strong>手动输入</strong>
+        </article>
+        <article class="brainstorm-board-note is-green">
+          <span>03</span>
+          <strong>AI 生成</strong>
+        </article>
+        <article class="brainstorm-board-note is-rose">
+          <span>04</span>
+          <strong>图片占位</strong>
+        </article>
+      </section>
+
+      {% set current = brainstorm.current_generation %}
+      <main class="brainstorm-shell">
+        <section class="brainstorm-control-panel" id="brainstorm-inputs">
+          <div class="brainstorm-panel-head">
+            <p class="panel-label">Product Brief</p>
+            <h1>手动输入板</h1>
+          </div>
+          {% if brainstorm.can_edit %}
+          <form class="brainstorm-inline-category-create" action="{{ brainstorm.category_create_route }}" method="post" aria-label="新增左侧大类">
+            <input type="hidden" name="category_key" value="" />
+            <input type="hidden" name="sort_order" value="999" />
+            <input type="hidden" name="is_core" value="1" />
+            <input type="hidden" name="required" value="1" />
+            <input type="hidden" name="redirect_target" value="inputs" />
+            <input class="text-input" type="text" name="name" placeholder="新增大类名称" aria-label="新增大类名称" maxlength="80" required />
+            <button class="tool-link ghost-link" type="submit"><i class="button-icon" data-lucide="plus"></i><span>添加大类</span></button>
+            <input class="text-input" type="text" name="description" placeholder="说明，可留空" aria-label="大类说明" maxlength="500" />
+          </form>
+          {% endif %}
+          <form class="brainstorm-generate-form" id="brainstorm-generate-form" action="{{ brainstorm.generate_route }}" method="post" data-brainstorm-generate-form>
+            <label class="brainstorm-ai-toggle">
+              <input type="checkbox" name="use_ai" value="1" checked />
+              <span><i data-lucide="bot"></i>AI 生成文案</span>
+            </label>
+            <div class="brainstorm-ai-state {% if brainstorm.ai_ready %}is-ready{% else %}is-muted{% endif %}">
+              <strong>{{ brainstorm.ai_provider_name }}</strong>
+              <span>{{ brainstorm.ai_model or '待配置模型' }}</span>
+            </div>
+            <div class="brainstorm-progress-card" data-brainstorm-progress role="status" aria-live="polite" hidden>
+              <div class="brainstorm-progress-head">
+                <span data-brainstorm-progress-title>正在洗牌词库</span>
+                <strong data-brainstorm-progress-percent>0%</strong>
+              </div>
+              <div class="brainstorm-progress-track" aria-hidden="true">
+                <span data-brainstorm-progress-fill></span>
+                <i data-brainstorm-progress-marker></i>
+              </div>
+              <div class="brainstorm-progress-steps" aria-hidden="true">
+                <span data-brainstorm-progress-step>选择</span>
+                <span data-brainstorm-progress-step>输入</span>
+                <span data-brainstorm-progress-step>整理</span>
+                <span data-brainstorm-progress-step>生成</span>
+                <span data-brainstorm-progress-step>收口</span>
+              </div>
+              <p data-brainstorm-progress-text>正在整理手动输入，准备交给 AI 生成。</p>
+            </div>
+
+            <div class="brainstorm-manual-grid">
+              {% for category in brainstorm.input_categories %}
+              <article class="brainstorm-manual-card" data-brainstorm-category-card>
+                <label class="brainstorm-category-toggle">
+                  <input type="checkbox" name="manual_category_id" value="{{ category.id }}" {% if category.required %}checked{% endif %} data-brainstorm-category-toggle />
+                  <span>
+                    <strong>{{ category.name }}</strong>
+                    {% if category.description %}<em>{{ category.description }}</em>{% endif %}
+                  </span>
+                </label>
+                <textarea class="text-input brainstorm-manual-textarea" id="manual-category-{{ category.id }}" name="manual_category_text_{{ category.id }}" rows="4" placeholder="手动输入{{ category.name }}，留空时交给 AI 补全"></textarea>
+                {% set snippets = brainstorm.manual_prompts_by_category.get(category.id, []) %}
+                {% if snippets %}
+                <div class="brainstorm-snippet-row">
+                  {% for prompt in snippets[:4] %}
+                    {% if prompt.is_active %}
+                    <button type="button" data-brainstorm-snippet data-target="#manual-category-{{ category.id }}" data-snippet="{{ prompt.text }}">{{ prompt.text }}</button>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+                {% endif %}
+              </article>
+              {% else %}
+              <div class="brainstorm-reference-empty">暂无可用大类。</div>
+              {% endfor %}
+            </div>
+          </form>
+        </section>
+
+        <section class="brainstorm-result-panel">
+          {% if current %}
+          <div class="brainstorm-result-head">
+            <div>
+              <p class="panel-label">{{ current.ai_provider if current.used_ai else 'Manual Draft' }}</p>
+              <h2>{{ current.title or '产品定义草稿' }}</h2>
+            </div>
+            <div class="brainstorm-result-actions">
+              <button class="tool-link ghost-link" type="button" data-brainstorm-copy data-copy-target="#brainstorm-definition-text"><i class="button-icon" data-lucide="copy"></i><span>复制</span></button>
+              <form action="{{ url_for('design_brainstorm.favorite_generation', generation_id=current.id) }}" method="post">
+                <input type="hidden" name="is_favorite" value="{% if current.is_favorite %}0{% else %}1{% endif %}" />
+                <button class="tool-link {% if current.is_favorite %}is-favorite{% else %}ghost-link{% endif %}" type="submit">
+                  <i class="button-icon" data-lucide="star"></i><span>{% if current.is_favorite %}已收藏{% else %}收藏{% endif %}</span>
+                </button>
+              </form>
+            </div>
+          </div>
+          <article class="brainstorm-definition-card">
+            <div class="brainstorm-brief-label">
+              <span>Product Definition</span>
+              <em>{{ current.created_at_label }}</em>
+            </div>
+            <p id="brainstorm-definition-text">{{ current.definition_text }}</p>
+          </article>
+          <div class="brainstorm-chip-group">
+            {% for prompt in current.selected_prompts %}
+            <span class="brainstorm-chip is-locked">
+              <i data-lucide="pencil-line"></i>
+              {{ prompt.category_name }} · {{ prompt.text or 'AI 补全' }}
+            </span>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="chat-empty admin-empty-state brainstorm-empty-result">
+            <h3>还没有生成记录</h3>
+            <p>选择大类并填写内容，然后生成第一条产品定义。</p>
+          </div>
+          {% endif %}
+        </section>
+
+        <aside class="brainstorm-side-panel">
+          <div class="brainstorm-side-head">
+            <p class="panel-label">Image Generation</p>
+            <h2>图片生成</h2>
+          </div>
+          <form class="brainstorm-image-form" action="{{ brainstorm.image_generate_route }}" method="post" data-brainstorm-image-form>
+            <textarea class="text-input brainstorm-image-prompt" name="image_prompt" rows="6" data-brainstorm-image-prompt placeholder="输入图片生成提示词"></textarea>
+            <div class="brainstorm-image-actions">
+              <button class="tool-link ghost-link" type="button" data-brainstorm-image-use-definition data-copy-target="#brainstorm-definition-text"><i class="button-icon" data-lucide="file-input"></i><span>取当前定义</span></button>
+              <button class="tool-link" type="submit" data-brainstorm-image-submit><i class="button-icon" data-lucide="image-plus"></i><span>生成图片</span></button>
+            </div>
+          </form>
+          <div class="brainstorm-image-stage" data-brainstorm-image-stage>
+            <div class="brainstorm-image-placeholder">
+              <i data-lucide="image"></i>
+            </div>
+            <strong>图片模块待接入</strong>
+            <span>API 接好后会在这里展示生成图。</span>
+            <div class="brainstorm-image-slots" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+          <div class="brainstorm-image-status" data-brainstorm-image-status hidden></div>
+        </aside>
+      </main>
+
+      <section class="brainstorm-history-panel">
+        <div class="brainstorm-history-column">
+          <div class="brainstorm-section-head">
+            <h2>历史</h2>
+            <span>{{ brainstorm.stats.generation_total }} 条</span>
+          </div>
+          <div class="brainstorm-history-list">
+            {% for item in brainstorm.history %}
+            <a class="brainstorm-history-item {% if current and item.id == current.id %}is-active{% endif %}" href="{{ url_for('design_brainstorm.home', result_id=item.id) }}">
+              <strong>{{ item.title or '产品定义草稿' }}</strong>
+              <span>{{ item.created_at_label }}</span>
+            </a>
+            {% else %}
+            <span class="brainstorm-history-empty">暂无历史</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="brainstorm-history-column">
+          <div class="brainstorm-section-head">
+            <h2>收藏</h2>
+            <span>{{ brainstorm.stats.favorite_total }} 条</span>
+          </div>
+          <div class="brainstorm-history-list">
+            {% for item in brainstorm.favorites %}
+            <a class="brainstorm-history-item" href="{{ url_for('design_brainstorm.home', result_id=item.id) }}">
+              <strong>{{ item.title or '产品定义草稿' }}</strong>
+              <span>{{ item.created_at_label }}</span>
+            </a>
+            {% else %}
+            <span class="brainstorm-history-empty">暂无收藏</span>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="brainstorm-dictionary" id="brainstorm-dictionary">
+        <div class="brainstorm-section-head">
+          <div>
+            <p class="panel-label">Dictionary</p>
+            <h2>大类与自定义内容</h2>
+          </div>
+          <span>{{ brainstorm.stats.category_total }} 个大类</span>
+        </div>
+
+        {% if brainstorm.can_edit %}
+        <form class="brainstorm-category-create" action="{{ brainstorm.category_create_route }}" method="post">
+          <input class="text-input" type="text" name="name" placeholder="新大类名称" required />
+          <input class="text-input" type="text" name="category_key" placeholder="英文标识，可留空" />
+          <input class="text-input" type="text" name="description" placeholder="说明" />
+          <input class="text-input" type="number" name="sort_order" value="999" min="1" />
+          <label><input type="checkbox" name="is_core" value="1" checked />左栏</label>
+          <label><input type="checkbox" name="required" value="1" checked />默认勾选</label>
+          <button class="tool-link" type="submit"><i class="button-icon" data-lucide="plus"></i><span>新增大类</span></button>
+        </form>
+        {% endif %}
+
+        <div class="brainstorm-category-list">
+          {% for category in brainstorm.categories %}
+          <details class="brainstorm-category-card" id="category-{{ category.id }}" {% if category.is_active %}open{% endif %}>
+            <summary>
+              <span>
+                <strong>{{ category.name }}</strong>
+                <em>{{ category.manual_prompt_count }} 个自定义片段</em>
+              </span>
+              <span class="brainstorm-category-badges">
+                {% if category.is_core %}<b>左栏</b>{% endif %}
+                {% if category.required %}<b>默认勾选</b>{% endif %}
+                {% if not category.is_active %}<b>停用</b>{% endif %}
+                <i data-lucide="chevron-down"></i>
+              </span>
+            </summary>
+
+            {% if brainstorm.can_edit %}
+            <form class="brainstorm-category-edit" action="{{ url_for('design_brainstorm.edit_category', category_id=category.id) }}" method="post">
+              <input class="text-input" type="text" name="name" value="{{ category.name }}" required />
+              <input class="text-input" type="text" name="description" value="{{ category.description }}" />
+              <input class="text-input" type="number" name="sort_order" value="{{ category.sort_order }}" min="1" />
+              <label><input type="checkbox" name="is_core" value="1" {% if category.is_core %}checked{% endif %} />左栏</label>
+              <label><input type="checkbox" name="required" value="1" {% if category.required %}checked{% endif %} />默认勾选</label>
+              <label><input type="checkbox" name="is_active" value="1" {% if category.is_active %}checked{% endif %} />启用</label>
+              <button class="tool-link ghost-link" type="submit"><i class="button-icon" data-lucide="save"></i><span>保存</span></button>
+            </form>
+            <form class="brainstorm-prompt-create" action="{{ brainstorm.prompt_create_route }}" method="post">
+              <input type="hidden" name="category_id" value="{{ category.id }}" />
+              <input class="text-input" type="text" name="text" placeholder="新增自定义内容片段" required />
+              <input class="text-input" type="text" name="detail" placeholder="说明" />
+              <input class="text-input" type="number" name="weight" value="1" min="0.1" step="0.1" />
+              <button class="tool-link" type="submit"><i class="button-icon" data-lucide="plus"></i><span>新增片段</span></button>
+            </form>
+            {% endif %}
+
+            <div class="brainstorm-prompt-list">
+              {% for prompt in brainstorm.manual_prompts_by_category.get(category.id, []) %}
+              <article class="brainstorm-prompt-row {% if not prompt.is_active %}is-muted{% endif %}">
+                {% if brainstorm.can_edit %}
+                <form class="brainstorm-prompt-edit" action="{{ url_for('design_brainstorm.edit_prompt', prompt_id=prompt.id) }}" method="post">
+                  <input type="hidden" name="category_id" value="{{ category.id }}" />
+                  <input class="text-input" type="text" name="text" value="{{ prompt.text }}" required />
+                  <input class="text-input" type="text" name="detail" value="{{ prompt.detail }}" />
+                  <input class="text-input" type="number" name="weight" value="{{ prompt.weight }}" min="0.1" step="0.1" />
+                  <label><input type="checkbox" name="is_active" value="1" {% if prompt.is_active %}checked{% endif %} />启用</label>
+                  <button class="tool-link ghost-link" type="submit"><i class="button-icon" data-lucide="save"></i><span>保存</span></button>
+                </form>
+                <form action="{{ url_for('design_brainstorm.toggle_prompt', prompt_id=prompt.id) }}" method="post">
+                  <input type="hidden" name="category_id" value="{{ category.id }}" />
+                  <input type="hidden" name="is_active" value="{% if prompt.is_active %}0{% else %}1{% endif %}" />
+                  <button class="tool-link ghost-link" type="submit">{% if prompt.is_active %}停用{% else %}启用{% endif %}</button>
+                </form>
+                {% else %}
+                <span>{{ prompt.text }}</span>
+                {% endif %}
+              </article>
+              {% else %}
+              <p class="brainstorm-history-empty">暂无自定义片段</p>
+              {% endfor %}
+            </div>
+          </details>
+          {% endfor %}
+        </div>
+      </section>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

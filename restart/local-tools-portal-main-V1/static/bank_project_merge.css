@@ -1,0 +1,22 @@
+.bank-merge-panel { min-width: 0; }
+#bank-merge-form { display: grid; gap: 16px; }
+#bank-selection { display: grid; gap: 16px; }
+#bank-selection[hidden], #bank-blank-choice[hidden] { display: none; }
+.bank-sheet { padding: 16px; border: 1px solid var(--line, #d8e1e8); border-radius: 12px; margin-bottom: 12px; overflow-wrap: anywhere; }
+.bank-sheet label { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.bank-sheet input { width: 20px; height: 20px; flex-shrink: 0; }
+.bank-sheet details { margin-top: 12px; }
+.bank-sheet ul { padding-left: 24px; }
+.bank-selection-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.bank-selection-actions button { padding: 8px 14px; cursor: pointer; }
+#bank-merge-form select { max-width: 100%; width: 100%; padding: 12px; border-radius: 8px; font: inherit; }
+#bank-blank-choice { display: grid; gap: 8px; }
+#bank-status { margin: 0; overflow-wrap: anywhere; }
+#bank-status[data-error="true"] { color: #b83232; }
+#bank-workbook { max-width: 100%; }
+@media (max-width: 600px) {
+  .bank-merge-panel { padding: 18px; }
+  #bank-merge-form .tool-button { width: 100%; white-space: normal; }
+}
+
+#bank-status:empty { display: none; }

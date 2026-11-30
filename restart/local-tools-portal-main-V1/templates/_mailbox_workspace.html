@@ -1,0 +1,61 @@
+<main class="mail-workspace{% if message is defined %} has-message{% endif %}" id="mail-workspace">
+  {% include "_mailbox_sidebar.html" %}
+  <section class="mail-list-pane" aria-label="{{ folder_label }}邮件列表">
+    <header class="mail-list-header"><div><h1>{{ folder_label }}</h1><span>{% if folder_role == "inbox" %}{{ connection.unread_count or 0 }} 封未读{% elif folder_role == "starred" %}各文件夹最近的星标邮件{% else %}263 邮箱{% endif %}</span></div><form method="post" action="{{ url_for('refresh_account_mailbox', folder=selected_folder) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button class="mail-icon-button" type="submit" title="刷新最新邮件" aria-label="刷新最新邮件"><i data-lucide="refresh-cw"></i></button></form></header>
+    <label class="mail-search"><i data-lucide="search"></i><input type="search" data-mail-search placeholder="搜索本页邮件" aria-label="搜索本页邮件" /></label>
+    <div class="mail-list-caption"><span>按时间排序</span><span>{% if selected_folder == '@starred' %}每个文件夹最近 20 封{% else %}第 {{ inbox_page_number }} 页{% endif %}</span></div>
+    <div class="mail-list-scroll">{% if selected_folder == '@starred' %}<details class="mail-starred-sources"><summary>按文件夹查看全部星标</summary>{% for source in starred_sources %}<a href="{{ source.href }}">{{ source.label }}</a>{% endfor %}</details>{% endif %}{% if local_drafts %}<p class="mail-list-group-title">工作台{% if folder_role == 'sent' %}发送记录{% else %}待处理草稿{% endif %}</p>
+      {% for draft in local_drafts %}<a class="mailbox-message-row mail-local-draft" href="{{ url_for('account_mailbox_draft', draft_id=draft.id) }}"><span class="mailbox-message-sender">{{ draft.to_text }}</span><span class="mailbox-message-subject">{{ draft.subject or '（无主题）' }}</span><time>{{ draft.status_label }}</time></a>{% endfor %}<p class="mail-list-group-title">263 邮箱</p>{% endif %}
+      {% if mailbox_config_error %}<p class="mailbox-help mail-folder-error" role="alert">{{ mailbox_config_error }}</p>{% endif %}
+          {% if page_missing %}
+          <div class="employee-empty-state mailbox-empty">
+            <i data-lucide="history"></i><strong>这一页尚未加载</strong><span>请从上一页继续浏览，保证历史邮件顺序准确。</span>
+            <a class="tool-button" href="{{ url_for('account_mailbox', folder=selected_folder, page=inbox_page_number - 1) }}">返回上一页</a>
+          </div>
+          {% elif messages %}
+          <div class="mailbox-message-list" id="mail-message-list">
+            {% for item in messages %}
+            <a class="mailbox-message-row{% if item.is_unread %} is-unread{% endif %}{% if message is defined and message.uid == item.uid and message.uid_validity == item.uid_validity %} is-selected{% endif %}" data-mail-message {% if message is defined and message.uid == item.uid and message.uid_validity == item.uid_validity %}aria-current="true"{% endif %} href="{{ url_for('account_mailbox_message', uid_validity=item.uid_validity, uid=item.uid, page=inbox_page_number, folder=item.folder) }}">
+              <span class="mailbox-unread-dot" aria-hidden="true"></span>
+              {% if item.is_unread %}<span class="mailbox-sr-only">未读邮件：</span>{% endif %}
+              <span class="mailbox-message-sender">{{ item.sender_name or item.sender_email or '未知发件人' }}</span>
+              <span class="mailbox-message-subject">{{ item.subject or '（无主题）' }}</span>
+              <time>{{ item.received_at|datetime_human if item.received_at else '时间未知' }}</time>
+              {% if item.has_attachments %}<i data-lucide="paperclip" aria-label="有附件"></i>{% endif %}
+            </a>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="employee-empty-state mailbox-empty">
+            <i data-lucide="inbox"></i><strong>{{ folder_label }}暂时没有可显示的邮件</strong><span>可点击刷新，从 263 更新此文件夹。</span>
+          </div>
+          {% endif %}
+
+          {% if inbox_page and not page_missing %}
+          <nav class="mailbox-pagination" aria-label="{{ folder_label }}分页">
+            {% if can_go_previous %}
+            <a class="employee-icon-link" href="{{ url_for('account_mailbox', folder=selected_folder, page=inbox_page_number - 1) }}"><i data-lucide="chevron-left"></i><span>较新邮件</span></a>
+            {% else %}
+            <span class="mailbox-pagination-placeholder"></span>
+            {% endif %}
+            <span>第 {{ inbox_page_number }} 页</span>
+            {% if inbox_page.next_before_uid %}
+            <form method="post" action="{{ url_for('load_account_mailbox_page', folder=selected_folder) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <input type="hidden" name="page_number" value="{{ inbox_page_number + 1 }}" />
+              <button class="employee-icon-link mailbox-link-button" type="submit"><span>加载更早邮件</span><i data-lucide="chevron-right"></i></button>
+            </form>
+            {% else %}
+            <span class="mailbox-pagination-end"><i data-lucide="check"></i>已到当前可读取范围末尾</span>
+            {% endif %}
+          </nav>
+          {% endif %}<p class="mail-search-empty" hidden>本页没有匹配的邮件</p></div>
+    <p class="mail-readonly-note">打开正文不会标记已读</p>
+  </section>
+  <section class="mail-reader" aria-label="邮件阅读区">
+    {% if message is defined %}{% include "_mailbox_reader.html" %}{% else %}
+    <div class="mail-reader-empty"><span><i data-lucide="mail-open"></i></span><h2>选择一封邮件开始阅读</h2><p>在左侧选择邮件，在这里查看正文与附件。</p></div>
+    {% endif %}
+  </section>
+</main>
+<p class="mail-load-status" role="status" aria-live="polite" hidden></p>

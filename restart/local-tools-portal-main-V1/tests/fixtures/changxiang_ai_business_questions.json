@@ -1,0 +1,58 @@
+[
+  {
+    "id": "po_contents",
+    "question": "2643184这个PO里面有多少产品，货值合计有多少",
+    "expected_intent": "customer_po_contents",
+    "expected_route": "flash",
+    "required_answer_terms": ["2643184", "15", "5451.98"]
+  },
+  {
+    "id": "product_activity",
+    "question": "最近在出的不锈钢饭盒有哪些",
+    "expected_intent": "product_activity",
+    "expected_route": "flash",
+    "required_answer_terms": ["不锈钢", "Keycode", "未出"]
+  },
+  {
+    "id": "delivery_window",
+    "question": "未来7天有哪些销售订单要交货",
+    "expected_intent": "delivery_window",
+    "expected_route": "flash",
+    "required_answer_terms": ["销售交期", "待出"]
+  },
+  {
+    "id": "stock_lookup",
+    "question": "keycode 43742738 当前库存是多少",
+    "expected_intent": "stock_lookup",
+    "expected_route": "flash",
+    "required_answer_terms": ["43742738", "库存"]
+  },
+  {
+    "id": "customer_rank",
+    "question": "今年哪个客户的销售订单最多？",
+    "expected_intent": "general_database_agent",
+    "expected_route": "flash_or_pro",
+    "required_answer_terms": ["KMART"]
+  },
+  {
+    "id": "cross_domain_risk",
+    "question": "结合销售订单、采购计划、当前库存和出运记录，判断未来30天哪些产品的交付风险最高",
+    "expected_intent": "general_database_agent",
+    "expected_route": "pro",
+    "required_answer_terms": ["风险"]
+  },
+  {
+    "id": "trend_cause",
+    "question": "最近三个月客户订单趋势为什么变化，主要由哪些客户和产品造成？",
+    "expected_intent": "general_database_agent",
+    "expected_route": "pro",
+    "required_answer_terms": ["无法", "具体产品"]
+  },
+  {
+    "id": "ambiguous_overdue",
+    "question": "有哪些逾期采购合同",
+    "expected_intent": "purchase_overdue",
+    "expected_route": "pro_on_query_failure",
+    "required_answer_terms": ["采购合同"]
+  }
+]

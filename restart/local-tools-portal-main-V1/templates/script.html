@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ script.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact">
+        <div class="hero-copy">
+          <p class="eyebrow">SCRIPT ENTRY</p>
+          <a class="back-link" href="{{ url_for('index') }}">工作台首页</a>
+          <h1>{{ script.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ script.note }}</p>
+        </div>
+        <div class="hero-panel">
+          <p class="panel-label">当前状态</p>
+          <div class="detail-badge-row">
+            <span class="status-chip status-{{ script.status_key }}">{{ script.status }}</span>
+            <span class="status-chip status-ready">{{ script.department_name }}</span>
+            {% if linked_tool %}
+            <span class="inline-note">已关联网页工具：{{ linked_tool.name }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </header>
+
+      <main class="detail-grid">
+        <section class="detail-card">
+          <p class="panel-label">脚本信息</p>
+          <div class="detail-list">
+            <div>
+              <strong>文件名</strong>
+              <p>{{ script.filename }}</p>
+            </div>
+            <div>
+              <strong>所在目录</strong>
+              <p>{{ script.folder }}</p>
+            </div>
+            <div>
+              <strong>所属部门</strong>
+              <p>{{ script.department_name }}</p>
+            </div>
+            <div>
+              <strong>相对路径</strong>
+              <p class="path-box">{{ script.relative_path }}</p>
+            </div>
+            <div>
+              <strong>绝对路径</strong>
+              <p class="path-box">{{ script.absolute_path }}</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-card">
+          <p class="panel-label">当前可做的事</p>
+          <div class="detail-list">
+            {% if linked_tool %}
+            <div>
+              <strong>直接使用</strong>
+              <p>这个脚本对应的网页工具已经接好，可以直接进入浏览器工具页运行。</p>
+            </div>
+            <div class="detail-actions">
+              <a class="tool-link" href="{{ url_for('tool_page', tool_id=linked_tool.id) }}">打开 {{ linked_tool.name }}</a>
+            </div>
+            {% elif script.status_key == 'support' %}
+            <div>
+              <strong>支持文件</strong>
+              <p>这个文件更适合作为其他脚本的依赖模块，不建议单独做成上传型网页入口。</p>
+            </div>
+            {% else %}
+            <div>
+              <strong>{{ script.adapter.mode_label }}</strong>
+              <p>{{ script.adapter.summary }}</p>
+            </div>
+            {% endif %}
+          </div>
+        </section>
+      </main>
+
+      <section class="detail-card usage-card">
+        <p class="panel-label">使用说明</p>
+        <div class="usage-grid">
+          <article class="usage-block">
+            <strong>适合做什么</strong>
+            <p>{{ script_usage.scene }}</p>
+          </article>
+
+          <article class="usage-block">
+            <strong>输入要求</strong>
+            <ul class="usage-list">
+              {% for item in script_usage.inputs %}
+              <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </article>
+
+          <article class="usage-block">
+            <strong>使用步骤</strong>
+            <ol class="usage-list usage-list-number">
+              {% for item in script_usage.steps %}
+              <li>{{ item }}</li>
+              {% endfor %}
+            </ol>
+          </article>
+
+          <article class="usage-block">
+            <strong>输出结果</strong>
+            <ul class="usage-list">
+              {% for item in script_usage.outputs %}
+              <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </article>
+
+          {% if script_usage.notes %}
+          <article class="usage-block usage-block-wide">
+            <strong>补充说明</strong>
+            <ul class="usage-list">
+              {% for item in script_usage.notes %}
+              <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </article>
+          {% endif %}
+        </div>
+      </section>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      {% if script.adapter.kind != 'existing_tool' and script.adapter.runnable %}
+      <section class="detail-card runner-card">
+        <p class="panel-label">运行入口</p>
+        <form class="tool-form" action="{{ url_for('run_script', script_id=script.id) }}" method="post" enctype="multipart/form-data" data-tool-form>
+          {% for field in script.adapter.fields %}
+            {% if field.kind == 'file' %}
+            <label class="field-block">
+              <span class="field-label">{{ field.label }}</span>
+              <input class="file-input" type="file" name="{{ field.name }}" {% if field.accept %}accept="{{ field.accept }}"{% endif %} {% if field.required %}required{% endif %} data-file-input />
+            </label>
+            {% elif field.kind == 'files' %}
+            <label class="field-block">
+              <span class="field-label">{{ field.label }}</span>
+              <input class="file-input" type="file" name="{{ field.name }}" {% if field.accept %}accept="{{ field.accept }}"{% endif %} multiple {% if field.required %}required{% endif %} data-file-input />
+            </label>
+            {% elif field.kind == 'directory' %}
+            <label class="upload-surface">
+              <span class="upload-title">{{ field.label }}</span>
+              <span class="upload-tip">Chrome / Edge 可直接选文件夹；浏览器会把整个文件夹上传到当前主机。</span>
+              <input class="file-input" type="file" name="{{ field.name }}" multiple webkitdirectory directory {% if field.required %}required{% endif %} data-file-input />
+            </label>
+            {% elif field.kind == 'checkbox_group' %}
+            {% set defaults = field.default or [] %}
+            <fieldset class="field-block checkbox-fieldset">
+              <legend class="field-label">{{ field.label }}</legend>
+              {% if field.help %}
+              <p class="field-help">{{ field.help }}</p>
+              {% endif %}
+              <div class="checkbox-card-grid">
+                {% for option in field.options %}
+                {% set value = option.value if option is mapping else option %}
+                {% set label = option.label if option is mapping else option %}
+                <label class="checkbox-card-option">
+                  <input type="checkbox" name="{{ field.name }}" value="{{ value }}" {% if option.checked or value in defaults %}checked{% endif %} />
+                  <span>
+                    <strong>{{ label }}</strong>
+                    {% if option.description %}
+                    <small>{{ option.description }}</small>
+                    {% endif %}
+                  </span>
+                </label>
+                {% endfor %}
+              </div>
+            </fieldset>
+            {% elif field.kind == 'text_multiline' %}
+            <label class="field-block">
+              <span class="field-label">{{ field.label }}</span>
+              <textarea class="text-area" name="{{ field.name }}" placeholder="{{ field.placeholder or '' }}">{{ field.default or '' }}</textarea>
+            </label>
+            {% else %}
+            <label class="field-block">
+              <span class="field-label">{{ field.label }}</span>
+              <input class="text-input" type="text" name="{{ field.name }}" value="{{ field.default or '' }}" placeholder="{{ field.placeholder or '' }}" />
+            </label>
+            {% endif %}
+          {% endfor %}
+          <button class="tool-button" type="submit">{{ script.adapter.action_label }}</button>
+        </form>
+      </section>
+      {% endif %}
+    </div>
+  </body>
+</html>

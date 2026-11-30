@@ -1,0 +1,73 @@
+{% from '_materials_erp_people_choice.html' import people_choice %}
+{% extends "materials_erp_v2_base.html" %}
+{% from "_materials_erp_entry_fields.html" import choice, number %}
+{% from '_materials_erp_supplier_choice.html' import supplier_choice %}
+{% from '_materials_erp_currency_choice.html' import currency_choice %}
+{% set active_module = "purchase" %}
+{% set detail_layout = true %}
+{% block title %}采购订单 - 物料 ERP{% endblock %}
+{% macro new_purchase_row(key, row_number) %}
+          <tr data-new-order-row="{{ key }}"><td>{{ choice('product_id:' ~ key, '新增第 ' ~ row_number ~ ' 行商品', products, form_values.get('product_id:' ~ key, '')) }}</td>
+            {% for field,label in [('quantity','数量'),('tax_price','含税单价'),('tax_rate','税率')] %}<td>{{ number(field ~ ':' ~ key, '新增第 ' ~ row_number ~ ' 行' ~ label, form_values.get(field ~ ':' ~ key, '' if field=='quantity' else '0')) }}</td>{% endfor %}
+            <td>保存后计算</td>
+            {% for field,label in line_fields.items() %}<td><input name="{{ field }}:{{ key }}" aria-label="新增第 {{ row_number }} 行{{ label }}" type="{{ 'date' if field == 'delivery_on' and not has_submitted else 'text' }}" value="{{ form_values.get(field ~ ':' ~ key, '') }}" maxlength="300"></td>{% endfor %}
+            <td>手工采购</td><td><button type="button" data-remove-order-row>移除</button></td></tr>
+{% endmacro %}
+{% block content %}
+{% set editable = can_write and order.status == '未审核' %}
+{% set removed = form_values.getlist('remove') if has_submitted else [] %}
+<p class="erp-detail-breadcrumb"><a href="{{ url_for('materials_erp_v2_purchase') }}">采购订单</a> / {{ order.order_no }}</p>
+<header class="erp-detail-heading">
+  <h1>采购订单 <small>{{ order.order_no }}</small></h1>
+  <span class="erp-status {{ 'approved' if order.status == '已审核' else 'draft' }}">{{ order.status }}</span>
+  <div class="erp-detail-actions">
+    {% if editable %}<button class="erp-primary" form="purchase-editor" name="action" value="save">保存订单</button>{% endif %}
+    {% if (order.status == '未审核' and can_approve) or (order.status == '已审核' and can_reverse) %}
+    <form method="post" data-purchase-action action="{{ url_for('materials_erp_v2_purchase_approval',order_id=order.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="return_detail" value="1"><button name="action" value="{{ '审核' if order.status == '未审核' else '反审核' }}" {% if has_submitted %}disabled{% endif %}>{{ '审核整单' if order.status == '未审核' else '反审核整单' }}</button></form>
+    {% endif %}
+    {% if can_print %}<a class="erp-button" data-purchase-saved-link target="_blank" rel="noopener" href="{{ url_for('materials_erp_v2_print',kind='purchase',identifier=order.id) }}">打印预览</a>{% endif %}
+    {% if order.status == '已审核' and can_receive %}<a class="erp-button" data-purchase-saved-link href="{{ url_for('materials_erp_v2_inventory_from_order',source_kind='purchase',order_id=order.id) }}">生成采购入库单</a>{% endif %}
+  </div>
+  <a class="erp-button" href="#purchase-tracking">全流程跟踪</a>
+</header>
+{% if form_error %}<p class="erp-error" role="alert">保存未完成：{{ form_error }}。填写内容已保留；若提示订单已变化，请先核对最新订单，再重新编辑。</p>{% endif %}
+<p id="purchase-unsaved" class="erp-muted" {% if not has_submitted %}hidden{% endif %}>当前修改尚未保存，请先保存再审核、打印或生成关联单据。</p>
+{% if editable or has_submitted %}
+<form method="post" id="purchase-editor" data-order-row-editor data-max-lines="500" data-has-submitted="{{ '1' if has_submitted else '0' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="contract_present" value="1"><input type="hidden" name="revision" value="{{ form_values.get('revision', '') if has_submitted else order.revision }}">
+  <fieldset {% if not editable %}disabled{% endif %}>
+    <section class="erp-detail-section erp-purchase-basic" data-summary-labels="合同日期|供应商"><h2>基本信息</h2><div class="erp-form-grid">
+      <label>合同日期 <input type="{{ 'text' if has_submitted else 'date' }}" name="order_on" value="{{ form_values.get('order_on', contract.order_on) }}" placeholder="YYYY-MM-DD"></label>
+      {{ supplier_choice(suppliers, form_values, order.supplier_id, order.supplier) }}
+      {{ currency_choice(currencies, form_values, order.currency_id, order.currency, currency_snapshot) }}
+      {{ people_choice(people, form_values, order, people_snapshots, fields=[('employee','业务员')]) }}
+      {% for key,label in party_fields.items() %}<label>{{ label }} <input name="{{ key }}" value="{{ form_values.get(key, contract[key]) }}" maxlength="300"></label>{% endfor %}
+    </div><p class="erp-muted" data-people-feedback role="status">保存后保留当时的业务员名称。</p><p class="erp-muted" data-currency-feedback role="status">选择货币不会换算金额，请按本单币别填写单价。</p><p class="erp-muted" data-supplier-feedback role="status">选择供应商后自动带入供方联系人、电话、地址和结算条款，可按本单需要修改。</p></section>
+    <section class="erp-detail-section erp-detail-lines"><h2>商品信息</h2>
+      <div class="erp-grid-scroll" tabindex="0" role="region" aria-label="采购商品明细，可横向滚动">
+        <table class="admin-table"><thead><tr><th>商品</th><th>采购数量</th><th>含税单价</th><th>税率 %</th><th>含税金额</th>{% for label in line_fields.values() %}<th>{{ label }}</th>{% endfor %}<th>来源任务</th>{% if editable or has_submitted %}<th>删除</th>{% endif %}</tr></thead><tbody data-order-lines>
+        {% for line in lines %}{% set key=line.id|string %}{% set row_number=loop.index %}
+          <tr data-saved-order-row><td><input type="hidden" name="line_id" value="{{ key }}">
+            {% if editable or has_submitted %}{{ choice('product_id:' ~ key, '第 ' ~ row_number ~ ' 行商品', products, form_values.get('product_id:' ~ key, line.product_id)) }}
+            {% else %}<span>{{ line.code }} {{ line.name }} ({{ line.unit }})</span>{% endif %}
+          </td>
+          {% for field,label in [('quantity','数量'),('tax_price','含税单价'),('tax_rate','税率')] %}<td>{{ number(field ~ ':' ~ key, '第 ' ~ row_number ~ ' 行' ~ label, form_values.get(field ~ ':' ~ key, line[field])) }}</td>{% endfor %}
+          <td>{{ '保存后计算' if has_submitted else line.gross_amount }}</td>
+          {% for field,label in line_fields.items() %}<td><input name="{{ field }}:{{ key }}" aria-label="第 {{ row_number }} 行{{ label }}" type="{{ 'date' if field == 'delivery_on' and not has_submitted else 'text' }}" value="{{ form_values.get(field ~ ':' ~ key, line.get(field, '')) }}" maxlength="300"></td>{% endfor %}
+          <td>{% if line.task_no and can_view_production %}<a href="{{ url_for('materials_erp_v2_task_detail',task_id=line.production_task_id) }}">{{ line.task_no }}</a>{% elif line.task_no %}关联生产任务{% else %}手工采购{% endif %}{% if line.warehouse_name %} · {{ line.warehouse_name }}{% endif %}</td>
+          {% if editable or has_submitted %}<td><input type="checkbox" name="remove" value="{{ key }}" aria-label="删除第 {{ row_number }} 行" {% if key in removed %}checked{% endif %}></td>{% endif %}</tr>
+        {% endfor %}
+        {% if editable or has_submitted %}{% for key in new_keys %}{{ new_purchase_row(key, loop.index) }}{% endfor %}{% endif %}
+        </tbody></table>
+      </div>{% if editable or has_submitted %}<div class="erp-line-controls"><button type="button" data-add-order-row>增加明细行</button><span data-order-row-count role="status"></span></div><template data-order-row-template>{{ new_purchase_row('__KEY__', '__ROW__') }}</template>{% endif %}<div class="erp-totals">已保存含税金额：{{ total }} {{ order.currency }} · 修改后保存更新金额</div>
+    </section>
+    <section class="erp-detail-section"><h2>合同条款</h2><p class="erp-muted">填写双方商定的内容，保存后将用于采购合同打印。</p><div class="erp-form-grid">{% for key,label in term_fields.items() %}<label>{{ label }}<textarea name="{{ key }}" rows="3" maxlength="1600">{{ form_values.get(key, contract[key]) }}</textarea></label>{% endfor %}</div></section>
+    {% if editable %}<p>关联生产任务的商品不能直接更换；删除明细后可重新计算缺料。</p><button name="action" value="delete" data-purchase-delete formnovalidate onclick="return confirm('确定删除这张未审核采购订单？')">删除草稿</button>{% endif %}
+  </fieldset>
+</form>
+{% else %}{% include '_materials_erp_purchase_readonly.html' %}{% endif %}
+{% include '_materials_erp_purchase_payments.html' %}
+{% include '_materials_erp_purchase_tracking.html' %}
+{% include '_materials_erp_related_documents.html' %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_order_rows.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_document_people.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_purchase_edit.js') }}"></script><script src="{{ url_for('static',filename='materials_erp_purchase_currency.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_purchase_supplier.js') }}"></script>{% endblock %}

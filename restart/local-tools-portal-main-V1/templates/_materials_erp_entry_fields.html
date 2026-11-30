@@ -1,0 +1,11 @@
+{% macro choice(name, label, options, selected='', kind='product', required=false) %}
+<select data-erp-lookup name="{{ name }}" aria-label="{{ label }}"{% if required %} required{% endif %}>
+  <option value="">{{ '无' if kind in ['task','purchase','sales'] else '请选择' }}</option>
+  {% set found=namespace(value=false) %}
+  {% for item in options %}{% set matches=selected|string == item.id|string %}{% if matches %}{% set found.value=true %}{% endif %}
+  <option value="{{ item.id }}" {% if matches %}selected{% endif %}>{% if kind=='product' %}{{ item.code }} {{ item.name }} ({{ item.unit }}){% elif kind=='location' %}{{ item.warehouse_name }} / {{ item.name }}{% elif kind=='production_bom' %}{{ item.code }} {{ item.name }} / {{ item.version }}{% elif kind=='production_sales' %}{{ item.order_no }} / {{ item.product_code }} / {{ item.quantity }}{% elif kind=='bom' %}{{ item.version }}{% elif kind=='warehouse' %}{{ item.code }} {{ item.name }}{% elif kind=='task' %}{{ item.task_no }}{% else %}{{ item.order_no }} / {{ item.code if kind=='purchase' else item.product_code }}{% endif %}</option>
+  {% endfor %}
+  {% if selected and not found.value %}<option value="{{ selected }}" selected data-unavailable>原选择 {{ selected }}（已不可用，请重新选择）</option>{% endif %}
+</select>
+{% endmacro %}
+{% macro number(name, label, value='') %}<input name="{{ name }}" aria-label="{{ label }}" inputmode="decimal" value="{{ value }}" autocomplete="off">{% endmacro %}

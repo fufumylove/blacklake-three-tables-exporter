@@ -1,0 +1,18 @@
+{% from '_purchase_contract_payment_receipts.html' import receipt_images %}
+{% from '_purchase_contract_file_links.html' import file_links, billing_table %}
+<section class="pc-card" id="fulfillment"><h2>履行与付款</h2>
+<p>回签：{{ '已确认留档' if contract.body.confirmed_return else '待有效回签' }} · 出货：{{ contract.body.shipped_at or '待采购确认' }} · 结清：{{ contract.body.settled_at or '待财务确认' }}</p>
+<p>合同金额：{{ contract.total }} · 累计财务确认付款：{{ contract.paid_total }}{% if contract.body.rows %} {{ contract.body.rows[0]['采购币种'] }}{% endif %}</p><p>剩余应付金额：{{ contract.balance }}{% if contract.body.rows %} {{ contract.body.rows[0]['采购币种'] }}{% endif %}</p>
+{% if contract.state in ('fulfillment','settled') %}<p><strong>付款进度：{{ contract.payment_plan.status }}</strong></p>{% endif %}
+<p class="helper">财务在线下付款后逐笔登记，最后确认整份合同结清。</p>
+<script defer src="{{ url_for('static', filename='purchase_contract_payment.js') }}"></script>
+{% if contract.body.change_pending %}<p class="pc-alert">已发送合同发生变更，新的付款申请、付款审批和财务确认均已暂停。已付款记录保留。</p>{% endif %}
+
+<h3>共享开票资料</h3>{{ billing_table(contract.billing, '暂无开票资料，请在供应商资料中上传。') }}
+{% for p in contract.payments %}<article class="pc-return" id="payment-{{ 'info-' if ((p.state=='review' and pc_actor.id in p.body.reviewers) or (p.state=='approved' and pc_finance and pc_actor.id==p.body.finance_id) or (p.state=='rejected' and pc_actor.id==contract.owner and contract.state=='fulfillment' and contract.payment_plan.choices)) and not contract.body.plan_changed and not contract.body.get('deleted_at') else '' }}{{ p.id }}"><h3>{{ contract.payment_kinds[p.body.kind] }} · {{ p.body.amount }}{% if p.body.percent %}（{{ p.body.percent }}%）{% endif %} · {{ contract.payment_labels[p.state] }}</h3><p>期望日期：{{ p.body.expected_date }} · 提交：{{ p.body.submitted_at }}</p><p>{{ p.body.note }}</p>{% if p.body.decision_note %}<p class="pc-alert">审批意见：{{ p.body.decision_note }}</p>{% endif %}<p>收款单位：{{ p.body.account.full }} · 税号：{{ p.body.account.tax }}<br>户名：{{ p.body.account.account_holder }} · 开户行：{{ p.body.account.bank }} · 账号：{{ p.body.account.account }}</p>{% for d in p.body.account.documents %}{{ file_links(d.file_id, '申请时开票资料 · ' ~ d.name) }}{% endfor %}
+{% if p.state=='paid' %}<p>实际付款确认：{{ p.body.paid_at }} · 操作人账号 #{{ p.body.paid_by }} · 已登记 {{ p.body.amount }}</p>{% endif %}
+{% if p.state in ('approved','paid') %}<h4>付款凭证</h4>{{ receipt_images(p) }}{% endif %}
+{% if p.body.history %}<details><summary>本次申请修改历史（{{ p.body.history|length }}）</summary>{% for h in p.body.history %}<p>{{ h.submitted_at }} · {{ h.amount }} · {{ h.note }} · {{ h.decision_note }}</p>{% endfor %}</details>{% endif %}</article>{% else %}<p>暂无付款申请。</p>{% endfor %}</section>
+{% if contract.body.change_pending or contract.changes %}<section class="pc-card" id="changes"><h2>变更核实与有效文件</h2>
+
+{% for d in contract.changes %}<article class="pc-return" id="change-{{ 'info-' if d.state=='review' and pc_actor.id in d.body.reviewers and not contract.body.get('deleted_at') else '' }}{{ d.id }}"><h3>{{ {'review':'待领导核实','approved':'已核实','rejected':'已退回','superseded':'已被新提交替代'}.get(d.state,d.state) }} · {{ '继续使用原合同' if d.body.resolution=='original' else '另有有效变更文件' }}</h3><p>{{ d.body.note }} · {{ d.body.submitted_at }}</p><p>{{ file_links(d.body.file_id, '变更处理依据' ~ ('（当前有效变更文件）' if contract.body.effective_change_id==d.id else '')) }}</p>{% if d.body.decision_note %}<p>{{ d.body.decision_note }}</p>{% endif %}{% if d.state=='rejected' and pc_actor.id==contract.owner and contract.body.change_pending %}<p><a href="#buyer-change-submit">补充依据并重新提交 →</a></p>{% endif %}</article>{% endfor %}</section>{% endif %}

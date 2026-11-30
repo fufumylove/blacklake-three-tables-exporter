@@ -1,0 +1,302 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+{% macro ecosurety_field_control(field, value) %}
+  {% set current_value = value or field.locked_value or field.default_value or "" %}
+  {% if field.readonly %}
+    <input
+      type="hidden"
+      name="{{ field.slug }}"
+      value="{{ current_value }}"
+      data-ecosurety-fixed-value="{{ field.locked_value or field.default_value or '' }}"
+      {% if field.required %}data-ecosurety-required{% endif %}
+      {% if field.slug in ["product_key", "component_key", "supplier_name"] %}data-ecosurety-summary-input="{{ field.slug }}"{% endif %}
+    />
+    <span class="ecosurety-fixed-display" aria-readonly="true">
+      {{ current_value or field.placeholder or "无需填写" }}
+    </span>
+  {% elif field.choice_ui %}
+    <div
+      class="ecosurety-choice-grid"
+      role="group"
+      aria-label="{{ field.en }} / {{ field.zh }}"
+      data-ecosurety-choice-group
+      {% if field.required %}data-ecosurety-required-group{% endif %}
+    >
+      <input
+        type="hidden"
+        name="{{ field.slug }}"
+        value="{{ current_value }}"
+        data-ecosurety-choice-value
+        {% if field.required %}data-ecosurety-required{% endif %}
+      />
+      <button
+        class="ecosurety-choice-card{% if current_value == 'Y' %} is-selected{% endif %}"
+        type="button"
+        data-ecosurety-choice-option="Y"
+      >
+        <strong>Yes / {{ field.yes_title }}</strong>
+        <small>{{ field.yes_hint or "导出 Y" }}</small>
+      </button>
+      <button
+        class="ecosurety-choice-card{% if current_value == 'N' %} is-selected{% endif %}"
+        type="button"
+        data-ecosurety-choice-option="N"
+      >
+        <strong>No / {{ field.no_title }}</strong>
+        <small>{{ field.no_hint or "导出 N" }}</small>
+      </button>
+    </div>
+  {% elif field.kind == "textarea" %}
+    <textarea
+      class="table-input ecosurety-textarea"
+      name="{{ field.slug }}"
+      placeholder="{{ field.placeholder or '' }}"
+      {% if field.required %}data-ecosurety-required{% endif %}
+    >{{ current_value }}</textarea>
+  {% elif field.kind == "select" or field.kind == "yes_no" %}
+    {% set option_values = field.options | map(attribute="value") | list %}
+    <select
+      class="table-input"
+      name="{{ field.slug }}"
+      {% if field.required %}data-ecosurety-required{% endif %}
+    >
+      {% for option in field.options %}
+      <option value="{{ option.value }}" {% if current_value == option.value %}selected{% endif %}>
+        {{ option.en }} / {{ option.zh }}
+      </option>
+      {% endfor %}
+      {% if current_value and current_value not in option_values %}
+      <option value="{{ current_value }}" selected>{{ current_value }}</option>
+      {% endif %}
+    </select>
+  {% elif field.kind == "number" %}
+    <input
+      class="table-input"
+      type="number"
+      step="any"
+      name="{{ field.slug }}"
+      value="{{ current_value }}"
+      placeholder="{{ field.placeholder or '' }}"
+      {% if field.required %}data-ecosurety-required{% endif %}
+    />
+  {% else %}
+    <input
+      class="table-input"
+      type="text"
+      name="{{ field.slug }}"
+      value="{{ current_value }}"
+      placeholder="{{ field.placeholder or '' }}"
+      {% if field.required %}data-ecosurety-required{% endif %}
+      {% if field.slug in ["product_key", "component_key", "supplier_name"] %}data-ecosurety-summary-input="{{ field.slug }}"{% endif %}
+    />
+  {% endif %}
+{% endmacro %}
+{% macro ecosurety_row(row, field_groups, row_index, is_template=false) %}
+<article class="ecosurety-row" data-ecosurety-row {% if is_template %}data-ecosurety-template-row{% endif %}>
+  <header class="ecosurety-row-head">
+    <div>
+      <span class="ecosurety-row-index" data-ecosurety-row-index>{{ row_index }}</span>
+      <h3 data-ecosurety-row-title>{{ row.get("Component Key") or "未命名组件" }}</h3>
+      <p data-ecosurety-row-summary>
+        {{ row.get("Product Key") or "未填写产品编号" }} · {{ row.get("Supplier Name") or "未填写供应商" }}
+      </p>
+    </div>
+    <div class="ecosurety-row-actions">
+      <button class="table-action-button table-action-button-muted" type="button" data-ecosurety-duplicate-row>
+        <i class="button-icon" data-lucide="copy"></i><span>复制</span>
+      </button>
+      <button class="table-row-delete" type="button" data-ecosurety-delete-row>
+        <i class="button-icon" data-lucide="trash-2"></i><span>删除</span>
+      </button>
+    </div>
+  </header>
+
+  {% for group in field_groups %}
+  <section class="ecosurety-field-group" data-ecosurety-group="{{ group.id }}">
+    <div class="ecosurety-field-group-head">
+      <div>
+        <h4>{{ group.zh }}</h4>
+        <p>{{ group.en }}</p>
+      </div>
+      <small>{{ group.summary }}</small>
+    </div>
+    <div class="ecosurety-field-grid">
+      {% for field in group.fields %}
+      {% set value = row.get(field.header, "") %}
+      <div
+        class="ecosurety-field-card"
+        data-ecosurety-field
+        data-ecosurety-group-id="{{ field.group }}"
+      >
+        <span class="ecosurety-field-label">
+          <strong>{{ field.zh }}{% if field.required %}<em>*</em>{% endif %}</strong>
+          <small>{{ field.en }}</small>
+        </span>
+        {{ ecosurety_field_control(field, value) }}
+        {% if field.help_text %}
+        <span class="ecosurety-field-help">{{ field.help_text }}</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</article>
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">SALES WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">Ecosurety CSV</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">{{ ecosurety_components.stats.row_count }} 个组件</span>
+            <span class="status-chip status-support">{{ ecosurety_components.stats.header_count }} 列上传格式</span>
+            <span class="status-chip status-host">缺 {{ ecosurety_components.stats.missing_required }} 个必填值</span>
+          </div>
+          <div class="rule-list helper-spaced">
+            <p>导出列顺序按 Ecosurety 组件上传 CSV 固定保留。</p>
+            <p>字段选项先放入当前样本里能确认的值；后续可以逐项补完整下拉选项和翻译。</p>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      {% if ecosurety_components.warnings %}
+      <section class="flash-stack">
+        {% for warning in ecosurety_components.warnings %}
+        <div class="flash flash-muted">{{ warning }}</div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large ecosurety-builder" data-ecosurety-builder>
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Questionnaire Builder</p>
+            <h2>{{ tool.name }}</h2>
+            <p>把 Ecosurety 组件表拆成可填写的问题块，按负责人筛选填写，最后导出 CSV 上传文件。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="ecosurety-import-panel">
+            <form class="tool-form ecosurety-import-form" action="{{ ecosurety_components.import_route }}" method="post" enctype="multipart/form-data">
+              <label class="upload-surface">
+                <span class="upload-title">导入 Ecosurety CSV 草稿</span>
+                <span class="upload-tip">可先从 Ecosurety 下载组件 CSV，再导入这里继续补字段；表头会按上传格式自动对齐。</span>
+                <input class="file-input" type="file" name="component_csv" accept=".csv,text/csv" />
+              </label>
+              <button class="tool-button tool-button-inline" type="submit"><i class="button-icon" data-lucide="upload"></i><span>载入 CSV</span></button>
+              <a class="tool-link ghost-link" href="{{ ecosurety_components.template_route }}"><i class="button-icon" data-lucide="download"></i><span>下载空白模板</span></a>
+            </form>
+          </section>
+
+          <form class="tool-form ecosurety-editor-form" action="{{ tool.run_route }}" method="post" data-ecosurety-export-form>
+            <div class="table-toolbar ecosurety-toolbar">
+              <div class="rule-list">
+                <p><strong>当前来源：</strong>{{ ecosurety_components.source_name or "手工新建" }}</p>
+                <p><strong>已填写：</strong>{{ ecosurety_components.stats.filled_cells }} 个单元格；必填项留空会保留为空，但页面会标记方便检查。</p>
+              </div>
+              <div class="table-toolbar-actions ecosurety-toolbar-actions">
+                <label class="ecosurety-filter">
+                  <span>导出文件名</span>
+                  <input class="table-input" type="text" name="export_filename" value="{{ ecosurety_components.default_export_filename }}" />
+                </label>
+                <button class="table-action-button" type="button" data-ecosurety-add-row>
+                  <i class="button-icon" data-lucide="plus"></i><span>新增组件</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="ecosurety-rows" data-ecosurety-rows>
+              {% for row in ecosurety_components.rows %}
+                {{ ecosurety_row(row, ecosurety_components.field_groups, loop.index) }}
+              {% endfor %}
+            </div>
+
+            <template data-ecosurety-row-template>
+              {{ ecosurety_row({}, ecosurety_components.field_groups, "0", true) }}
+            </template>
+
+            <div class="editor-actions ecosurety-actions">
+              <button class="tool-button tool-button-inline" type="submit">
+                <i class="button-icon" data-lucide="file-spreadsheet"></i><span>导出 Ecosurety CSV</span>
+              </button>
+              <button class="tool-link ghost-link" type="button" data-ecosurety-add-row-bottom>
+                <i class="button-icon" data-lucide="plus"></i><span>继续新增组件</span>
+              </button>
+            </div>
+          </form>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">字段翻译</p>
+                <h3>当前 33 列中英文对照</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="ecosurety-field-reference">
+              {% for field in ecosurety_components.fields %}
+              <div>
+                <strong>{{ field.zh }}</strong>
+                <span>{{ field.en }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

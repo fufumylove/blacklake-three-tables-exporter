@@ -1,0 +1,38 @@
+{% extends 'purchase_contract_base.html' %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='purchase_contract_amendments.css') }}">
+<header class="am-heading"><div><p>采购合同 · 本地测试</p><h1>合同变更</h1></div></header>
+<p class="am-notice">改价、部分转厂、费用扣减。所有发送和回签仅在本机模拟；审批通过并由采购确认回签后，才更新本地合同金额。采购总表及出运总表不会自动改写。</p>
+{% if not contract %}
+<section class="pc-card"><h2>选择本人合同，发起变更</h2>
+<div class="pc-scroll">
+<table class="pc-contract-list">
+<thead><tr><th scope="col">合同 / 供应商</th><th scope="col">采购员</th><th scope="col">版本</th><th scope="col">当前进度</th><th scope="col">操作</th></tr></thead>
+<tbody>
+{% for c in contracts %}
+{% set target = url_for('purchase_contracts.amendment_detail', ident=c.id) %}
+<tr><td><a class="pc-contract-title" href="{{ target }}">{{ c.number }}</a><small>{{ c.body.get('contact', {}).get('full') or c.supplier }}</small></td>
+  <td>{{ c.body.buyer }}</td><td class="pc-version">V{{ c.body.version }}</td>
+  <td><span class="pc-badge">{{ pc_labels[c.state] }}</span></td>
+  <td><a class="pc-action" href="{{ target }}">打开合同变更 →</a></td></tr>
+{% else %}<tr><td colspan="5" class="pc-empty">当前账号没有可发起变更的合同。</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+<section class="pc-card"><h2>变更记录与待办</h2>
+<div class="pc-scroll">
+<table class="pc-contract-list">
+<thead><tr><th scope="col">合同 / 原供应商</th><th scope="col">变更类型</th><th scope="col">金额变化（含新厂）</th><th scope="col">当前步骤</th><th scope="col">操作</th></tr></thead>
+<tbody>
+{% for a in items %}
+{% set target = url_for('purchase_contracts.amendment_detail', ident=a.contract_id, case=a.id) %}
+<tr><td><a class="pc-contract-title" href="{{ target }}">{{ a.contract.number }}</a><small>{{ a.contract.body.get('contact', {}).get('full') or a.contract.supplier }}</small></td>
+  <td>{{ kinds[a.body.kind] }}</td><td>{{ a.body.before_total }} → {{ a.body.combined_total }} {{ a.body.currency }}</td>
+  <td><span class="pc-badge">{{ states[a.state] }}</span></td><td><a class="pc-action" href="{{ target }}">查看并处理 →</a></td></tr>
+{% else %}<tr><td colspan="5" class="pc-empty">暂无变更。</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% endif %}{% endblock %}

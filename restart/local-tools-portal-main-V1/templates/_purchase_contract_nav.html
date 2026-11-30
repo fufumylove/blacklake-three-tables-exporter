@@ -1,0 +1,7 @@
+{% set demo_navigation = demo_actor is defined and demo_links is defined %}
+{% set demo_page = demo_navigation and request.path == '/demo' %}
+<nav class="pc-nav" aria-label="采购合同导航">
+{% for key,endpoint,label,icon in [('approvals' if pc_approval_only else 'tasks','approvals' if pc_approval_only else 'home','我的待办','clipboard-check'),('contracts','contracts','合同进度','layers'),('shipments','shipments','出运明细','truck'),('suppliers','suppliers','供应商资料','users'),('setup','setup','上传与配置','settings')] %}<a href="{{ url_for('purchase_contracts.'+endpoint) }}" class="{{ 'is-active' if not demo_page and (pc_section==key or (pc_section=='detail' and key=='contracts')) }}" {% if not demo_page and pc_section==key %}aria-current="page"{% endif %}><i data-lucide="{{ icon }}" aria-hidden="true"></i><span>{{ label }}</span></a>{% endfor %}
+{% if demo_navigation %}<a href="{{ url_for('demo') }}" class="{{ 'is-active' if demo_page }}" {% if demo_page %}aria-current="page"{% endif %}><i data-lucide="mail" aria-hidden="true"></i><span>测试导航 / 模拟邮箱 / 回签</span></a>{% endif %}
+{% if config.get('PURCHASE_CONTRACT_AMENDMENTS_DEMO') %}<a href="{{ url_for('purchase_contracts.amendment_index') }}" class="{{ 'is-active' if pc_section=='amendments' }}"><i data-lucide="git-compare-arrows"></i><span>合同变更 · 测试</span></a>{% endif %}
+</nav>

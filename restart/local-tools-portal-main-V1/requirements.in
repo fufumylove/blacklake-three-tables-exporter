@@ -1,0 +1,21 @@
+# Direct portal dependencies. requirements.txt constrains their full closure.
+# Regenerate both-platform installation hashes with deploy/lock_runtime_dependencies.py.
+cryptography
+Flask
+gunicorn
+httpx
+lxml
+numpy
+openai
+openpyxl
+packaging
+pandas
+pdfplumber
+pillow
+pydantic
+pypdf
+pypdfium2
+python-dateutil
+python-docx
+reportlab
+xlrd

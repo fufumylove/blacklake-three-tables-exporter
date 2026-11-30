@@ -1,0 +1,35 @@
+.erp-lookup-control {display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;width:100%}
+.erp-lookup-control > [data-inline-lookup] {box-sizing:border-box;flex:1 0 100%;width:100%;min-width:0;padding:7px 9px;border:1px solid #d5d7e5;border-radius:3px;font:inherit;background:#fff}
+.erp-inline-matches {position:fixed;z-index:10000;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid #d5d7e5;border-radius:3px;background:#fff;color:#303147;box-shadow:0 6px 18px #20203826;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.erp-inline-matches [role="option"] {padding:9px 12px;cursor:pointer;overflow-wrap:anywhere;border-bottom:1px solid #eee}
+.erp-inline-matches [role="option"]:hover,.erp-inline-matches [aria-selected="true"] {background:#edf2ff;color:#315fc5}
+.erp-inline-hint {padding:7px 12px;color:#777;font-size:12px}
+.erp-lookup-control > select {flex:1 1 0;min-width:0;width:0}
+.erp-lookup-control > button {flex:0 0 auto;white-space:nowrap;padding:3px 7px;font-size:12px}
+.erp-lookup-dialog {width:680px;max-width:calc(100% - 24px);max-height:85dvh;box-sizing:border-box;padding:0;border:1px solid #dcdce7;border-radius:3px;background:#fff;color:#303147;box-shadow:0 12px 40px #20203833;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.erp-lookup-dialog::backdrop {background:rgb(32 32 56 / 34%)}
+.erp-lookup-dialog header {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #e3e3ed}
+.erp-lookup-dialog h2 {font-size:15px;margin:0}
+.erp-lookup-search {display:grid;gap:5px;margin:12px 16px;color:#66677b}
+.erp-lookup-dialog input {box-sizing:border-box;width:100%;min-width:0;padding:7px;border:1px solid #d5d7e5;border-radius:2px;font:inherit}
+.erp-lookup-dialog input:focus-visible {outline:2px solid #7e99ee;outline-offset:1px}
+.erp-lookup-dialog p {margin:8px 16px;color:#696b7e;overflow-wrap:anywhere}
+.erp-lookup-dialog button {border:1px solid #d5d7e5;border-radius:2px;background:#fff;color:#303147;padding:5px 9px;font:inherit;cursor:pointer;white-space:nowrap}
+.erp-lookup-dialog button:hover {background:#edf2ff;border-color:#7594e8}
+.erp-lookup-dialog button:focus-visible {outline:2px solid #7e99ee;outline-offset:1px}
+.erp-lookup-results {max-height:45dvh;overflow:auto;overscroll-behavior:contain}
+.erp-lookup-results table {border-collapse:collapse;width:100%;table-layout:fixed}
+.erp-lookup-results th,.erp-lookup-results td {border:1px solid #e2e2ed;padding:8px 10px;text-align:left;overflow-wrap:anywhere}
+.erp-lookup-results th {background:#f5f5fa;position:sticky;top:0;z-index:1;font-weight:500}
+.erp-lookup-results th:last-child,.erp-lookup-results td:last-child {width:86px;box-sizing:border-box;text-align:center}
+.erp-lookup-results tr:nth-child(even) {background:#f8f8fb}
+.erp-lookup-results tr.erp-lookup-selected {background:#edf2ff}
+@media print {.erp-lookup-control > button,.erp-lookup-control > [data-inline-lookup],.erp-inline-matches,.erp-lookup-dialog {display:none!important}}
+
+.erp-lookup-control > select[hidden] {display:none}
+.erp-lookup-control > [data-lookup-value] {flex:1 1 0;width:0}
+@media print {.erp-lookup-control > [data-lookup-value] {display:block!important}}
+
+.erp-inline-suppliers .erp-inline-columns {display:grid;grid-template-columns:minmax(90px, 35%) minmax(0, 1fr);gap:12px}
+.erp-inline-suppliers .erp-inline-header {position:sticky;top:0;z-index:1;padding:8px 12px;background:#f5f5fa;border-bottom:1px solid #e2e2ed;color:#66677b}
+.erp-inline-suppliers .erp-inline-columns > span {min-width:0;overflow-wrap:anywhere}

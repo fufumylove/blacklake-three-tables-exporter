@@ -1,0 +1,62 @@
+{% from '_materials_erp_people_choice.html' import people_choice %}
+{% extends "materials_erp_v2_base.html" %}
+{% from '_materials_erp_supplier_choice.html' import supplier_choice %}
+{% from '_materials_erp_currency_choice.html' import currency_choice %}
+{% from '_materials_erp_entry_fields.html' import number %}
+{% set active_module = "production" %}
+{% set detail_layout = true %}
+{% block title %}生产缺料采购 - 物料 ERP{% endblock %}
+{% block content %}
+<p class="erp-detail-breadcrumb"><a href="{{ url_for('materials_erp_v2_production',view='tasks') }}">生产任务</a> / 缺料采购</p>
+<header class="erp-detail-heading"><h1>生产缺料采购 <small>{{ task_ids|length }} 个生产任务 · {{ plan|length }} 条用料</small></h1>
+  <div class="erp-detail-actions">
+    <button form="shortage-editor" formaction="{{ url_for('materials_erp_v2_shortage') }}" formnovalidate name="recalculate" value="1">重新计算缺料</button>
+    {% if can_purchase and plan %}<button form="shortage-editor" class="erp-primary" {% if expired %}disabled{% endif %}>{{ '生成采购计划单' if plan_mode else '生成采购订单' }}</button>{% endif %}
+    <a class="erp-button" href="{{ url_for('materials_erp_v2_purchase_plans') }}">采购计划单</a>
+  </div>
+</header>
+<p class="erp-notice" role="status">本次 {{ plan|length }} 条用料中，{{ shortage_count }} 条建议采购，{{ plan|length - shortage_count }} 条无需补采。{% if plan_mode %}其中 {{ plan|selectattr('suggested_plan')|list|length }} 条可生成新计划。计划数量已扣除已有未转计划；重新计算不会覆盖已填写的数量。{% else %}{% if plan and not shortage_count %}当前建议采购量均为 0；如需备料可手工调整采购数量。{% endif %}重新计算不会覆盖已填写的采购数量。{% endif %}</p>
+{% if form_error %}<p class="erp-error" role="alert">生成未完成：{{ form_error }}。填写内容已保留。</p>{% endif %}
+{% if values.get('recalculate') and not form_error %}<p class="erp-notice" role="status">已重新计算建议采购量，您填写的数量与价格仍保留，请核对后生成。</p>{% endif %}
+<form id="shortage-editor" method="post" action="{{ url_for('materials_erp_v2_shortage_create') }}" data-has-submitted="{{ 1 if form_error or values.get('recalculate') else 0 }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="plan_token" value="{{ token }}">
+  {% if plan_mode %}<input type="hidden" name="save_plan" value="1"><p class="erp-notice">先生成采购计划单，再勾选计划明细、指定供应商转为采购订单。计划单号与采购订单号均自动生成；未转计划不计入已采购。</p>{% endif %}
+  {% for task_id in task_ids %}<input type="hidden" name="task_id" value="{{ task_id }}">{% endfor %}
+  {% if can_purchase and not plan_mode %}<section class="erp-detail-section"><h2>采购信息</h2><div class="erp-form-grid">
+    <label>采购单号<input name="order_no" value="{{ values.get('order_no','') }}" required maxlength="160"></label>
+    {{ supplier_choice(suppliers, values) }}
+    {{ currency_choice(currencies, values) }}
+      {{ people_choice(people, values) }}
+    <label>供方联系人<input name="supplier_contact" value="{{ values.get('supplier_contact','') }}" maxlength="300"></label>
+    <label>供方电话<input name="supplier_phone" value="{{ values.get('supplier_phone','') }}" maxlength="300"></label>
+    <label>供方地址<input name="supplier_address" value="{{ values.get('supplier_address','') }}" maxlength="300"></label>
+    <label>结算方式及期限<textarea name="payment_terms" rows="2" maxlength="1600">{{ values.get('payment_terms','') }}</textarea></label>
+  </div><p class="erp-muted" data-people-feedback role="status">选择业务员可带入所属部门；保存后保留当时的部门和业务员名称。</p><p class="erp-muted" data-currency-feedback role="status">选择货币不会换算金额，请按本单币别填写单价。</p><p class="erp-muted" data-supplier-feedback role="status">本次生成一张供应商采购单。选择资料后可按本单约定调整联系信息和结算条款；不向此供应商采购的明细请填 0。</p></section>{% endif %}
+  <section class="erp-detail-section erp-detail-lines"><h2>用料需求与采购数量</h2>
+    <p class="erp-detail-hint">建议采购 = 未领需求 − 已分配待入库 − 本次分配库存，最低为 0。本次分配库存是计算结果，不会新增库存占用；优先保障其他任务后，所选任务按任务顺序分配。采购数量为 0 的行不生成。</p>
+    <div class="erp-grid-scroll" tabindex="0" role="region" aria-label="缺料及采购明细，可横向滚动"><table class="admin-table erp-shortage-table"><thead><tr>
+      {% for label in ['序号','生产任务','物料编码','物料名称','单位','仓库'] %}<th scope="col">{{ label }}</th>{% endfor %}
+      {% for label in ['未领需求','已分配待入库','本次分配库存','建议采购'] %}<th scope="col" class="numeric">{{ label }}</th>{% endfor %}
+      {% if plan_mode %}<th scope="col" class="numeric">已有未转计划</th>{% endif %}
+      {% if can_purchase %}{% for label in [('计划数量' if plan_mode else '采购数量'),'含税单价','税率 %'] %}<th scope="col" class="numeric">{{ label }}</th>{% endfor %}{% endif %}
+    </tr></thead><tbody>
+    {% for p in plan %}{% set row_number=loop.index %}{% set key = p.task_id|string ~ ':' ~ p.product_id|string ~ ':' ~ p.warehouse_id|string %}<tr>
+      <td class="numeric">{{ row_number }}</td><td><a href="{{ url_for('materials_erp_v2_task_detail',task_id=p.task_id) }}">{{ p.task_no }}</a></td><td>{{ p.product_code }}</td><td class="erp-document-text-cell">{{ p.product_name }}</td><td>{{ p.unit }}</td><td>{{ p.warehouse_name }}</td>
+      {% for field in ['required','pending','stock_allocated','shortage'] %}<td class="numeric">{{ p[field] }}</td>{% endfor %}
+      {% if plan_mode %}<td class="numeric">{{ p.pending_plan }}</td>{% endif %}
+      {% if can_purchase %}{% for field,label in [('quantity',('计划数量' if plan_mode else '采购数量')),('tax_price','含税单价'),('tax_rate','税率')] %}<td>{{ number(field ~ ':' ~ key, '第 ' ~ row_number ~ ' 行' ~ label, values.get(field ~ ':' ~ key, (p.suggested_plan if plan_mode else p.shortage) if field=='quantity' else '0')) }}</td>{% endfor %}{% endif %}
+    </tr>{% else %}<tr><td colspan="{{ (13 if can_purchase else 10) + (1 if plan_mode else 0) }}">所选任务没有用料需求。</td></tr>{% endfor %}
+    </tbody></table></div>
+    <div class="erp-totals"><span>共 {{ plan|length }} 条用料 · 数量按各行单位核对</span><span>{{ '本次只生成计划单，不生成采购订单或增加库存' if plan_mode else '生成未审核采购订单，审核入库后才增加库存' }}</span></div>
+  </section>
+  <details><summary>库存与采购参考</summary>
+    <p class="erp-detail-hint">即时库存、总占用、可用库存按物料和仓库统计，同一物料仓库在多任务行中会重复展示，请勿累加。可用库存 = 即时库存 − 总占用。待入库量包含未审核采购订单；手工采购尚未分配到任务，仅供核对，不抵减建议采购。</p>
+    <div class="erp-grid-scroll erp-grid-compact" tabindex="0" role="region" aria-label="库存与采购参考，可横向滚动"><table class="admin-table"><thead><tr>
+      {% for label in ['生产任务','物料编码','仓库','单位'] %}<th scope="col">{{ label }}</th>{% endfor %}
+      {% for label in ['即时库存','总占用','可用库存','手工采购待入库'] %}<th scope="col" class="numeric">{{ label }}</th>{% endfor %}
+    </tr></thead><tbody>{% for p in plan %}<tr><td>{{ p.task_no }}</td><td>{{ p.product_code }}</td><td>{{ p.warehouse_name }}</td><td>{{ p.unit }}</td>{% for field in ['actual','reserved','available','unallocated'] %}<td class="numeric">{{ p[field] }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="8">暂无库存参考明细。</td></tr>{% endfor %}</tbody></table></div>
+  </details>
+  {% if not can_purchase %}<p class="erp-notice">当前可查看用料需求；生成订单需要采购制单权限。</p>{% endif %}
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_document_people.js') }}" defer></script>{% if can_purchase %}<script src="{{ url_for('static',filename='materials_erp_purchase_currency.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_purchase_supplier.js') }}" defer></script>{% endif %}{% endblock %}

@@ -1,0 +1,47 @@
+[
+  {
+    "name": "three",
+    "version": "0.180.0",
+    "source": "https://registry.npmjs.org/three/-/three-0.180.0.tgz",
+    "integrity": "sha512-o+qycAMZrh+TsE01GqWUxUIKR1AL0S8pq7zDkYOQw8GqfX8b8VoCKYUoHbhiX5j+7hr8XsuHDVU6+gkQJQKg9w==",
+    "license": "MIT",
+    "sha256": {
+      "three/three.module.js": "c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a",
+      "three/three.core.js": "eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20",
+      "three/controls/OrbitControls.js": "b97879c748170baadeb3fb84cea1ffdf4674e283dc06042f34e2acb95a76042c",
+      "three/loaders/3DMLoader.js": "4b352a95652be521500514e0429a3aa7b7e63bb2735e1aab52a6f218bb2d8284",
+      "three/loaders/GLTFLoader.js": "67ac5551fdafa6e349bd80c8f8e5e39c136d6b2fb1ad647db9abb21dc86f9e4a",
+      "three/utils/BufferGeometryUtils.js": "fda7e946b8e0b5ab39b779206589e7a1079a22eb24efb89d7223e03fdfb1f751",
+      "three/LICENSE": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601",
+      "three/loaders/EXRLoader.js": "02d79cb49016456de55a4b3d5b2c5a7d687ba13f1e959f00536a6b1c57c5a607",
+      "three/libs/fflate.module.js": "209a4412eb48ce609edb4391992a792ffcc3983d30ee7e2b0b89a8c470f3cd8a"
+    }
+  },
+  {
+    "name": "rhino3dm",
+    "version": "8.17.0",
+    "source": "https://registry.npmjs.org/rhino3dm/-/rhino3dm-8.17.0.tgz",
+    "integrity": "sha512-6m3nE/DUwu8vgc4Y7ffmLvV+WvUgjGYAf68q5WAn/CJZvboAPRlU6wTM7PpPU+wxiKfyfkOKKEkXVyPGIQyGeg==",
+    "license": "MIT",
+    "sha256": {
+      "rhino/rhino3dm.js": "ae12fa5d635b4fb6f66d7328a9bde1dfac26f8d021dcf2335e809b69d136fce4",
+      "rhino/rhino3dm.wasm": "c831ea5e235603437f6f8f260b0083eebca186a75f8be03efbfc2bb06aa37e21",
+      "rhino/LICENSE": "f57a154acc534312b7e7b2bff29748bcef5e1202713b891759a027f7c015f0bd"
+    },
+    "license_source": "https://raw.githubusercontent.com/mcneel/rhino3dm/main/LICENSE"
+  },
+  {
+    "name": "occt-import-js",
+    "version": "0.0.23",
+    "source": "https://registry.npmjs.org/occt-import-js/-/occt-import-js-0.0.23.tgz",
+    "integrity": "sha512-RFfYQXYFX5C1mB1Aywm0ShcUKzXOr/VzTnlzhBSDJOR6YCAPt1HYCzeXWg1vwwjn/cUxwqRNhhtf1dlewoZYCQ==",
+    "license": "LGPL-2.1",
+    "sha256": {
+      "occt/occt-import-js.js": "3fb44ce11d00611f9b3f3c5775d520ebab48930c1f08279b7b1316f05f0d3379",
+      "occt/occt-import-js.wasm": "33391fc9d94ea5c869a6718488bf0a9a464222bac9bdc764dfe1690cef281952",
+      "occt/LICENSE.md": "7ffe1954587c77dfba1cf8eb9b2ea743671fa6e63f9e7a2f258119d42e14eefe",
+      "occt/license.occt-import-js.txt": "7ffe1954587c77dfba1cf8eb9b2ea743671fa6e63f9e7a2f258119d42e14eefe",
+      "occt/license.occt.txt": "090f8eb6ba63e72887c1f89b009fb1656cfda02d83b6e9805b20468520a5d77f"
+    }
+  }
+]

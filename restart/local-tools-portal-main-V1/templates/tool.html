@@ -1,0 +1,234 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+{% from "_tool_macros.html" import tool_directory_sidebar %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260915-tool-feedback-1') }}" defer></script>
+  </head>
+  <body class="standard-tool-page">
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+
+      <header class="standard-tool-header" aria-labelledby="standard-tool-title">
+        {{ department_tool_breadcrumb(tool) }}
+        <div class="standard-tool-header__main">
+          <div class="standard-tool-header__copy">
+            <p class="eyebrow">{{ tool.department_name }} · 在线工具</p>
+            <h1 id="standard-tool-title">{{ tool.name }}</h1>
+            <p class="standard-tool-summary">{{ tool.summary }}</p>
+          </div>
+          <div class="standard-tool-header__status" aria-label="工具状态">
+            <span class="status-chip status-ready">{{ tool.status or '已上线' }}</span>
+            <span class="status-chip status-support">浏览器直接下载</span>
+            <span class="status-chip status-host">登录留痕</span>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack" aria-label="操作提示">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout standard-tool-layout standard-tool-layout-with-sidebar">
+        {{ tool_directory_sidebar(tool, tool_nav_items) }}
+
+        <section class="tool-zone standard-tool-zone" aria-labelledby="standard-tool-action-title">
+          <div class="standard-tool-action-head">
+            <div>
+              <p class="tool-kicker">开始处理</p>
+              <h2 id="standard-tool-action-title">{% if tool.source_kind == 'official' %}上传文件{% else %}填写运行参数{% endif %}</h2>
+              <p>{% if tool.source_kind == 'official' %}选择本次要处理的 PDF，确认后直接生成结果。{% else %}按下面的字段选择文件或填写参数，然后开始运行。{% endif %}</p>
+            </div>
+            <div class="mini-tags" aria-label="输出类型">
+              {% for tag in tool.output_tags %}
+              <span>{{ tag }}</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if tool.source_kind == 'official' %}
+          <form
+            class="tool-form standard-tool-form"
+            action="{{ tool.run_route }}"
+            method="post"
+            enctype="multipart/form-data"
+            data-tool-form
+            data-download-progress-form
+            data-progress-requires-file="1"
+            data-progress-processing-title="正在生成{{ tool.name }}"
+            data-progress-processing-text="服务器正在读取 PDF、解析内容并写入 Excel，请保持页面打开。"
+            data-progress-upload-waiting-text="浏览器正在上传 PDF，上传完成后开始解析。"
+            data-progress-upload-complete-text="PDF 已上传，服务器正在解析并生成 Excel。"
+            data-progress-success-text="{{ tool.name }} Excel 已开始下载："
+            data-progress-default-filename="{{ tool.name }}结果.xlsx"
+            data-progress-fallback-suffix="-{{ tool.name }}结果.xlsx"
+            data-progress-no-download-text="服务器没有生成 Excel，请检查上传文件后重试。"
+            data-progress-empty-response-text="没有收到服务器响应，请稍后重新上传。"
+            data-progress-html-response="1"
+          >
+            <div class="batch-upload-panel" data-batch-upload>
+              <div class="batch-upload-drop" data-upload-drop-zone tabindex="0" role="button" aria-label="{{ tool.input_label or '上传 PDF 或文件夹' }}">
+                <i class="batch-upload-icon" data-lucide="upload-cloud"></i>
+                <span class="upload-title">{{ tool.input_label or '上传 PDF 或文件夹' }}</span>
+                <span class="upload-tip">{{ tool.input_tip or '支持单个 PDF、多个 PDF 或整个文件夹。' }}</span>
+              </div>
+              <div class="batch-upload-actions" aria-label="选择上传来源">
+                <button class="upload-picker-button" type="button" data-pick-files>
+                  <i class="button-icon" data-lucide="files"></i><span>选择 PDF</span>
+                </button>
+                <button class="upload-picker-button" type="button" data-pick-folder>
+                  <i class="button-icon" data-lucide="folder-open"></i><span>选择文件夹</span>
+                </button>
+                <button class="upload-picker-button ghost" type="button" data-clear-upload hidden>
+                  <i class="button-icon" data-lucide="trash-2"></i><span>清空</span>
+                </button>
+              </div>
+              <input class="file-input upload-hidden-input" type="file" accept=".pdf,application/pdf" multiple hidden aria-hidden="true" tabindex="-1" data-picker-files />
+              <input class="file-input upload-hidden-input" type="file" accept=".pdf,application/pdf" multiple webkitdirectory directory hidden aria-hidden="true" tabindex="-1" data-picker-folder />
+              <input class="file-input upload-hidden-input" type="file" name="files" multiple hidden aria-hidden="true" tabindex="-1" data-file-input data-progress-file-input data-upload-collector />
+            </div>
+            <input type="hidden" name="folder_name" value="" data-folder-name />
+            <p class="selection-note" data-selection-note>尚未选择文件。</p>
+            <button class="tool-button" type="submit" data-progress-submit><i class="button-icon" data-lucide="play"></i><span>{{ tool.button_label }}</span></button>
+          </form>
+          <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+            <div class="download-progress-head">
+              <strong data-progress-title>等待开始</strong>
+              <span data-progress-percent>0%</span>
+            </div>
+            <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="download-progress-fill" data-progress-fill></div>
+            </div>
+            <p class="download-progress-text" data-progress-text>选择 PDF 后开始生成。</p>
+            <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+          </section>
+          {% else %}
+          <form class="tool-form standard-tool-form" action="{{ tool.run_route }}" method="post" enctype="multipart/form-data">
+            <div class="standard-tool-fields">
+            {% for field in tool.fields %}
+              {% if field.kind == 'file' %}
+              <label class="field-block standard-field">
+                <span class="field-label">{{ field.label }}</span>
+                <input class="file-input" type="file" name="{{ field.name }}" {% if field.accept %}accept="{{ field.accept }}"{% endif %} {% if field.required %}required{% endif %} />
+              </label>
+              {% elif field.kind == 'files' %}
+              <label class="field-block standard-field">
+                <span class="field-label">{{ field.label }}</span>
+                <input class="file-input" type="file" name="{{ field.name }}" {% if field.accept %}accept="{{ field.accept }}"{% endif %} multiple {% if field.required %}required{% endif %} />
+              </label>
+              {% elif field.kind == 'directory' %}
+              <label class="upload-surface standard-field standard-field--wide">
+                <span class="upload-title">{{ field.label }}</span>
+                <span class="upload-tip">Chrome / Edge 可直接选文件夹；浏览器会把整个文件夹上传到当前主机。</span>
+                <input class="file-input" type="file" name="{{ field.name }}" multiple webkitdirectory directory {% if field.required %}required{% endif %} />
+              </label>
+              {% elif field.kind == 'checkbox_group' %}
+              {% set defaults = field.default or [] %}
+              <fieldset class="field-block checkbox-fieldset standard-field standard-field--wide">
+                <legend class="field-label">{{ field.label }}</legend>
+                {% if field.help %}
+                <p class="field-help">{{ field.help }}</p>
+                {% endif %}
+                <div class="checkbox-card-grid">
+                  {% for option in field.options %}
+                  {% set value = option.value if option is mapping else option %}
+                  {% set label = option.label if option is mapping else option %}
+                  <label class="checkbox-card-option">
+                    <input type="checkbox" name="{{ field.name }}" value="{{ value }}" {% if option.checked or value in defaults %}checked{% endif %} />
+                    <span>
+                      <strong>{{ label }}</strong>
+                      {% if option.description %}
+                      <small>{{ option.description }}</small>
+                      {% endif %}
+                    </span>
+                  </label>
+                  {% endfor %}
+                </div>
+              </fieldset>
+              {% elif field.kind == 'text_multiline' %}
+              <label class="field-block standard-field standard-field--wide">
+                <span class="field-label">{{ field.label }}</span>
+                <textarea class="text-area" name="{{ field.name }}" placeholder="{{ field.placeholder or '' }}">{{ field.default or '' }}</textarea>
+              </label>
+              {% else %}
+              <label class="field-block standard-field">
+                <span class="field-label">{{ field.label }}</span>
+                <input class="text-input" type="text" name="{{ field.name }}" value="{{ field.default or '' }}" placeholder="{{ field.placeholder or '' }}" />
+              </label>
+              {% endif %}
+            {% endfor %}
+            </div>
+            <button class="tool-button" type="submit"><i class="button-icon" data-lucide="play"></i><span>{{ tool.button_label }}</span></button>
+          </form>
+          {% endif %}
+
+          <details class="usage-card usage-card-collapsible standard-tool-usage">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>查看输入要求、操作步骤和输出结果</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

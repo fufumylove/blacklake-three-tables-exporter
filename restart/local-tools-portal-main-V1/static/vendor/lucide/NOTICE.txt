@@ -1,0 +1,8 @@
+Lucide 1.24.0
+
+Source: https://registry.npmjs.org/lucide/-/lucide-1.24.0.tgz
+NPM integrity: sha512-oMAaeuNDc5VCnBb3IjwKYGRT56tqanUm1fyDFT5Tl8hWSZND59gztgjvXje08jKLPVAq0gHJcwZUE8GCQxzBeg==
+Vendored file: package/dist/umd/lucide.min.js
+Production normalization: removed the sourceMappingURL comment because the source map is not shipped.
+Vendored SHA-256: e1ba4977592b388fc61d8c4eafa6c93a05da40ccf793017e2085de71b8bf00a6
+License: ISC; see LICENSE in this directory.

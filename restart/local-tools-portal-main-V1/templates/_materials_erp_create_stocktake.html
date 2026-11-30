@@ -1,0 +1,17 @@
+{% from '_materials_erp_entry_fields.html' import choice, number %}
+{% from '_materials_erp_people_choice.html' import people_choice %}
+<form method="post" class="erp-create-form" data-has-submitted="{{ 1 if form_error else 0 }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="物料清点">
+  <div class="erp-form-grid"><label>盘点单号<input name="doc_no" value="{{ values.get('doc_no','') }}" required></label>{{ people_choice(people, values, fields=people_fields) }}</div>
+  <p class="erp-create-hint" data-people-feedback>选择本次盘点的部门和盘点人。</p>
+  <p class="erp-create-hint">选择商品和仓位，填写实际盘点数量。保存时记录账面数量，审核后按盘盈或盘亏调整库存；实盘数量可填 0。</p>
+  <div class="erp-create-scroll"><table class="admin-table"><thead><tr><th>商品</th><th>仓库 / 仓位</th><th>实盘数量</th><th>操作</th></tr></thead>
+    <tbody id="inventory-entry-lines" data-max-lines="500">{% for row in entries %}<tr>
+      <td>{{ choice('product_id','商品',products,row.get('product_id','')) }}</td>
+      <td>{{ choice('location_id','仓位',locations,row.get('location_id',''),'location') }}</td>
+      <td>{{ number('quantity','实盘数量',row.get('quantity','')) }}</td>
+      <td><button type="button" data-remove-line>移除</button></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="erp-create-footer"><button type="button" id="add-inventory-line">增加明细行</button><span>实盘数量可填 0</span><button class="erp-primary">保存草稿</button></div>
+</form>

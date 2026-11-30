@@ -1,0 +1,110 @@
+/* Document detail layout, based on the inspected Kingdee document forms. */
+.erp-main.erp-detail,.erp-embedded .erp-main.erp-detail{padding:0 12px 24px;max-width:none;overflow-x:clip;overflow-y:visible;background:#eeedf2;color:#30324e;font-size:13px}
+.erp-detail .erp-detail-breadcrumb{font-size:11px;margin:0 -12px;padding:9px 16px 0;background:#fff;color:#8c8ca0;line-height:1.5}
+.erp-detail .erp-detail-heading{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 -12px 12px;padding:12px 16px;background:#fff;border-bottom:1px solid #dddde9;position:sticky;top:0;z-index:5}
+.erp-detail .erp-detail-heading h1{font-size:17px;line-height:1.5;margin:0;font-weight:600}
+.erp-detail h1 small{font-size:12px;font-weight:400;color:#777a91;display:block}
+.erp-detail .erp-detail-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-left:auto}
+.erp-detail .erp-detail-actions form{margin:0;display:flex}
+.erp-detail button,.erp-detail .erp-button{font-size:12px;border-radius:3px;padding:6px 13px;min-height:29px}
+.erp-detail .erp-status{background:transparent;padding:4px 8px;border:1px solid currentColor;border-radius:2px;white-space:nowrap}
+.erp-detail .erp-status.approved{color:#369450}.erp-detail .erp-status.draft{color:#c87923}
+.erp-detail form{margin:0}.erp-detail fieldset{border:0;padding:0;background:none;border-radius:0;min-width:0}
+.erp-detail .erp-detail-section,.erp-detail .erp-panel{background:#fff;border:0;border-radius:0;box-shadow:none;padding:16px 18px;margin:12px 0;min-width:0}
+.erp-detail h2,.erp-detail .erp-card h2{font-size:14px;font-weight:600;color:#30324e;margin:0 0 18px;line-height:1.4}
+.erp-detail .erp-form-grid,.erp-detail .erp-detail-fields,.erp-detail .erp-document-summary dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 24px;margin:0}
+.erp-detail .erp-form-grid label{display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:12px;color:#77798c;margin:0;min-width:0}
+.erp-detail .erp-detail-fields dt,.erp-detail .erp-document-summary dt{font-size:12px;color:#77798c;margin:0 0 4px}
+.erp-detail .erp-detail-fields dd,.erp-detail .erp-document-summary dd{font-size:13px;font-weight:400;margin:0;border-bottom:1px solid #e4e3ed;min-height:31px;padding:5px 6px;overflow-wrap:anywhere}
+.erp-detail input:not([type=checkbox]):not([type=radio]),.erp-detail select,.erp-detail textarea{border:0;border-bottom:1px solid #d8d8e5;border-radius:0;min-height:31px;padding:5px 6px;width:100%;background:#fff;color:#30324e;font:inherit}
+.erp-detail input:focus,.erp-detail select:focus,.erp-detail textarea:focus{outline:2px solid #7197ff;outline-offset:-2px;background:#f7f9ff}
+.erp-detail input:disabled,.erp-detail select:disabled,.erp-detail textarea:disabled,.erp-detail input[readonly]{background:#fafafd;color:#606178;opacity:1;-webkit-text-fill-color:#606178}
+.erp-detail .erp-detail-lines{padding:0}.erp-detail .erp-detail-lines>h2{padding:14px 18px;margin:0;border-bottom:1px solid #e3e2ee}
+.erp-detail .erp-grid-scroll{margin:0;max-width:100%;overflow:auto;max-height:440px;min-height:190px;background:repeating-linear-gradient(#fff 0px,#fff 31px,#f6f6fa 31px,#f6f6fa 63px,#e7e6ef 63px,#e7e6ef 64px)}
+.erp-detail .admin-table{font-size:12px;margin:0;width:100%;border-collapse:separate;border-spacing:0;background:#fff}
+.erp-detail .admin-table td,.erp-detail .admin-table th{padding:6px 9px;border:0;border-right:1px solid #e5e4ef;border-bottom:1px solid #deddeb;line-height:1.6;white-space:nowrap;height:32px}
+.erp-detail .admin-table th{font-size:11px;font-weight:500;color:#51516e;background:#f6f5fb;position:sticky;top:0;z-index:1}
+.erp-detail .admin-table tr:nth-child(even){background:#f8f8fb}.erp-detail .admin-table tr:hover{background:#f0f5ff}
+.erp-detail .admin-table input:not([type=checkbox]),.erp-detail .admin-table select{min-height:28px;min-width:100px;padding:3px 5px;background:transparent;border-bottom-color:transparent}
+.erp-detail .admin-table input:disabled{background:transparent}.erp-detail .admin-table input[type=date]{min-width:130px}
+.erp-detail .admin-table select{min-width:240px;max-width:360px}.erp-detail .admin-table input:focus,.erp-detail .admin-table select:focus{background:#fff}
+.erp-detail .admin-table .numeric{text-align:right;font-variant-numeric:tabular-nums}
+.erp-detail .admin-table td:has(input),.erp-detail .admin-table td:has(select){padding-top:2px;padding-bottom:2px}
+.erp-detail #sales-editor .admin-table{table-layout:fixed;min-width:1040px}
+.erp-detail #sales-editor th:nth-child(1){width:15%}.erp-detail #sales-editor th:nth-child(2){width:27%}.erp-detail #sales-editor th:nth-child(3){width:10%}.erp-detail #sales-editor th:nth-child(4){width:6%}.erp-detail #sales-editor th:nth-child(5){width:15%}.erp-detail #sales-editor th:nth-child(6){width:12%}.erp-detail #sales-editor th:nth-child(7){width:9%}.erp-detail #sales-editor th:nth-child(8){width:6%}
+.erp-detail #sales-editor .admin-table input:not([type=checkbox]){min-width:0}.erp-detail #sales-editor .admin-table input[inputmode=decimal]{text-align:right}
+.erp-detail .erp-totals{background:#fff2d3;padding:8px 14px;min-height:32px;border-top:1px solid #eddfbc;gap:18px;justify-content:space-between;font-size:12px;color:#53516c}
+.erp-detail .erp-detail-hint{font-size:12px;line-height:1.6;margin:0;padding:10px 16px;color:#838398;background:#fff}
+.erp-detail details{border:0;border-radius:0;padding:14px 18px;margin:12px 0;background:#fff}.erp-detail summary{font-size:13px;font-weight:500;color:#4c506c;cursor:pointer}.erp-detail details[open]>summary{margin-bottom:14px}
+.erp-detail .erp-notice{font-size:12px;padding:9px 12px;line-height:1.6;margin:10px 0}.erp-detail .erp-toolbar{padding:12px 16px;gap:12px}.erp-detail .erp-toolbar h2{margin:0}.erp-detail .erp-toolbar p{font-size:11px}
+.erp-detail .erp-detail-footer{font-size:12px;color:#77798c;padding:8px 18px}
+@media(min-width:1650px){.erp-detail .erp-form-grid,.erp-detail .erp-detail-fields,.erp-detail .erp-document-summary dl{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:900px){.erp-detail .erp-form-grid,.erp-detail .erp-detail-fields,.erp-detail .erp-document-summary dl{grid-template-columns:repeat(3,minmax(0,1fr))}.erp-detail .erp-detail-heading{position:static}.erp-detail .erp-detail-actions{width:100%;justify-content:flex-start;margin-left:0}}
+@media(max-width:600px){.erp-main.erp-detail,.erp-embedded .erp-main.erp-detail{padding:0 8px 16px}.erp-detail .erp-detail-heading,.erp-detail .erp-detail-breadcrumb{margin-left:-8px;margin-right:-8px;padding-left:12px;padding-right:12px}.erp-detail .erp-detail-section{padding:14px 12px}.erp-detail .erp-detail-lines{padding:0}.erp-detail .erp-form-grid,.erp-detail .erp-detail-fields,.erp-detail .erp-document-summary dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.erp-detail .erp-detail-actions{gap:6px}.erp-detail .erp-detail-heading h1{font-size:16px}.erp-detail .erp-detail-lines>h2{padding:12px}.erp-detail .erp-totals{flex-direction:column;gap:5px}.erp-detail .erp-grid-scroll{max-height:55vh}.erp-detail form label{width:auto}}
+/* Supporting master/settings forms share the document density and scroll boundaries. */
+.erp-detail .erp-detail-actions [aria-current=page]{color:#3974ed;background:#edf3ff;border-color:#b9cdfa}
+.erp-detail .erp-settings-create{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.erp-detail .erp-settings-create input:not([type=hidden]),.erp-detail .erp-settings-create select{width:280px;max-width:100%}
+.erp-detail .erp-settings-members{padding:16px 18px;border-top:1px solid #e4e3ed}
+.erp-detail .erp-settings-members h3{font-size:13px;margin:0 0 10px}.erp-detail .erp-settings-members p{font-size:12px;color:#77798c}
+.erp-detail .erp-member-name{display:inline-block;margin:0 8px 6px 0;padding:4px 9px;background:#f2f5fc;border:1px solid #e2e6f1;border-radius:3px;color:#454b6c}
+.erp-detail .erp-permission-table th,.erp-detail .erp-permission-table td{text-align:center;min-width:75px}.erp-detail .erp-permission-table th:first-child{text-align:left;min-width:100px}
+.erp-detail .erp-permission-table tbody th{position:static}.erp-detail .erp-permission-table label{display:flex;align-items:center;justify-content:center;min-height:24px}.erp-detail .erp-permission-table input{accent-color:#4777fa}
+@media(max-width:420px){.erp-detail .erp-form-grid,.erp-detail .erp-detail-fields,.erp-detail .erp-document-summary dl{grid-template-columns:minmax(0,1fr)}}
+.erp-detail .erp-purchase-basic .erp-form-grid{row-gap:12px}
+.erp-detail .erp-purchase-basic [role=status]{display:inline-block;margin:10px 20px 0 0;font-size:12px;line-height:1.5}
+.erp-detail .erp-contract-terms{grid-template-columns:repeat(2,minmax(0,1fr))}
+.erp-detail .erp-contract-terms dd{white-space:pre-wrap;line-height:1.8}
+.erp-detail .admin-table .erp-document-text-cell{white-space:pre-wrap;overflow-wrap:anywhere;min-width:160px;max-width:280px}
+@media(max-width:600px){.erp-detail .erp-contract-terms{grid-template-columns:minmax(0,1fr)}}
+
+.erp-detail .erp-grid-scroll.erp-grid-compact{min-height:0;background:#fff}
+
+.erp-detail .erp-sales-basic .erp-form-grid{row-gap:12px}
+.erp-detail .erp-sales-basic .erp-detail-hint{display:inline-block;margin:8px 16px 0 0;padding:0;font-size:11px}
+.erp-detail .erp-sales-basic .erp-wide-label{display:block;margin-top:12px;font-size:12px;color:#77798c}
+.erp-detail .erp-sales-basic textarea{display:block;margin-top:4px;resize:vertical}
+.erp-detail .erp-detail-nav{display:flex;flex:0 0 100%;min-width:0;overflow-x:auto;gap:20px;border-top:1px solid #eeedf3;padding-top:3px;margin-bottom:-12px}
+.erp-detail .erp-detail-nav button{flex:none;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:9px 0;color:#656780;font-size:12px}
+.erp-detail .erp-detail-nav button:hover,.erp-detail .erp-detail-nav button:focus-visible{color:#3974ed;border-bottom-color:#4777fa;background:transparent}
+.erp-detail .erp-detail-target:focus{outline:2px solid #b7cdfa;outline-offset:-2px}
+@media(max-width:600px){.erp-detail .erp-detail-nav{gap:16px}}
+.erp-detail .erp-line-controls{display:flex;align-items:center;gap:12px;padding:8px 12px;flex-wrap:wrap;border-top:1px solid #e5e5ef;background:#fff}
+.erp-detail .erp-line-controls span{font-size:12px;color:#77798c}
+.erp-detail [data-remove-order-row]{font-size:12px;white-space:nowrap}
+.erp-detail .erp-product-code{display:flex;align-items:center;gap:4px}
+.erp-detail .erp-product-code input:not([type=hidden]){flex:1;width:0}
+.erp-detail .erp-product-code button{flex:none;padding:3px 5px;min-height:26px;color:#4266c6;font-size:11px}
+.erp-detail #sales-editor th:nth-child(1){width:20%}.erp-detail #sales-editor th:nth-child(2){width:22%}
+.erp-product-picker{width:740px;max-width:calc(100% - 24px);max-height:85dvh;padding:0;border:1px solid #d9dbea;border-radius:4px;background:#fff;color:#30324e;box-shadow:0 16px 50px #171d4033}
+.erp-product-picker::backdrop{background:#20243c55}
+.erp-product-picker>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #e3e2ee}
+.erp-detail .erp-product-picker h2{margin:0;font-size:15px}
+.erp-product-search{padding:12px 16px 0}.erp-product-search label{font-size:12px;color:#77798c}
+.erp-product-search p,.erp-product-result-count{font-size:12px;line-height:1.6;color:#77798c;margin:8px 0}
+.erp-product-result-count{padding:0 16px}
+.erp-product-results{max-height:45dvh;overflow:auto;border-top:1px solid #e3e2ee}
+.erp-detail .erp-product-results .admin-table{min-width:0;table-layout:auto}
+.erp-detail .erp-product-results .admin-table td,.erp-detail .erp-product-results .admin-table th{white-space:normal;overflow-wrap:anywhere}
+.erp-detail .erp-product-results .admin-table th:first-child{width:24%}
+.erp-detail .erp-product-results .admin-table th:last-child{width:64px}
+.erp-detail .erp-product-results button{white-space:nowrap;padding:5px 8px}
+
+.erp-detail .erp-master-fields .erp-master-long{grid-column:1/-1}
+.erp-detail .erp-master-fields dd{white-space:pre-wrap}
+
+.erp-detail .erp-shortage-table input[inputmode=decimal]{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Kingdee-style section controls keep long documents easy to scan. */
+.erp-detail .erp-section-header h2,.erp-detail h2.erp-section-header{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.erp-detail .erp-section-toggle{flex:none;border:0;background:transparent;color:#333954;font:inherit;padding:0 3px;min-height:26px;cursor:pointer}
+.erp-detail .erp-section-toggle:focus-visible,.erp-detail .erp-lines-expand:focus-visible{outline:2px solid #4777fa;outline-offset:2px}
+/* Override field layout rules, including the shared wide-label grid. */
+.erp-detail .erp-section-collapsed>:not(.erp-section-header){display:none!important}
+.erp-detail .erp-section-collapsed>h2{margin-bottom:0}
+.erp-detail .erp-section-summary{display:none;min-width:0;flex:1;gap:6px 20px;color:#74778b;font-size:12px;font-weight:400;line-height:1.6}
+.erp-detail .erp-section-summary>span{overflow-wrap:anywhere;max-width:100%}
+.erp-detail .erp-section-collapsed .erp-section-summary{display:flex;flex-wrap:wrap}
+.erp-detail .erp-lines-expand{margin-left:auto;flex:none;border:1px solid #dcddea;border-radius:3px;background:#fff;color:#4f638f;font-size:12px;font-weight:400;padding:4px 9px;cursor:pointer}
+.erp-detail .erp-grid-scroll.erp-grid-expanded{max-height:none}
+@media print{.erp-detail .erp-section-toggle,.erp-detail .erp-lines-expand{display:none}.erp-detail .erp-grid-scroll{max-height:none}}

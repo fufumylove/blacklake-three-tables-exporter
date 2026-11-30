@@ -1,0 +1,248 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">QUALITY DIRECTORY</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">当前维护状态</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">启用 {{ inspection_spot_auditors.stats.active }}</span>
+            <span class="status-chip status-host">待补 {{ inspection_spot_auditors.stats.pending }}</span>
+            <span class="status-chip status-support">总计 {{ inspection_spot_auditors.stats.total }}</span>
+          </div>
+          <div class="detail-badge-row detail-badge-row-inline">
+            <a class="tool-link" href="{{ inspection_spot_auditors.generate_route }}"><i class="button-icon" data-lucide="file-output"></i><span>返回抽查报告填表</span></a>
+            <a class="tool-link ghost-link" href="{{ inspection_spot_auditors.download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载 Excel 备份</span></a>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Auditor Registry</p>
+            <h2>{{ tool.name }}</h2>
+            <p>这里维护的是质检共享的验货员编号表。保存后，抽查报告填表会直接读取这一份。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="paired-workflow-shell">
+            <div class="paired-workflow-head">
+              <div>
+                <p class="panel-label">质检工作流</p>
+                <h3>验货员编号维护 + 抽查报告填表是一套联动流程</h3>
+                <p class="helper">PDF 里的 QRB Comment 出现维护表中的识别名时，生成工具会自动填入 Excel 显示名称和证书编号。</p>
+              </div>
+            </div>
+            <div class="paired-workflow-grid">
+              <article class="paired-tool-card is-active">
+                <span class="paired-tool-index">01</span>
+                <div class="paired-tool-copy">
+                  <strong>验货员编号维护</strong>
+                  <p>维护验货员中文名、PDF 识别名、Excel 显示名和证书编号。</p>
+                  <small>当前页面</small>
+                </div>
+              </article>
+              <a class="paired-tool-card" href="{{ inspection_spot_auditors.generate_route }}">
+                <span class="paired-tool-index">02</span>
+                <div class="paired-tool-copy">
+                  <strong>抽查报告填表</strong>
+                  <p>上传模板和 PDF 后，直接读取这里的维护表。</p>
+                  <small>启用 {{ inspection_spot_auditors.stats.active }} / {{ inspection_spot_auditors.stats.total }}</small>
+                </div>
+              </a>
+            </div>
+          </section>
+
+          <form id="inspection-spot-auditor-form" class="tool-form" action="{{ tool.run_route }}" method="post" data-auditor-registry-form>
+            <div class="table-toolbar">
+              <div class="rule-list">
+                <p><strong>报告识别名：</strong>可以写多个别名，用分号隔开，例如 `Qin Wan Nong; Wannong Qin`。</p>
+                <p><strong>启用：</strong>填 `Y` 的行才会参与 PDF 匹配。</p>
+              </div>
+              <div class="table-toolbar-actions">
+                <button class="table-action-button" type="button" data-add-auditor-row>新增验货员</button>
+                <button class="tool-button tool-button-inline" type="submit" form="inspection-spot-auditor-form"><i class="button-icon" data-lucide="save"></i><span>{{ tool.button_label }}</span></button>
+              </div>
+            </div>
+
+            <div class="table-editor-shell">
+              <table class="editor-table">
+                <thead>
+                  <tr>
+                    <th>中文名</th>
+                    <th>报告识别名</th>
+                    <th>Excel 显示名称</th>
+                    <th>证书编号</th>
+                    <th>启用</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody data-auditor-registry-body>
+                  {% for row in inspection_spot_auditors.rows %}
+                  <tr>
+                    <td>
+                      <input class="table-input table-input-short" type="text" name="auditor_chinese_name" value="{{ row['验货员中文名'] }}" placeholder="例如：秦婉浓" />
+                    </td>
+                    <td>
+                      <input class="table-input" type="text" name="auditor_report_names" value="{{ row['报告识别名'] }}" placeholder="PDF 里的名字，可多个" />
+                    </td>
+                    <td>
+                      <input class="table-input" type="text" name="auditor_display_name" value="{{ row['Excel显示名称'] }}" placeholder="例如：Wannong Qin" />
+                    </td>
+                    <td>
+                      <input class="table-input table-input-short" type="text" name="auditor_certificate_no" value="{{ row['证书编号'] }}" placeholder="例如：NC-452" />
+                    </td>
+                    <td>
+                      <select class="table-input table-input-short" name="auditor_enabled">
+                        <option value="Y" {% if row['启用']|upper != 'N' %}selected{% endif %}>Y</option>
+                        <option value="N" {% if row['启用']|upper == 'N' %}selected{% endif %}>N</option>
+                      </select>
+                    </td>
+                    <td>
+                      <button class="table-row-delete" type="button" data-delete-auditor-row>删除</button>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <template data-auditor-row-template>
+              <tr>
+                <td>
+                  <input class="table-input table-input-short" type="text" name="auditor_chinese_name" value="" placeholder="例如：秦婉浓" />
+                </td>
+                <td>
+                  <input class="table-input" type="text" name="auditor_report_names" value="" placeholder="PDF 里的名字，可多个" />
+                </td>
+                <td>
+                  <input class="table-input" type="text" name="auditor_display_name" value="" placeholder="例如：Wannong Qin" />
+                </td>
+                <td>
+                  <input class="table-input table-input-short" type="text" name="auditor_certificate_no" value="" placeholder="例如：NC-452" />
+                </td>
+                <td>
+                  <select class="table-input table-input-short" name="auditor_enabled">
+                    <option value="Y" selected>Y</option>
+                    <option value="N">N</option>
+                  </select>
+                </td>
+                <td>
+                  <button class="table-row-delete" type="button" data-delete-auditor-row>删除</button>
+                </td>
+              </tr>
+            </template>
+
+            <div class="editor-actions">
+              <button class="tool-button tool-button-inline" type="submit" form="inspection-spot-auditor-form"><i class="button-icon" data-lucide="save"></i><span>{{ tool.button_label }}</span></button>
+              <a class="tool-link ghost-link" href="{{ inspection_spot_auditors.download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前 Excel 备份</span></a>
+            </div>
+          </form>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看维护规则和联动关系</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

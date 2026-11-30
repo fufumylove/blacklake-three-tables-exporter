@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>登录 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body class="login-page">
+    <div class="login-shell">
+      <section class="login-card login-card-simple" aria-labelledby="login-title">
+        <div class="login-logo">
+          <img src="{{ url_for('static', filename='brand/orientgrow-logo.png') }}" alt="ORIENTGROW" />
+        </div>
+
+        <div class="login-form-head">
+          <h1 id="login-title">账号登录</h1>
+          <p>忘记密码请联系管理员。</p>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <section class="flash-stack">
+              {% for message in messages %}
+                <div class="flash">{{ message }}</div>
+              {% endfor %}
+            </section>
+          {% endif %}
+        {% endwith %}
+
+        <form class="tool-form auth-form login-form" action="{{ url_for('login') }}" method="post">
+          <input type="hidden" name="next" value="{{ next or '' }}" />
+          <label class="field-block">
+            <span class="field-label">用户名</span>
+            <input class="text-input" type="text" name="username" autocomplete="username" required autofocus />
+          </label>
+          <label class="field-block">
+            <span class="field-label">密码</span>
+            <input class="text-input" type="password" name="password" autocomplete="current-password" required />
+          </label>
+          <button class="tool-button" type="submit">登录</button>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>

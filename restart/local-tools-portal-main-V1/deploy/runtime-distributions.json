@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "python_version": "3.11.16",
+  "node_version": "24.21.0",
+  "source_metadata": [
+    "https://raw.githubusercontent.com/astral-sh/uv/main/crates/uv-python/download-metadata.json",
+    "https://nodejs.org/dist/v24.21.0/SHASUMS256.txt"
+  ],
+  "platforms": {
+    "darwin-arm64": {
+      "python": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260901/cpython-3.11.16%2B20260901-aarch64-apple-darwin-install_only_stripped.tar.gz",
+        "sha256": "768f05cf200273bbdda9a5955a5a6892a4b22f2a0b1e4b0a9160f5c7fce86816",
+        "directory": "python-3.11.16",
+        "executable": "bin/python3.11"
+      },
+      "node": {
+        "url": "https://nodejs.org/dist/v24.21.0/node-v24.21.0-darwin-arm64.tar.xz",
+        "sha256": "6239d4cf92d864487ec8cd3615038f7b67e7f58b77b21cd2f09ea9fbd68065fe",
+        "directory": "node-24.21.0",
+        "executable": "bin/node"
+      }
+    },
+    "linux-x86_64": {
+      "python": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260901/cpython-3.11.16%2B20260901-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+        "sha256": "64427febea27864d136db46c8efe968eb6fa5ca2813ce1dca4bb95aec31cb2e4",
+        "directory": "python-3.11.16",
+        "executable": "bin/python3.11"
+      },
+      "node": {
+        "url": "https://nodejs.org/dist/v24.21.0/node-v24.21.0-linux-x64.tar.xz",
+        "sha256": "fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6",
+        "directory": "node-24.21.0",
+        "executable": "bin/node"
+      }
+    }
+  }
+}

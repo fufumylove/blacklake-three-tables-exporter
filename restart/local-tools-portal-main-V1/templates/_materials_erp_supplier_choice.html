@@ -1,0 +1,21 @@
+{% macro supplier_choice(suppliers, values, current_id='', current_name='') %}
+{% set selected = values.get('supplier_id', current_id or '')|string %}
+{% set name = values.get('supplier', current_name) %}
+{% set match = namespace(found=false) %}
+<input type="hidden" name="supplier_values_for" value="{{ values.get('supplier_values_for', current_id or '') }}">
+<label>供应商
+  <span class="erp-lookup-control" data-lookup-control>
+    <input name="supplier" value="{{ name }}" required data-inline-lookup data-lookup-value aria-label="供应商" placeholder="输入名称或编码选择，也可手工填写" autocomplete="off">
+    <select data-erp-lookup name="supplier_id" data-purchase-supplier aria-label="供应商" hidden>
+      <option value="">手工填写供应商</option>
+      {% for supplier in suppliers %}
+      {% set is_selected = selected == supplier.id|string %}
+      {% if is_selected %}{% set match.found = true %}{% endif %}
+      <option value="{{ supplier.id }}" {% if is_selected %}selected{% endif %} data-lookup-code="{{ supplier.code }}" data-lookup-name="{{ name if is_selected and name else supplier.name }}" data-supplier-values="{{ dict(supplier=supplier.name, supplier_contact=supplier.contact_name, supplier_phone=supplier.phone, supplier_address=supplier.address, payment_terms=supplier.payment_terms)|tojson|forceescape }}">{{ supplier.code }} · {{ name if is_selected and name else supplier.name }}</option>
+      {% endfor %}
+      {% if selected and not match.found %}<option value="{{ selected }}" selected data-unavailable>当前关联资料不可选 · {{ name or selected }}</option>{% endif %}
+    </select>
+    <button type="button" data-open-lookup aria-haspopup="dialog">查找</button>
+  </span>
+</label>
+{% endmacro %}

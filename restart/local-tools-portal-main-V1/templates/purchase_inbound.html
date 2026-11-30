@@ -1,0 +1,232 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">PURCHASE WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        {% if auth_can_access_tool('purchase_supplier_map') %}<div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">供应商简称状态</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">已维护 {{ purchase_inbound.supplier_stats.completed }}</span>
+            <span class="status-chip status-host">待补充 {{ purchase_inbound.supplier_stats.pending }}</span>
+            <span class="status-chip status-support">总计 {{ purchase_inbound.supplier_stats.total }}</span>
+          </div>
+          <p class="helper helper-spaced">
+            当前进仓编号预览日期代码：<strong>{{ purchase_inbound.booking_code_hint }}</strong>。如果你上传的是新的总数据表，系统会按文件标题日期自动重算成“原日期 + 7 天”。
+          </p>
+          <div class="detail-badge-row detail-badge-row-inline">
+            <a class="tool-link" href="{{ purchase_inbound.supplier_map_route }}"><i class="button-icon" data-lucide="table"></i><span>打开供应商简称维护</span></a>
+            <a class="tool-link ghost-link" href="{{ purchase_inbound.supplier_download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前简称表</span></a>
+          </div>
+        </div>{% endif %}
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Inbound Data Builder</p>
+            <h2>{{ tool.name }}</h2>
+            <p>先完成上传和生成，再在需要时展开下面的详细规则。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          {% if auth_can_access_tool('purchase_supplier_map') %}<section class="paired-workflow-shell">
+            <div class="paired-workflow-head">
+              <div>
+                <p class="panel-label">采购工作流</p>
+                <h3>供应商简称维护 + 进仓数据生成是一套联动流程</h3>
+                <p class="helper">先把简称维护完整，再生成进仓数据。这个页面生成时会直接读取另一页保存的简称表。</p>
+              </div>
+            </div>
+            <div class="paired-workflow-grid">
+              <a class="paired-tool-card" href="{{ purchase_inbound.supplier_map_route }}">
+                <span class="paired-tool-index">01</span>
+                <div class="paired-tool-copy">
+                  <strong>供应商简称维护</strong>
+                  <p>补齐供应商全称和简称，确保进仓编号能按规则自动生成。</p>
+                  <small>已维护 {{ purchase_inbound.supplier_stats.completed }} / {{ purchase_inbound.supplier_stats.total }}</small>
+                </div>
+              </a>
+              <article class="paired-tool-card is-active">
+                <span class="paired-tool-index">02</span>
+                <div class="paired-tool-copy">
+                  <strong>进仓数据生成</strong>
+                  <p>上传 Kmart 和 Target 总数据表，系统会直接读取简称维护表并生成进仓数据。</p>
+                  <small>当前页面</small>
+                </div>
+              </article>
+            </div>
+          </section>{% endif %}
+
+          <section class="chat-helper-strip compact-strip compact-rule-card">
+            <p class="panel-label">命名规则</p>
+            <div class="rule-list">
+              <p><strong>输出文件：</strong>按总数据表标题日期 + 7 天自动命名，例如 `4.14号 -> 0421`。</p>
+              <p><strong>进仓编号：</strong>`ALX + 日期代码 + 供应商简称 + 01`。</p>
+              <p><strong>TLP：</strong>第一步生成时保持空白，由各自负责人下载后手动填写。</p>
+            </div>
+          </section>
+
+          <div class="workflow-stack">
+            <section class="workflow-card">
+              <div class="workflow-head">
+                <span class="workflow-step">STEP 1</span>
+                <div>
+                  <h3>生成进仓数据</h3>
+                  <p>上传 Kmart 和 Target 两份总数据表，先拿到 `进仓数据（日期+7）.xlsx`。下载后由各自负责人手动补 `TLP#`。</p>
+                </div>
+              </div>
+
+              <form class="tool-form" action="{{ tool.run_route }}" method="post" enctype="multipart/form-data">
+                <div class="split-upload-grid">
+                  <label class="upload-surface">
+                    <span class="upload-title">Kmart 总数据表</span>
+                    <span class="upload-tip">请选择 Kmart 标题里带日期的总数据表，例如 `Kmart 4.14号 总数据表.xlsx`。</span>
+                    <input class="file-input" type="file" name="kmart_file" accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required />
+                  </label>
+
+                  <label class="upload-surface">
+                    <span class="upload-title">Target 总数据表</span>
+                    <span class="upload-tip">请选择 Target 标题里带日期的总数据表，系统会校验两份文件日期是否一致。</span>
+                    <input class="file-input" type="file" name="target_file" accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required />
+                  </label>
+                </div>
+                <button class="tool-button" type="submit"><i class="button-icon" data-lucide="file-output"></i><span>{{ tool.button_label }}</span></button>
+              </form>
+            </section>
+
+            <section class="workflow-card">
+              <div class="workflow-head">
+                <span class="workflow-step">STEP 2</span>
+                <div>
+                  <h3>上传补好 TLP 的进仓数据</h3>
+                  <p>把你手动补完 `TLP#` 的进仓数据表上传回来。系统会按 TLP 自动分组，返回一个 zip 包，里面包含每个 TLP 对应的 `进仓单.docx / 进仓单.pdf / 装车明细.xlsx / 装车明细.pdf`。</p>
+                </div>
+              </div>
+
+              <div class="rule-list workflow-note-list">
+                <p><strong>模板来源：</strong>{% if purchase_inbound.detail_template_ready and purchase_inbound.doc_template_ready %}当前网站已配置好装车明细模板和进仓单模板。{% else %}当前模板还没配置完整，第二步暂时不可用。{% endif %}</p>
+                <p><strong>处理规则：</strong>只处理已经填写 `TLP#` 的行，空白行会自动跳过。</p>
+              </div>
+
+              <form class="tool-form" action="{{ purchase_inbound.dispatch_route }}" method="post" enctype="multipart/form-data">
+                <label class="upload-surface">
+                  <span class="upload-title">补好 TLP 的进仓数据表</span>
+                  <span class="upload-tip">请上传你在第一步下载后手动补完 `TLP#` 的那份进仓数据表。一个人只有部分 TLP 也没问题，系统只处理你填过的部分。</span>
+                  <input class="file-input" type="file" name="inbound_file" accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required {% if not purchase_inbound.detail_template_ready or not purchase_inbound.doc_template_ready %}disabled{% endif %} />
+                </label>
+                <button class="tool-button" type="submit" {% if not purchase_inbound.detail_template_ready or not purchase_inbound.doc_template_ready %}disabled{% endif %}><i class="button-icon" data-lucide="package-open"></i><span>生成进仓单和装车明细</span></button>
+              </form>
+            </section>
+
+          </div>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看完整流程和输入要求</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

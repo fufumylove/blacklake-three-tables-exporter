@@ -1,0 +1,21 @@
+[Unit]
+Description=Portal AI image generation worker
+After=network-online.target
+Wants=network-online.target
+PartOf=local-tools-portal.service
+After=local-tools-portal.service alashow-mailbox-tunnel.service
+
+[Service]
+Type=simple
+User=__APP_USER__
+Group=__APP_GROUP__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__ENV_FILE__
+UMask=0077
+ExecStart=__APP_DIR__/.venv/bin/python -m portal_tools.ai_images.worker
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=650
+
+[Install]
+WantedBy=local-tools-portal.service

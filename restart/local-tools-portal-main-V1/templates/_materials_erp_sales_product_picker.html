@@ -1,0 +1,7 @@
+<script type="application/json" id="sales-product-catalog">{{ products|tojson }}</script>
+<dialog id="sales-product-picker" class="erp-product-picker" aria-labelledby="sales-product-picker-title">
+  <header><h2 id="sales-product-picker-title">选择商品</h2><button type="button" data-close-product-picker>取消</button></header>
+  <div class="erp-product-search"><label for="sales-product-search">商品编码 / 名称 / 单位</label><input id="sales-product-search" type="search" autocomplete="off" placeholder="输入关键词查找商品"><p>选择后带入编码、名称和单位；数量、价格及交期保留。</p></div>
+  <p class="erp-product-result-count" role="status" data-product-results-count></p>
+  <div class="erp-product-results" tabindex="0" role="region" aria-label="商品查询结果"><table class="admin-table"><thead><tr><th>商品编码</th><th>商品名称</th><th>单位</th><th>操作</th></tr></thead><tbody data-product-results></tbody></table></div>
+</dialog>

@@ -1,0 +1,27 @@
+{
+  "reason": "Purchase dispatch PDF printing only: A4 landscape, one page wide, unlimited height, natural page breaks that fill the printable page height, repeated headings. Real LibreOffice boundary and width checks; no routes, permissions or business persistence changes.",
+  "changes": {
+    "processors/purchase_dispatch.py": {
+      "action": "changed",
+      "before": "4a34bfe397aa5c035d93a5105735852d4fae664ce4c6246331aac88ee764cc17",
+      "before_mode": 420,
+      "after": "7a7d107be21e9367b6001ae83f6e60783518746e53b7ff3a68b8b5a2a1f5e528",
+      "after_mode": 420
+    },
+    "tests/test_purchase_dispatch_pagination.py": {
+      "action": "changed",
+      "before": "40a22647c924e6fcb817b84504ac3ff82ec380a69b5aeb69b9d3f52fddf50f03",
+      "before_mode": 420,
+      "after": "3681623d6a851aeca09f1cb3a52412d6c3ba97226c1376064cf0532396f71eda",
+      "after_mode": 420
+    }
+  },
+  "tests": [
+    "tests.test_baseline",
+    "tests.test_docs_consistency",
+    "tests.test_purchase_dispatch_office",
+    "tests.test_purchase_dispatch_pagination",
+    "tests.test_reviewed_release_scope",
+    "tests.test_secret_hygiene"
+  ]
+}

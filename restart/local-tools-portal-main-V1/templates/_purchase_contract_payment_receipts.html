@@ -1,0 +1,16 @@
+{% macro receipt_images(p) -%}
+<div class="pc-payment-receipts">
+{% for receipt in p.body.get('receipts', []) %}
+<figure><a href="{{ url_for('purchase_contracts.preview', ident=receipt.file_id) }}" target="_blank" rel="noopener"><img src="{{ url_for('purchase_contracts.preview', ident=receipt.file_id) }}" alt="{{ receipt.name }}" loading="lazy"></a><figcaption>{{ receipt.name }} · {{ receipt.uploaded_at }} <a class="pc-action" href="{{ url_for('purchase_contracts.file', ident=receipt.file_id) }}">下载</a></figcaption></figure>
+{% else %}<p class="helper">尚未上传付款凭证。</p>{% endfor %}
+</div>
+{%- endmacro %}
+{% macro receipt_upload(p) -%}
+<form method="post" enctype="multipart/form-data" action="{{ url_for('purchase_contracts.workflow', ident=contract.id) }}" data-receipt-upload>
+<input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="revision" value="{{ contract.revision }}"><input type="hidden" name="payment_id" value="{{ p.id }}"><input type="hidden" name="payment_revision" value="{{ p.revision }}">
+<label>付款凭证图片<input type="file" name="file" accept=".png,.jpg,.jpeg" required></label>
+<p class="helper">支持 PNG、JPG，每张不超过 20 MB，可逐张补充。上传后留档，不会自动确认付款。</p>
+<img class="pc-receipt-selection" alt="待上传付款凭证预览" hidden>
+<button name="action" value="payment_receipt" class="pc-secondary">上传付款凭证</button>
+</form>
+{%- endmacro %}

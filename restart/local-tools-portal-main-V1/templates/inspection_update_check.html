@@ -1,0 +1,368 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">QUALITY WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">核对口径</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">老采购计划</span>
+            <span class="status-chip status-host">新采购计划</span>
+            <span class="status-chip status-support">网页显示结果</span>
+          </div>
+          <div class="rule-list helper-spaced">
+            <p>同一订单按销售合同、客户合同和产品编号确认。</p>
+            <p>交货日期、数量、品名、厂商、采购员等关键字段变化会显示为内容改动。</p>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Plan Change Check</p>
+            <h2>{{ tool.name }}</h2>
+            <p>上传两次采购计划导出，结果会直接显示在网页下方。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="workflow-card inspection-upload-panel">
+            <form class="tool-form" action="{{ inspection_update.run_route }}" method="post" enctype="multipart/form-data">
+              <div class="inspection-upload-grid">
+                <label class="field-block">
+                  <span class="field-label">老采购计划</span>
+                  <input class="file-input" type="file" name="old_purchase_file" accept=".xlsx,.xls,.xlsm" required />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">新采购计划</span>
+                  <input class="file-input" type="file" name="new_purchase_file" accept=".xlsx,.xls,.xlsm" required />
+                </label>
+              </div>
+              <button class="tool-button" type="submit"><i class="button-icon" data-lucide="scan-search"></i><span>{{ tool.button_label }}</span></button>
+            </form>
+          </section>
+
+          {% if inspection_update.has_result %}
+          {% set result = inspection_update.result %}
+          <section class="admin-panel inspection-result-panel">
+            <div class="inspection-complete-banner">
+              <div class="inspection-complete-icon">
+                <i class="button-icon" data-lucide="circle-check"></i>
+              </div>
+              <div>
+                <p class="panel-label">核对完成</p>
+                {% if result.summary.total_changes %}
+                <h2>核对完成，发现 {{ result.summary.total_changes }} 条需要处理</h2>
+                <p>{{ result.old_file_name }} → {{ result.new_file_name }}。先用下面的筛选栏定位交期、PO 或改动类型，再手动修改你的验货表。</p>
+                {% else %}
+                <h2>核对完成，没有发现需要处理的变动</h2>
+                <p>{{ result.old_file_name }} → {{ result.new_file_name }}。</p>
+                {% endif %}
+              </div>
+            </div>
+
+            {% if result.changes %}
+            <div class="inspection-filter-panel" data-inspection-filter-root>
+              <div class="inspection-filter-grid">
+                <label class="field-block inspection-filter-field">
+                  <span class="field-label">交期</span>
+                  <select class="text-input" data-inspection-filter="delivery">
+                    <option value="" data-option-label="全部交期">全部交期（{{ result.summary.total_changes }}）</option>
+                    {% for option in result.filters.delivery_dates %}
+                    <option value="{{ option.value }}" data-option-label="{{ option.label }}">{{ option.label }}（{{ option.count }}）</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="field-block inspection-filter-field">
+                  <span class="field-label">类型</span>
+                  <select class="text-input" data-inspection-filter="category">
+                    <option value="" data-option-label="全部类型">全部类型（{{ result.summary.total_changes }}）</option>
+                    {% for option in result.filters.change_categories %}
+                    <option value="{{ option.value }}" data-option-label="{{ option.label }}">{{ option.label }}（{{ option.count }}）</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="field-block inspection-filter-field">
+                  <span class="field-label">差异字段</span>
+                  <select class="text-input" data-inspection-filter="diff">
+                    <option value="" data-option-label="全部字段">全部字段（{{ result.summary.total_changes }}）</option>
+                    {% for option in result.filters.diff_fields %}
+                    <option value="{{ option.value }}" data-option-label="{{ option.label }}">{{ option.label }}（{{ option.count }}）</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="field-block inspection-filter-field">
+                  <span class="field-label">厂商</span>
+                  <select class="text-input" data-inspection-filter="vendor">
+                    <option value="" data-option-label="全部厂商">全部厂商（{{ result.summary.total_changes }}）</option>
+                    {% for option in result.filters.vendors %}
+                    <option value="{{ option.value }}" data-option-label="{{ option.label }}">{{ option.label }}（{{ option.count }}）</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="field-block inspection-filter-field">
+                  <span class="field-label">采购员</span>
+                  <select class="text-input" data-inspection-filter="purchaser">
+                    <option value="" data-option-label="全部采购员">全部采购员（{{ result.summary.total_changes }}）</option>
+                    {% for option in result.filters.purchasers %}
+                    <option value="{{ option.value }}" data-option-label="{{ option.label }}">{{ option.label }}（{{ option.count }}）</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="field-block inspection-filter-field inspection-search-field">
+                  <span class="field-label">关键词</span>
+                  <input class="text-input" type="search" data-inspection-search placeholder="搜 PO / 产品编号 / 品名 / 客户" />
+                </label>
+              </div>
+              <div class="inspection-filter-status">
+                <span>当前显示 <strong data-inspection-visible-count>{{ result.summary.total_changes }}</strong> / <strong data-inspection-total-count>{{ result.summary.total_changes }}</strong> 条</span>
+                <button class="ghost-button" type="button" data-inspection-filter-reset>
+                  <i class="button-icon" data-lucide="rotate-ccw"></i>
+                  <span>重置筛选</span>
+                </button>
+              </div>
+            </div>
+            <section class="empty-state compact-empty-state inspection-filter-empty" data-inspection-filter-empty hidden>
+              <h3>当前筛选没有匹配结果</h3>
+              <p>可以换一个交期、类型、厂商或关键词再看。</p>
+            </section>
+            <div class="admin-table inspection-change-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>类型</th>
+                    <th>涉及交期</th>
+                    <th>PO</th>
+                    <th>产品</th>
+                    <th>数量</th>
+                    <th>厂商 / 采购员</th>
+                    <th>差异</th>
+                    <th>行号</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in result.changes %}
+                  <tr
+                    class="inspection-change-row inspection-change-row-{{ item.action }}"
+                    data-inspection-row
+                    data-filter-action="{{ item.action }}"
+                    data-filter-delivery="{{ item.delivery_filter_label }}"
+                    data-filter-category="{{ item.category_values }}"
+                    data-filter-diff="{{ item.diff_fields }}"
+                    data-filter-vendor="{{ item.vendor }}"
+                    data-filter-purchaser="{{ item.purchaser }}"
+                    data-filter-search="{{ item.delivery_label }} {{ item.delivery_filter_label }} {{ item.customer_contract }} {{ item.customer_name }} {{ item.product_code }} {{ item.product_name }} {{ item.english_name }} {{ item.vendor }} {{ item.purchaser }} {{ item.category_labels }} {{ item.diff_fields }} {{ item.diff_summary }}"
+                  >
+                    <td>
+                      <div class="inspection-type-inline">
+                        <span class="inspection-action inspection-action-{{ item.action }}">{{ item.action_label }}</span>
+                        {% if item.category_labels %}<span class="inspection-type-detail">{{ item.category_labels }}</span>{% endif %}
+                      </div>
+                    </td>
+                    <td>
+                      <strong>{{ item.delivery_label }}</strong>
+                      {% if item.old_delivery_date and item.new_delivery_date and item.old_delivery_date != item.new_delivery_date %}
+                      <small>{{ item.old_delivery_date }} 改到 {{ item.new_delivery_date }}</small>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <strong>{{ item.customer_contract or '-' }}</strong>
+                      {% if item.customer_name %}<small>{{ item.customer_name }}</small>{% endif %}
+                    </td>
+                    <td>
+                      <strong>{{ item.product_code }}</strong>
+                      <small>{{ item.product_name or item.english_name }}</small>
+                    </td>
+                    <td>
+                      {% if item.quantity_old and item.quantity_new and item.quantity_old != item.quantity_new %}
+                      <strong>{{ item.quantity_old }} → {{ item.quantity_new }}</strong>
+                      {% else %}
+                      <strong>{{ item.quantity_new or item.quantity_old }}</strong>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <strong>{{ item.vendor or '-' }}</strong>
+                      <small>{{ item.purchaser or '-' }}</small>
+                    </td>
+                    <td>
+                      <strong>{{ item.diff_fields }}</strong>
+                      <small>{{ item.diff_summary }}</small>
+                    </td>
+                    <td>
+                      <small>老 {{ item.old_row_number or '-' }}</small>
+                      <small>新 {{ item.new_row_number or '-' }}</small>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <section class="empty-state compact-empty-state">
+              <h3>没有发现需要处理的变动</h3>
+              <p>这两份采购计划在验货常用关键字段上没有差异。</p>
+            </section>
+            {% endif %}
+
+            <div class="inspection-summary-footer">
+              <div class="admin-panel-head">
+                <div>
+                  <p class="panel-label">RESULT</p>
+                  <h2>变动汇总</h2>
+                  <p>{{ result.old_file_name }} → {{ result.new_file_name }}</p>
+                </div>
+                <div class="admin-summary-row">
+                  <article class="admin-metric">
+                    <span>需要处理</span>
+                    <strong>{{ result.summary.total_changes }}</strong>
+                    <small>新增 / 删除 / 改动</small>
+                  </article>
+                  <article class="admin-metric">
+                    <span>新增</span>
+                    <strong>{{ result.summary.added }}</strong>
+                    <small>新计划多出来</small>
+                  </article>
+                  <article class="admin-metric">
+                    <span>删除</span>
+                    <strong>{{ result.summary.deleted }}</strong>
+                    <small>新计划已没有</small>
+                  </article>
+                  <article class="admin-metric">
+                    <span>内容改动</span>
+                    <strong>{{ result.summary.modified }}</strong>
+                    <small>同订单字段变化</small>
+                  </article>
+                </div>
+              </div>
+
+              {% if result.filters.change_categories %}
+              <div class="inspection-category-summary">
+                {% for option in result.filters.change_categories %}
+                <span>{{ option.label }} {{ option.count }}</span>
+                {% endfor %}
+              </div>
+              {% endif %}
+
+              {% if result.date_groups %}
+              <div class="inspection-date-groups">
+                {% for group in result.date_groups %}
+                <div class="inspection-date-chip">
+                  <strong>{{ group.delivery_label }}</strong>
+                  <span>共 {{ group.total }} 条</span>
+                  {% if group.modified %}<small>改动 {{ group.modified }}</small>{% endif %}
+                  {% if group.added %}<small>新增 {{ group.added }}</small>{% endif %}
+                  {% if group.deleted %}<small>删除 {{ group.deleted }}</small>{% endif %}
+                </div>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+          </section>
+          {% endif %}
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看核对口径</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

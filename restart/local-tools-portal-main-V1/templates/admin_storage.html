@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>存储空间 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_storage.css', v='20260730-storage-detail-3') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='admin_storage.js', v='20261119-background-1') }}" defer></script>
+  </head>
+  <body class="admin-console-page admin-storage-page">
+    <div class="page-shell">
+      {% include "_admin_nav.html" %}
+
+      <main
+        class="auth-card auth-card-wide admin-console-card storage-console"
+        data-admin-storage-page
+        data-storage-url="{{ url_for('storage_status_api') }}"
+      >
+        <header class="admin-page-header storage-page-header">
+          <div class="admin-page-title">
+            <div class="storage-title-line">
+              <p class="panel-label">STORAGE MONITOR</p>
+              <span
+                class="storage-health-badge is-{{ storage.overall_capacity_status_tone or 'neutral' }}"
+                data-storage-overall-capacity-status
+              >{{ storage.overall_capacity_status_label or '容量状态' }}</span>
+            </div>
+            <h1>存储空间</h1>
+            <p class="directory-copy">
+              {% if storage.storage_split %}
+                系统盘承载 Linux、程序与备份，数据盘承载工作台业务数据；两块磁盘分别统计、互不混算。
+              {% else %}
+                当前业务数据与系统仍在同一块磁盘，页面按系统空间和业务数据两个口径分别说明。
+              {% endif %}
+            </p>
+          </div>
+          <div class="storage-header-actions">
+            <span class="storage-scan-state" data-storage-scan-status>{{ storage.scan_status_label or '扫描完成' }}</span>
+            <button class="tool-link ghost-link storage-refresh-button" type="button" data-storage-refresh>
+              <i class="button-icon" data-lucide="refresh-cw"></i>
+              <span>重新扫描</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="storage-summary-grid" aria-label="系统盘与数据盘容量总览">
+          <article class="storage-summary-card storage-summary-card-free">
+            <span>系统盘可用</span>
+            <strong data-storage-system-free>{{ storage.system_free_label }}</strong>
+            <small>共 <b data-storage-system-total>{{ storage.system_total_label }}</b>，剩余 <b data-storage-system-free-percent>{{ storage.system_free_percent }}%</b></small>
+          </article>
+          <article class="storage-summary-card storage-summary-card-used">
+            <span>数据盘可用</span>
+            <strong data-storage-data-free>{{ storage.data_free_label }}</strong>
+            <small>共 <b data-storage-data-total>{{ storage.data_total_label }}</b>，剩余 <b data-storage-data-free-percent>{{ storage.data_free_percent }}%</b></small>
+          </article>
+          <article class="storage-summary-card storage-summary-card-runtime">
+            <span>工作台业务数据</span>
+            <strong data-storage-runtime>{{ storage.runtime_total_label }}</strong>
+            <small>{% if storage.storage_split %}属于数据盘已用空间的一部分{% else %}当前仍属于系统盘已用空间{% endif %}</small>
+          </article>
+          <article class="storage-summary-card storage-summary-card-total">
+            <span>双盘总体状态</span>
+            <strong data-storage-overall-capacity-status>{{ storage.overall_capacity_status_label }}</strong>
+            <small data-storage-checked>扫描于 {{ storage.checked_at_label }}</small>
+          </article>
+        </section>
+
+        <section class="storage-volume-grid" aria-label="双盘实时容量">
+          <article class="admin-panel storage-capacity-panel">
+            <div class="admin-panel-head storage-panel-head">
+              <div>
+                <p class="panel-label">SYSTEM DISK</p>
+                <h2>系统盘</h2>
+                <p>Linux、程序版本、迁移回滚副本、日志与依赖。</p>
+              </div>
+              <span
+                class="storage-health-badge is-{{ storage.system_capacity_status_tone or 'neutral' }}"
+                data-storage-system-capacity-status
+              >{{ storage.system_capacity_status_label }}</span>
+            </div>
+            <div
+              class="storage-capacity-meter is-{{ storage.system_capacity_status_tone or 'neutral' }}"
+              role="progressbar"
+              aria-label="系统盘使用率"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="{{ storage.system_used_percent }}"
+              data-storage-system-capacity-meter
+            >
+              <span style="--storage-used: {{ storage.system_used_percent }}%" data-storage-system-meter></span>
+            </div>
+            <div class="storage-capacity-legend">
+              <span><i class="is-used"></i>已用 <strong data-storage-system-used>{{ storage.system_used_label }}</strong></span>
+              <span><i class="is-free"></i>可用 <strong data-storage-system-free>{{ storage.system_free_label }}</strong></span>
+              {% if storage.system_reserved_label %}
+                <span><i class="is-reserved"></i>系统保留 <strong data-storage-system-reserved>{{ storage.system_reserved_label }}</strong></span>
+              {% endif %}
+            </div>
+            <p class="storage-warning" data-storage-system-warning {% if not storage.system_warning %}hidden{% endif %}>{{ storage.system_warning }}</p>
+          </article>
+
+          <article class="admin-panel storage-capacity-panel">
+            <div class="admin-panel-head storage-panel-head">
+              <div>
+                <p class="panel-label">DATA DISK</p>
+                <h2>数据盘</h2>
+                <p>产品资料、畅想镜像、账号归档和业务数据库。</p>
+              </div>
+              <span
+                class="storage-health-badge is-{{ storage.data_capacity_status_tone or 'neutral' }}"
+                data-storage-data-capacity-status
+              >{{ storage.data_capacity_status_label }}</span>
+            </div>
+            <div
+              class="storage-capacity-meter is-{{ storage.data_capacity_status_tone or 'neutral' }}"
+              role="progressbar"
+              aria-label="数据盘使用率"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="{{ storage.data_used_percent }}"
+              data-storage-data-capacity-meter
+            >
+              <span style="--storage-used: {{ storage.data_used_percent }}%" data-storage-data-meter></span>
+            </div>
+            <div class="storage-capacity-legend">
+              <span><i class="is-used"></i>已用 <strong data-storage-data-used>{{ storage.data_used_label }}</strong></span>
+              <span><i class="is-free"></i>可用 <strong data-storage-data-free>{{ storage.data_free_label }}</strong></span>
+              {% if storage.data_reserved_label %}
+                <span><i class="is-reserved"></i>文件系统保留 <strong data-storage-data-reserved>{{ storage.data_reserved_label }}</strong></span>
+              {% endif %}
+              <span class="storage-checked" data-storage-checked>扫描于 {{ storage.checked_at_label }}</span>
+            </div>
+            <p class="storage-warning" data-storage-data-warning {% if not storage.data_warning %}hidden{% endif %}>{{ storage.data_warning }}</p>
+          </article>
+        </section>
+
+        <section class="admin-panel storage-breakdown-panel">
+          <div class="admin-panel-head storage-panel-head">
+            <div>
+              <p class="panel-label">DISK BREAKDOWN</p>
+              <h2>系统盘空间主要花在哪里</h2>
+              <p>以下是互不重叠的顶级分类，可以相加理解；“其他系统与依赖”负责补齐整块磁盘。</p>
+            </div>
+          </div>
+          <div class="storage-component-grid" data-storage-system-components>
+            {% if not storage.has_snapshot %}<p data-storage-pending>正在后台统计系统空间明细…</p>{% endif %}
+            {% for component in storage.system_components or [] %}
+              <article
+                class="storage-component-card is-{{ component.tone or 'neutral' }}"
+                data-storage-system-component="{{ component.key }}"
+              >
+                <div class="storage-component-head">
+                  <span>{{ component.label }}</span>
+                  <strong data-component-size>{{ component.size_label }}</strong>
+                </div>
+                <div class="storage-component-meter" aria-hidden="true">
+                  <span style="--storage-share: {{ component.percent }}%" data-component-meter></span>
+                </div>
+                <div class="storage-component-meta">
+                  <b data-component-percent>{{ component.percent }}%</b>
+                  <span>占系统盘已用空间</span>
+                </div>
+                <span
+                  class="storage-component-status is-{{ component.tone or 'muted' }}"
+                  data-component-status
+                  {% if component.status == 'ok' %}hidden{% endif %}
+                >{{ component.status_label }}</span>
+                <p>{{ component.description }}</p>
+                <span class="storage-component-counts" data-component-counts>
+                  {{ component.file_count }} 个文件 · {{ component.directory_count }} 个目录
+                </span>
+                {% if component.path_hint %}
+                  <details class="storage-path-detail">
+                    <summary>查看位置</summary>
+                    <code data-component-path>{{ component.path_hint }}</code>
+                  </details>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="admin-panel storage-runtime-panel">
+          <div class="admin-panel-head storage-panel-head">
+            <div>
+              <p class="panel-label">BUSINESS RUNTIME</p>
+              <h2>数据盘业务数据明细</h2>
+              <p>这些项目都已包含在“工作台业务数据”总量中，不能再次与数据盘已用空间相加。</p>
+            </div>
+            <span class="storage-included-chip">已包含于 <span data-storage-runtime>{{ storage.runtime_total_label }}</span></span>
+          </div>
+          <div class="storage-runtime-list" data-storage-runtime-components>
+            {% if not storage.has_snapshot %}<p data-storage-pending>正在后台统计业务文件明细…</p>{% endif %}
+            {% for component in storage.runtime_components or [] %}
+              <article class="storage-runtime-row" data-storage-runtime-component="{{ component.key }}">
+                <div class="storage-runtime-copy">
+                  <strong>{{ component.label }}</strong>
+                  <span>{{ component.description }}</span>
+                  <span
+                    class="storage-component-status is-{{ component.tone or 'muted' }}"
+                    data-component-status
+                    {% if component.status == 'ok' %}hidden{% endif %}
+                  >{{ component.status_label }}</span>
+                  <span class="storage-component-counts" data-component-counts>
+                    {{ component.file_count }} 个文件 · {{ component.directory_count }} 个目录
+                  </span>
+                </div>
+                <div class="storage-runtime-value">
+                  <strong data-component-size>{{ component.size_label }}</strong>
+                  <span data-component-percent>{{ component.percent }}%</span>
+                </div>
+                <div class="storage-runtime-meter" aria-hidden="true">
+                  <span style="--storage-share: {{ component.percent }}%" data-component-meter></span>
+                </div>
+                {% if component.path_hint %}
+                  <code data-component-path>{{ component.path_hint }}</code>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="admin-panel storage-backup-panel">
+          <details class="storage-backup-disclosure" data-storage-backup-disclosure>
+            <summary class="storage-backup-disclosure-summary">
+              <div class="storage-backup-disclosure-copy">
+                <p class="panel-label">BACKUP INVENTORY</p>
+                <h2>历史备份明细</h2>
+                <p>这里展示系统盘中被纳入“历史备份”的实际目录。大小按磁盘块和 inode 去重，硬链接共享内容不会重复计费。</p>
+              </div>
+              <div class="storage-backup-disclosure-actions">
+                <span class="storage-included-chip">
+                  实际占用 <b data-storage-backup-total>{{ storage.backup_total_label }}</b>
+                </span>
+                <span class="storage-backup-toggle" aria-hidden="true">
+                  <span class="is-collapsed">展开明细</span>
+                  <span class="is-expanded">收起明细</span>
+                  <i data-lucide="chevron-down"></i>
+                </span>
+              </div>
+            </summary>
+
+            <div class="storage-backup-disclosure-body">
+              <div class="storage-backup-summary" aria-label="历史备份汇总">
+                <div>
+                  <span>备份根目录</span>
+                  <strong data-storage-backup-root-count>{{ storage.backup_root_count if storage.has_snapshot else '—' }}</strong>
+                </div>
+                <div>
+                  <span>一级备份项</span>
+                  <strong data-storage-backup-entry-count>{{ storage.backup_entry_count if storage.has_snapshot else '—' }}</strong>
+                </div>
+                <div>
+                  <span>文件 inode</span>
+                  <strong data-storage-backup-file-count>{{ storage.backup_file_count if storage.has_snapshot else '—' }}</strong>
+                </div>
+              </div>
+
+              <div class="storage-backup-explanation">
+                <i data-lucide="info"></i>
+                <p>
+                  “历史备份”不是当前工作台数据，也不是阿里云快照；它是旧部署流程留在服务器文件系统中的程序、配置或业务镜像副本。
+                  含硬链接的备份会同时显示“实际占用”和“逻辑大小”，只有实际占用会进入上方系统盘总数。
+                </p>
+              </div>
+
+              <div class="storage-backup-list" data-storage-backup-entries>
+                {% for entry in storage.backup_entries or [] %}
+                  <article class="storage-backup-row is-{{ entry.tone or 'muted' }}">
+                    <div class="storage-backup-copy">
+                      <div class="storage-backup-title">
+                        <span class="storage-backup-kind">{{ entry.kind_label }}</span>
+                        <strong>{{ entry.name }}</strong>
+                      </div>
+                      <p>{{ entry.note }}</p>
+                      <div class="storage-backup-meta">
+                        <span>{{ entry.file_count }} 个文件</span>
+                        <span>{{ entry.directory_count }} 个目录</span>
+                        <span>更新于 {{ entry.modified_at_label }}</span>
+                        <code>{{ entry.path_hint }}</code>
+                      </div>
+                    </div>
+                    <div class="storage-backup-size">
+                      <span>实际占用</span>
+                      <strong>{{ entry.size_label }}</strong>
+                      {% if entry.uses_hardlinks %}
+                        <small>逻辑大小 {{ entry.logical_size_label }}</small>
+                        <small>共享 {{ entry.shared_label }}</small>
+                      {% endif %}
+                    </div>
+                  </article>
+                {% else %}
+                  <p class="storage-backup-empty">{{ '当前没有扫描到历史备份。' if storage.has_snapshot else '正在后台统计备份明细…' }}</p>
+                {% endfor %}
+              </div>
+
+              <details class="storage-backup-roots">
+                <summary>查看备份根目录汇总</summary>
+                <div data-storage-backup-roots>
+                  {% for root_item in storage.backup_roots or [] %}
+                    <div class="storage-backup-root-row">
+                      <code>{{ root_item.path_hint }}</code>
+                      <span>{{ root_item.child_count }} 项 · {{ root_item.file_count }} 个文件</span>
+                      <strong>{{ root_item.size_label }}</strong>
+                    </div>
+                  {% endfor %}
+                </div>
+              </details>
+            </div>
+          </details>
+        </section>
+
+        <section class="storage-explainer-grid" aria-label="统计口径与安全说明">
+          <article class="admin-panel storage-explainer-card">
+            <i data-lucide="layers-3"></i>
+            <div>
+              <h2>为什么要分成两块盘</h2>
+              <p>业务数据增长、备份或图片缓存增加时，不再直接挤占系统和程序运行空间；两块盘仍分别监控容量告警。</p>
+            </div>
+          </article>
+          <article class="admin-panel storage-explainer-card">
+            <i data-lucide="shield-check"></i>
+            <div>
+              <h2>本页面不会自动删除</h2>
+              <p>所有数据只读扫描。业务原件、生成结果、备份和日志都不会因为容量告警被自动清理；清理必须单独预览并确认。</p>
+            </div>
+          </article>
+        </section>
+
+        <p class="storage-refresh-message" role="status" aria-live="polite" data-storage-message></p>
+      </main>
+    </div>
+  </body>
+</html>

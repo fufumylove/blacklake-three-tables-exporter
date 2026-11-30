@@ -1,0 +1,110 @@
+{% set manual_notify_collapsible = packaging_manual_notify_collapsible|default(false) %}
+{% if manual_notify_collapsible %}
+<details class="admin-panel admin-packaging-manual-notify admin-packaging-manual-collapsible {{ packaging_manual_notify_panel_class|default('') }}" id="manual-dingtalk-notify">
+  <summary class="admin-packaging-manual-summary">
+    <span class="admin-packaging-manual-summary-copy">
+      <small class="panel-label">MANUAL DINGTALK</small>
+      <strong>手动机器人提醒</strong>
+      <em>待办 {{ packaging_manual_notify.pending_count }} · 到点 {{ packaging_manual_notify.due_count }}</em>
+    </span>
+    <span class="mini-tags">
+      <span class="{% if packaging_manual_notify.bot.enabled %}admin-dingtalk-tag-ready{% else %}admin-dingtalk-tag-missing{% endif %}">{{ packaging_manual_notify.bot.status_label }}</span>
+      <span class="{% if packaging_manual_notify.bot.webhook_configured %}admin-dingtalk-tag-ready{% else %}admin-dingtalk-tag-missing{% endif %}">Webhook {{ '已配置' if packaging_manual_notify.bot.webhook_configured else '未配置' }}</span>
+      <span>日志 {{ packaging_manual_notify.log_count }}</span>
+    </span>
+    <i data-lucide="chevron-down"></i>
+  </summary>
+  <div class="admin-packaging-manual-body">
+    <p class="admin-packaging-manual-intro">只允许管理员手动发送；待办催办会优先只 @ 当前未处理审稿人，并在发送成功后同步自动提醒档位，避免定时器立刻重复发送。</p>
+{% else %}
+<section class="admin-panel admin-packaging-manual-notify {{ packaging_manual_notify_panel_class|default('') }}" id="manual-dingtalk-notify">
+  <div class="admin-panel-head">
+    <div>
+      <p class="panel-label">MANUAL DINGTALK</p>
+      <h2>手动机器人提醒</h2>
+      <p>只允许管理员手动发送；待办催办会优先只 @ 当前未处理审稿人，并在发送成功后同步自动提醒档位，避免定时器立刻重复发送。</p>
+    </div>
+    <div class="mini-tags">
+      <span class="{% if packaging_manual_notify.bot.enabled %}admin-dingtalk-tag-ready{% else %}admin-dingtalk-tag-missing{% endif %}">{{ packaging_manual_notify.bot.status_label }}</span>
+      <span class="{% if packaging_manual_notify.bot.webhook_configured %}admin-dingtalk-tag-ready{% else %}admin-dingtalk-tag-missing{% endif %}">Webhook {{ '已配置' if packaging_manual_notify.bot.webhook_configured else '未配置' }}</span>
+      <span>日志 {{ packaging_manual_notify.log_count }}</span>
+    </div>
+  </div>
+{% endif %}
+
+  <form class="admin-packaging-manual-form" action="{{ packaging_manual_notify.route }}" method="post" data-proof-single-submit>
+    {% if packaging_manual_notify_return_to|default('') %}
+    <input type="hidden" name="return_to" value="{{ packaging_manual_notify_return_to }}" />
+    {% endif %}
+    <label class="admin-packaging-manual-field">
+      <span>包装设计稿</span>
+      <select class="text-input" name="project_id" required>
+        <option value="">选择要提醒的项目</option>
+        {% for project in packaging_manual_notify.projects %}
+        <option value="{{ project.id }}">
+          {{ project.status_label }} · {{ project.title }} · {{ project.version_label }}{% if project.pending_count %} · 待处理 {{ project.pending_count }}{% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="admin-packaging-manual-field">
+      <span>消息类型 / 状态</span>
+      <select class="text-input" name="notify_key" required>
+        {% for option in packaging_manual_notify.options %}
+        <option value="{{ option.key }}">{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="admin-packaging-manual-field">
+      <span>接收范围</span>
+      <select class="text-input" name="target_scope">
+        {% for scope in packaging_manual_notify.target_scopes %}
+        <option value="{{ scope.key }}">{{ scope.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="admin-packaging-manual-field admin-packaging-manual-note">
+      <span>补充说明</span>
+      <textarea class="text-input" name="note" maxlength="500" placeholder="可留空；会出现在机器人消息的说明里。"></textarea>
+    </label>
+
+    <div class="admin-governance-actions admin-packaging-actions">
+      <p class="admin-governance-source">消息会发到正式包装设计稿钉钉群；如果需要测试，请先到工具治理里启用测试机器人。</p>
+      <button class="tool-button tool-button-inline" type="submit">发送机器人提醒</button>
+    </div>
+  </form>
+
+  <div class="admin-packaging-manual-options">
+    {% for option in packaging_manual_notify.options %}
+    <span>{{ option.label }}<small>{{ option.description }}</small></span>
+    {% endfor %}
+  </div>
+
+  <div class="admin-packaging-log-list">
+    <div class="admin-packaging-log-head">
+      <strong>最近发送记录</strong>
+      <small>来自正式机器人日志</small>
+    </div>
+    {% for item in packaging_manual_notify.recent_logs %}
+    <div class="admin-packaging-log-row is-{{ item.status or 'unknown' }}">
+      <span>{{ item.time_label }}</span>
+      <strong>
+        {{ item.event_label }}
+        {% if item.duplicate_count and item.duplicate_count > 1 %}<em>重复 {{ item.duplicate_count }} 次</em>{% endif %}
+      </strong>
+      <small>{{ item.status }}{% if item.message %} · {{ item.message }}{% endif %}{% if item.message_type %} · {{ item.message_type }}{% endif %}</small>
+    </div>
+    {% else %}
+    <div class="admin-packaging-log-empty">还没有正式机器人发送记录。</div>
+    {% endfor %}
+  </div>
+
+{% if manual_notify_collapsible %}
+  </div>
+</details>
+{% else %}
+</section>
+{% endif %}

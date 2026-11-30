@@ -1,0 +1,169 @@
+/* Shared screen theme. Business layouts and document print styles stay separate. */
+@media screen {
+  :root {
+    --erp-ink: #24344b;
+    --erp-muted: #66768c;
+    --erp-blue: #376be6;
+    --erp-line: #e3eaf2;
+    --erp-surface: #f3f6fa;
+    font-size: 15px;
+    color: var(--erp-ink);
+    background: var(--erp-surface);
+  }
+  a { color: var(--erp-blue); }
+  button, .erp-button { border-radius: 9px; border-color: #d7e1ee; min-height: 38px; }
+  button, .erp-button, .workspace-category-button { transition: background-color .15s, border-color .15s; }
+  .erp-primary { background: var(--erp-blue); border-color: var(--erp-blue); color: #fff; }
+  .erp-primary:hover { background: #2857c5; border-color: #2857c5; color: #fff; }
+  .erp-content p { color: var(--erp-muted); }
+
+  /* A quieter navigation rail, with generous targets and distinct open tabs. */
+  .workspace-sidebar { width: 172px; flex-basis: 172px; padding: 0 10px 12px; background: #233249; }
+  .workspace-brand { min-height: 64px; padding: 21px 14px; font-size: 20px; letter-spacing: .02em; border-bottom-color: #ffffff14; }
+  .workspace-sidebar nav { gap: 7px; padding-top: 22px; }
+  .workspace-category-button { gap: 12px; min-height: 48px; padding: 13px 14px; border-radius: 10px; font-size: 15px; color: #d5dfed; }
+  .workspace-category-button:hover, .workspace-category-button[aria-expanded=true], .workspace-category.active>.workspace-category-button { background: #3a4c67; color: #fff; }
+  .workspace-category.active>.workspace-category-button { box-shadow: inset 3px 0 #83afff; }
+  .workspace-nav-icon { width: 19px; height: 19px; }
+  .workspace-back { font-size: 13px; padding: 16px 12px; color: #bdcadd; }
+  .workspace-flyout { left: 172px; top: 76px; border-radius: 0 16px 16px 0; background: #233249; padding: 24px; }
+  .workspace-flyout a { border-radius: 9px; font-size: 14px; }
+  .workspace-topbar { height: 64px; flex-basis: 64px; padding: 12px 16px; gap: 10px; background: #f3f6fa; border-bottom: 1px solid var(--erp-line); }
+  #workspace-tabs { gap: 8px; }
+  .workspace-tab { border: 1px solid transparent; border-radius: 10px; }
+  .workspace-tab[aria-selected=true] { background: #fff; color: #285dcf; border-color: #dce5f2; box-shadow: 0 2px 5px #23324906; }
+  .workspace-tab-label { font-size: 14px; padding: 9px 12px; max-width: 280px; }
+  .workspace-tab:not([aria-selected=true]) .workspace-tab-label { border-right: 0; }
+  .workspace-tab-close { font-size: 17px; padding: 4px 10px 4px 0; min-height: 32px; }
+  #workspace-refresh { border-radius: 9px; padding: 0 10px; }
+  #workspace-pages iframe { background: var(--erp-surface); }
+
+  /* Readable document headings, cards and field values. */
+  .erp-main.erp-detail, .erp-embedded .erp-main.erp-detail { padding: 0 24px 32px; background: var(--erp-surface); color: var(--erp-ink); font-size: 15px; }
+  .erp-detail .erp-detail-breadcrumb { margin: 0; padding: 20px 2px 12px; background: transparent; font-size: 13px; color: var(--erp-muted); }
+  .erp-detail .erp-detail-heading { margin: 0 0 20px; padding: 22px 24px 12px; gap: 18px; border: 1px solid var(--erp-line); border-radius: 16px; background: #fff; box-shadow: 0 4px 18px #263e6005; top: 8px; }
+  .erp-detail .erp-detail-heading h1 { font-size: 24px; line-height: 1.35; font-weight: 650; letter-spacing: -.02em; color: #21344f; }
+  .erp-detail h1 small { font-size: 15px; margin-top: 8px; color: #66768c; font-weight: 400; letter-spacing: 0; }
+  .erp-detail button, .erp-detail .erp-button { min-height: 38px; padding: 9px 14px; font-size: 14px; border-radius: 9px; }
+  .erp-detail .erp-detail-actions { gap: 9px; }
+  .erp-detail .erp-status { border: 0; border-radius: 99px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
+  .erp-detail .erp-status.approved { background: #e9f6ee; color: #287549; }
+  .erp-detail .erp-status.draft { background: #fff3e1; color: #996116; }
+  .erp-detail .erp-detail-nav { gap: 8px; padding: 12px 0 0; margin: 4px 0 0; border-top-color: #edf1f6; }
+  .erp-detail .erp-detail-nav button { padding: 8px 14px; min-height: 36px; font-size: 14px; border: 0; border-radius: 8px; color: #576b86; background: #f4f7fb; }
+  .erp-detail .erp-detail-nav button:hover, .erp-detail .erp-detail-nav button:focus-visible { background: #eaf1ff; color: #2b60d4; }
+  .erp-detail .erp-detail-section, .erp-detail .erp-panel { border: 1px solid var(--erp-line); border-radius: 14px; box-shadow: 0 3px 14px #263e6004; padding: 22px 24px; margin: 18px 0; }
+  .erp-detail h2, .erp-detail .erp-card h2 { font-size: 18px; font-weight: 600; color: #273d59; margin-bottom: 22px; }
+  .erp-detail .erp-form-grid, .erp-detail .erp-detail-fields, .erp-detail .erp-document-summary dl { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 24px 28px; }
+  .erp-detail .erp-form-grid label, .erp-detail .erp-detail-fields dt, .erp-detail .erp-document-summary dt { font-size: 13px; color: var(--erp-muted); margin-bottom: 6px; }
+  .erp-detail .erp-detail-fields dd, .erp-detail .erp-document-summary dd { font-size: 16px; font-weight: 500; min-height: 34px; padding: 5px 0; border-bottom: 0; color: var(--erp-ink); }
+  .erp-detail input:not([type=checkbox]):not([type=radio]), .erp-detail select, .erp-detail textarea { border: 1px solid #dbe4ef; border-radius: 8px; min-height: 40px; padding: 9px 11px; background: #fbfcfe; color: var(--erp-ink); font-size: 15px; }
+  .erp-detail .erp-sales-basic .erp-detail-hint, .erp-detail .erp-sales-basic .erp-wide-label { font-size: 13px; }
+  .erp-detail .erp-detail-fields.erp-contract-terms { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .erp-detail .erp-toolbar { padding: 0 0 18px; border-bottom: 0; }
+  .erp-detail .erp-toolbar p, .erp-detail .erp-detail-hint, .erp-detail .erp-notice, .erp-detail .erp-detail-footer, .erp-detail .erp-section-summary { font-size: 13px; color: var(--erp-muted); }
+  .erp-detail .erp-section-toggle { min-height: 28px; width: 28px; padding: 0; border-radius: 7px; color: #57718f; background: #f0f4fa; font-size: 15px; }
+  .erp-detail .erp-lines-expand { min-height: 30px; padding: 5px 10px; font-size: 13px; }
+  .erp-detail .erp-detail-lines { padding: 22px 24px; }
+  .erp-detail .erp-detail-lines>h2 { padding: 0 0 18px; border: 0; }
+  .erp-detail .erp-grid-scroll { border: 1px solid var(--erp-line); border-radius: 10px; background: #fff; max-height: 490px; scrollbar-width: thin; scrollbar-color: #becbda #f5f7fa; }
+  .erp-detail .erp-grid-scroll.erp-grid-expanded { max-height: none; }
+  .erp-detail .admin-table { font-size: 15px; color: var(--erp-ink); }
+  .erp-detail .admin-table th, .erp-detail .admin-table td { padding: 10px 13px; height: 44px; border-right-color: #edf1f6; border-bottom-color: #e6edf4; line-height: 1.5; }
+  .erp-detail .admin-table th { font-size: 13px; font-weight: 600; color: #536981; background: #f2f6fb; height: 42px; }
+  .erp-detail .admin-table tr:nth-child(even) { background: #f9fbfd; }
+  .erp-detail .admin-table tr:hover { background: #eff5ff; }
+  .erp-detail .admin-table input:not([type=checkbox]), .erp-detail .admin-table select { min-height: 36px; padding: 5px 8px; border: 1px solid transparent; border-radius: 6px; }
+  .erp-detail .admin-table input:focus, .erp-detail .admin-table select:focus { border-color: #a7c1f5; }
+  .erp-detail .erp-totals { background: #eef4ff; color: #34537d; border: 1px solid #dfe9fa; border-radius: 9px; margin-top: 12px; padding: 13px 16px; font-size: 14px; gap: 12px; }
+  .erp-detail details { border: 1px solid var(--erp-line); border-radius: 12px; padding: 18px 24px; }
+  .erp-detail summary { font-size: 15px; }
+  .erp-detail .erp-line-controls { padding: 14px 0 0; border: 0; }
+  .erp-product-picker, .ledger-dialog { border-radius: 16px; }
+
+  /* Lists retain grouped document rows, fixed headers and scrolling. */
+  .erp-main:has(.ledger-page) { background: var(--erp-surface); }
+  .ledger-page { padding: 20px 20px 0; font-size: 14px; color: var(--erp-ink); }
+  .ledger-heading { padding: 0 4px 16px; background: transparent; }
+  .ledger-heading h1 { font-size: 23px; line-height: 1.4; }
+  .ledger-heading>span { font-size: 13px; color: var(--erp-muted); }
+  .ledger-querybar { padding: 16px; border: 1px solid var(--erp-line); border-radius: 12px; gap: 12px; }
+  .ledger-query, .ledger-create-actions { gap: 8px; }
+  .ledger-page button, .ledger-page .erp-button, .ledger-page input, .ledger-page select, .ledger-footer a { min-height: 36px; padding: 7px 11px; border-radius: 8px; border-color: #dbe3ef; }
+  .ledger-page .ledger-new { background: #376be6; border-color: #376be6; }
+  .ledger-page .ledger-new:hover { background: #2857c5; }
+  .ledger-advanced { padding: 16px; border-radius: 12px; margin-top: 10px; }
+  .ledger-body { margin: 16px 0 0; border: 1px solid var(--erp-line); border-radius: 12px 12px 0 0; }
+  .ledger-sheet { border: 0; border-radius: inherit; }
+  .ledger-actionbar { padding: 10px 12px; gap: 3px; min-height: 54px; }
+  .ledger-actionbar button, .ledger-actionbar a { font-size: 14px; padding: 6px 10px; border-radius: 7px; border-left: 0; }
+  .ledger-selection { font-size: 13px; color: #68788e; }
+  .ledger-icon { width: 16px; height: 16px; }
+  .ledger-table { font-size: 14px; color: var(--erp-ink); }
+  .ledger-table th, .ledger-table td { height: 40px; padding: 9px 12px; border-right-color: #edf1f6; border-bottom-color: #e4ebf3; }
+  .ledger-table th { font-size: 13px; font-weight: 600; background: #f1f5fa; color: #536981; }
+  .ledger-table .ledger-rowno { font-size: 12px; }
+  .ledger-select { width: 16px!important; height: 16px!important; }
+  .ledger-state.is-approved { color: #27804b; }
+  .ledger-state.is-pending { color: #b57216; }
+  .ledger-document:nth-of-type(even) { background: #f9fbfd; }
+  .ledger-total { background: #eef4ff; border-color: #dfe9fa; padding: 12px 16px; font-size: 13px; color: #34537d; }
+  .ledger-footer { font-size: 13px; color: #66768c; padding: 14px 16px; border: 1px solid var(--erp-line); border-radius: 0 0 12px 12px; margin-bottom: 16px; }
+  .ledger-categories { border-color: var(--erp-line); }
+  .ledger-categories h2 { font-size: 16px; }
+  .ledger-categories nav a { font-size: 14px; border-radius: 8px; }
+  .ledger-categories nav a[aria-current=page] { background: #eaf1ff; color: #285dcf; }
+  .ledger-mode, .erp-stock-note { font-size: 13px; }
+
+  @media(min-width:1800px) {
+    .erp-detail .erp-form-grid, .erp-detail .erp-detail-fields, .erp-detail .erp-document-summary dl { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  }
+  @media(max-width:1100px) {
+    .erp-detail .erp-form-grid, .erp-detail .erp-detail-fields, .erp-detail .erp-document-summary dl { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .ledger-querybar { flex-wrap: wrap; }
+  }
+  @media(max-width:700px) {
+    .workspace-sidebar { width: 112px; flex-basis: 112px; padding: 0 6px 8px; }
+    .workspace-brand { font-size: 16px; padding: 23px 7px; }
+    .workspace-category-button { padding: 12px 8px; font-size: 13px; gap: 7px; }
+    .workspace-nav-icon { width: 16px; height: 16px; }
+    .workspace-flyout { left: 112px; width: calc(100vw - 124px); max-width: none; }
+    .workspace-back { font-size: 12px; padding: 12px 6px; }
+    .workspace-topbar { padding: 10px 8px; height: 60px; flex-basis: 60px; }
+    .workspace-tab-label { max-width: 190px; font-size: 13px; }
+    .erp-main.erp-detail, .erp-embedded .erp-main.erp-detail { padding: 0 12px 24px; }
+    .erp-detail .erp-detail-heading { padding: 18px 16px 12px; border-radius: 12px; position: static; }
+    .erp-detail .erp-detail-heading h1 { font-size: 22px; overflow-wrap: anywhere; }
+    .erp-detail .erp-detail-actions { width: 100%; justify-content: flex-start; margin-left: 0; }
+    .erp-detail .erp-detail-section, .erp-detail .erp-panel { padding: 18px 16px; }
+    .erp-detail .erp-form-grid, .erp-detail .erp-detail-fields, .erp-detail .erp-document-summary dl { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 16px; }
+    .erp-detail .erp-toolbar { flex-wrap: wrap; padding: 0 0 14px; }
+    .erp-detail .erp-toolbar p { padding: 0; }
+    .ledger-page { padding: 14px 10px 0; }
+    .ledger-querybar { padding: 12px; }
+    .ledger-footer { padding: 10px; }
+  }
+  @media(max-width:480px) {
+    .erp-workspace { flex-direction: column; }
+    .workspace-sidebar { width: 100%; flex: 0 0 auto; padding: 8px; }
+    .workspace-brand, .workspace-back { display: none; }
+    .workspace-sidebar nav { display: flex; gap: 4px; padding: 0; overflow-x: auto; }
+    .workspace-category-button { min-height: 40px; padding: 10px 12px; font-size: 14px; white-space: nowrap; }
+    .workspace-nav-icon { display: none; }
+    .workspace-flyout { left: 8px; top: 60px; width: calc(100vw - 16px); max-width: none; border-radius: 12px; }
+    .workspace-main { min-height: 0; }
+    .erp-detail .erp-form-grid, .erp-detail .erp-detail-fields, .erp-detail .erp-document-summary dl { grid-template-columns: minmax(0,1fr); }
+    .erp-detail .erp-detail-fields.erp-contract-terms { grid-template-columns: minmax(0,1fr); }
+    .erp-detail .erp-detail-actions { gap: 8px; }
+    .erp-detail .erp-detail-actions .erp-button, .erp-detail .erp-detail-actions button { padding: 9px 11px; }
+    .erp-detail .erp-detail-nav { gap: 6px; }
+    .erp-detail .erp-detail-nav button { padding: 8px 10px; }
+    .ledger-heading h1 { font-size: 21px; }
+    .ledger-query { flex-wrap: wrap; width: 100%; }
+    .ledger-query input[name=q] { width: 100%; }
+    .ledger-create-actions { flex-wrap: wrap; }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    button, .erp-button, .workspace-category-button { transition: none; }
+  }
+}

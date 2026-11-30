@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>我的工作台 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body class="employee-page account-workbench-page">
+    {% import "_tool_macros.html" as tool_macros with context %}
+    {% set primary_tools = workbench_recent_tools if workbench_recent_tools else workbench_fallback_tools %}
+    <div class="page-shell employee-shell">
+      {% include "_auth_bar.html" %}
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <header class="employee-page-header">
+        <div>
+          <p class="breadcrumb-line"><a class="back-link" href="{{ url_for('index') }}">首页</a><span>/</span><span>我的工作台</span></p>
+          <h1>我的工作台</h1>
+          <p>{{ auth_user_name }}，这里是你最近用过的工具和文件。</p>
+        </div>
+        <div class="employee-header-actions">
+          <a class="employee-icon-link" href="{{ url_for('index') }}"><i data-lucide="home"></i><span>返回首页</span></a>
+          <a class="employee-icon-link" href="{{ url_for('account_history') }}"><i data-lucide="history"></i><span>完整记录</span></a>
+        </div>
+      </header>
+
+      <section class="employee-metric-grid">
+        <article><span>置顶工具</span><strong>{{ workbench_pinned_tools|length }}</strong></article>
+        <article><span>{{ '最近工具' if workbench_recent_tools else '推荐工具' }}</span><strong>{{ primary_tools|length }}</strong></article>
+        <article><span>生成文件</span><strong>{{ workbench_generated_files|length }}</strong></article>
+        <article><span>上传原件</span><strong>{{ workbench_uploads|length }}</strong></article>
+      </section>
+
+      <main class="employee-main-grid">
+        <div class="employee-primary-stack">
+          {% if workbench_pinned_tools %}
+          <section class="employee-panel">
+            <div class="employee-panel-head">
+              <div>
+                <p class="panel-label">PINNED</p>
+                <h2>我的置顶</h2>
+              </div>
+            </div>
+            <div class="employee-tool-row-list">
+              {% for tool in workbench_pinned_tools %}
+              <article class="employee-tool-entry">
+                <a class="employee-tool-row" href="{{ tool.route }}">
+                  <span class="employee-tool-icon"><i data-lucide="pin"></i></span>
+                  <span>
+                    <strong>{{ tool.name }}</strong>
+                    <small>{{ tool.department_name }} · {{ tool.status }}</small>
+                  </span>
+                  <i data-lucide="arrow-up-right"></i>
+                </a>
+                {{ tool_macros.pin_form(tool) }}
+              </article>
+              {% endfor %}
+            </div>
+          </section>
+          {% endif %}
+
+          <section class="employee-panel">
+            <div class="employee-panel-head">
+              <div>
+                <p class="panel-label">{{ 'RECENT' if workbench_recent_tools else 'RECOMMENDED' }}</p>
+                <h2>{{ '最近使用工具' if workbench_recent_tools else '推荐工具' }}</h2>
+              </div>
+            </div>
+            <div class="employee-tool-row-list">
+              {% if primary_tools %}
+                {% for tool in primary_tools %}
+                <article class="employee-tool-entry">
+                  <a class="employee-tool-row" href="{{ tool.route }}">
+                    <span class="employee-tool-icon"><i data-lucide="{{ 'history' if workbench_recent_tools else 'sparkles' }}"></i></span>
+                    <span>
+                      <strong>{{ tool.name }}</strong>
+                      <small>{{ tool.department_name }} · {{ tool.status }}</small>
+                    </span>
+                    <i data-lucide="arrow-up-right"></i>
+                  </a>
+                  {{ tool_macros.pin_form(tool) }}
+                </article>
+                {% endfor %}
+              {% else %}
+                <div class="employee-empty-state">
+                  <i data-lucide="wrench"></i>
+                  <strong>暂无可展示工具</strong>
+                  <span>回到首页先打开一个工具。</span>
+                </div>
+              {% endif %}
+            </div>
+          </section>
+
+          <section class="employee-files-grid">
+            <section class="employee-panel">
+              <div class="employee-panel-head">
+                <div>
+                  <p class="panel-label">OUTPUTS</p>
+                  <h2>最近生成文件</h2>
+                </div>
+              </div>
+              <div class="employee-table-wrap">
+                <table class="employee-table">
+                  <thead>
+                    <tr>
+                      <th>时间</th>
+                      <th>工具</th>
+                      <th>文件名</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% if workbench_generated_files %}
+                      {% for item in workbench_generated_files %}
+                      <tr>
+                        <td>{{ item.created_at|datetime_human }}</td>
+                        <td>{{ item.tool_name or item.tool_key }}</td>
+                        <td>{{ item.output_name }}</td>
+                        <td><a class="employee-table-action" href="{{ url_for('account_generated_download', file_id=item.id) }}">下载</a></td>
+                      </tr>
+                      {% endfor %}
+                    {% else %}
+                      <tr><td colspan="4">还没有生成文件。</td></tr>
+                    {% endif %}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="employee-panel">
+              <div class="employee-panel-head">
+                <div>
+                  <p class="panel-label">UPLOADS</p>
+                  <h2>最近上传原件</h2>
+                </div>
+              </div>
+              <div class="employee-table-wrap">
+                <table class="employee-table">
+                  <thead>
+                    <tr>
+                      <th>时间</th>
+                      <th>工具</th>
+                      <th>文件名</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% if workbench_uploads %}
+                      {% for item in workbench_uploads %}
+                      <tr>
+                        <td>{{ item.created_at|datetime_human }}</td>
+                        <td>{{ item.tool_name or item.tool_key }}</td>
+                        <td>{{ item.original_name }}</td>
+                        <td><a class="employee-table-action" href="{{ url_for('account_upload_download', upload_id=item.id) }}">下载</a></td>
+                      </tr>
+                      {% endfor %}
+                    {% else %}
+                      <tr><td colspan="4">还没有上传原件。</td></tr>
+                    {% endif %}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+        </div>
+
+        <aside class="employee-rail">
+          <section class="employee-rail-card">
+            <div class="employee-rail-head">
+              <h2>个人邮箱</h2>
+              <a href="{{ url_for('account_mailbox') }}">打开</a>
+            </div>
+            <div class="employee-link-list">
+              <a href="{{ url_for('account_mailbox') }}">
+                <i data-lucide="mail"></i>
+                <span>
+                  {% if workbench_mailbox.configured %}
+                    {{ workbench_mailbox.email_address }} · 未读 {{ workbench_mailbox.unread_count }} 封
+                  {% elif workbench_mailbox.available %}
+                    连接我的263邮箱
+                  {% else %}
+                    邮箱接入暂未启用
+                  {% endif %}
+                </span>
+              </a>
+            </div>
+          </section>
+
+          <section class="employee-rail-card">
+            <div class="employee-rail-head">
+              <h2>快捷入口</h2>
+            </div>
+            <div class="employee-link-list">
+              <a href="{{ url_for('tool_page', tool_id='assistant') }}"><i data-lucide="bot"></i><span>AI 问答</span></a>
+              <a href="{{ url_for('account_history') }}"><i data-lucide="archive"></i><span>完整记录</span></a>
+              <a href="{{ url_for('account_password') }}"><i data-lucide="key-round"></i><span>修改密码</span></a>
+              {% if auth_is_admin %}
+              <a href="{{ url_for('admin_users') }}"><i data-lucide="shield-check"></i><span>管理员后台</span></a>
+              {% endif %}
+            </div>
+          </section>
+
+          <section class="employee-rail-card">
+            <div class="employee-rail-head">
+              <h2>最近 AI</h2>
+              <a href="{{ url_for('account_history') }}">全部</a>
+            </div>
+            <div class="employee-ai-list">
+              {% if workbench_ai_events %}
+                {% for item in workbench_ai_events[:4] %}
+                <article>
+                  <strong>{{ item.prompt_text }}</strong>
+                  <span>{{ item.created_at|datetime_human }} · {{ item.model or '本地推荐' }}</span>
+                </article>
+                {% endfor %}
+              {% else %}
+                <div class="employee-empty-state employee-empty-state-compact">
+                  <i data-lucide="bot"></i>
+                  <strong>暂无 AI 记录</strong>
+                </div>
+              {% endif %}
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+  </body>
+</html>

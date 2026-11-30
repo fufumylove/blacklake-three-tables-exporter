@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 482 95" role="img" aria-labelledby="title desc">
+  <title id="title">ORIENTGROW</title>
+  <desc id="desc">ORIENTGROW brand logo</desc>
+  <rect width="482" height="95" fill="#ffffff"/>
+  <g transform="translate(8 13)">
+    <circle cx="35" cy="35" r="34" fill="#07152b"/>
+    <path d="M2 41h67v7H2zM9 52h52v6H9zM17 62h36v5H17z" fill="#0b6fb6"/>
+    <path d="M35 7a28 28 0 0 0-28 28h56A28 28 0 0 0 35 7z" fill="#091a36"/>
+    <path d="M25 31c9 0 13-9 22-9 6 0 11 3 16 8v5H8v-4c5-5 10-8 17-8z" fill="#ffffff"/>
+    <path d="M10 38h50" stroke="#0b6fb6" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g fill="#125ca0" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900">
+    <text x="91" y="62" font-size="39" letter-spacing="1">ORIENTGROW</text>
+  </g>
+</svg>

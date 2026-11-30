@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 使用记录 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260617-admin-pagination-3') }}" defer></script>
+  </head>
+  <body class="admin-console-page">
+    {% macro render_ai_log_card(item) %}
+    <article class="admin-account-card admin-log-card">
+      <div class="admin-account-top">
+        <div class="admin-account-identity">
+          <h3>{{ item.display_name or item.username or '匿名用户' }}</h3>
+          <p class="admin-account-subline">{{ item.channel_label }} / {{ item.model or '本地推荐模式' }}</p>
+        </div>
+        <div class="mini-tags admin-tag-group">
+          <span>{{ item.channel_group }}</span>
+          <span>{{ '已登录账号' if item.username else '匿名访客' }}</span>
+          <span>{{ item.department_id|department_name }}</span>
+          <span>{{ item.created_at|datetime_human }}</span>
+        </div>
+      </div>
+      <div class="admin-log-grid">
+        <section class="admin-form-panel">
+          <p class="panel-label">INPUT</p>
+          <h3>{{ item.prompt_title }}</h3>
+          <p>{{ item.prompt_text }}</p>
+        </section>
+        <section class="admin-form-panel">
+          <p class="panel-label">OUTPUT</p>
+          <h3>{{ item.answer_title }}</h3>
+          <p>{{ item.answer_text }}</p>
+        </section>
+      </div>
+    </article>
+    {% endmacro %}
+    {% macro render_ai_pagination(pagination, label) %}
+    {% if pagination.total_pages > 1 %}
+    <nav class="admin-pagination" aria-label="{{ label }}">
+      <span class="admin-pagination-summary">第 {{ pagination.page }} / {{ pagination.total_pages }} 页，共 {{ pagination.total }} 条</span>
+      <div class="admin-pagination-links">
+        {% if pagination.has_prev %}
+        <a class="tool-link ghost-link" href="{{ pagination.prev_url }}">上一页</a>
+        {% else %}
+        <span class="tool-link ghost-link is-disabled">上一页</span>
+        {% endif %}
+        {% if pagination.show_first %}
+        <a class="tool-link ghost-link" href="{{ pagination.first_url }}">1</a>
+        {% endif %}
+        {% if pagination.show_first_gap %}
+        <span class="admin-pagination-gap">...</span>
+        {% endif %}
+        {% for page_item in pagination.page_items %}
+        <a class="tool-link ghost-link {% if page_item.number == pagination.page %}is-active{% endif %}" href="{{ page_item.url }}">{{ page_item.number }}</a>
+        {% endfor %}
+        {% if pagination.show_last_gap %}
+        <span class="admin-pagination-gap">...</span>
+        {% endif %}
+        {% if pagination.show_last %}
+        <a class="tool-link ghost-link" href="{{ pagination.last_url }}">{{ pagination.total_pages }}</a>
+        {% endif %}
+        {% if pagination.has_next %}
+        <a class="tool-link ghost-link" href="{{ pagination.next_url }}">下一页</a>
+        {% else %}
+        <span class="tool-link ghost-link is-disabled">下一页</span>
+        {% endif %}
+      </div>
+    </nav>
+    {% endif %}
+    {% endmacro %}
+    <div class="page-shell">
+      {% include "_admin_nav.html" %}
+
+      <section class="auth-card auth-card-wide admin-console-card">
+        <div class="admin-page-header">
+          <div class="admin-page-title">
+            <p class="panel-label">AI LOGS</p>
+            <h1>AI 使用记录</h1>
+            <p class="directory-copy">普通问答和包装 AI Review 分开看，后台审计时不会把设计稿预审误当成用户聊天。</p>
+          </div>
+          <div class="admin-summary-row">
+            <article class="admin-metric">
+              <span>问答记录</span>
+              <strong>{{ ai_pagination.total }}</strong>
+              <small>全部记录</small>
+            </article>
+            <article class="admin-metric">
+              <span>业务 AI</span>
+              <strong>{{ workflow_ai_pagination.total }}</strong>
+              <small>全部记录</small>
+            </article>
+            <article class="admin-metric">
+              <span>包装 Review</span>
+              <strong>{{ packaging_review_count }}</strong>
+              <small>已单独归类</small>
+            </article>
+          </div>
+        </div>
+
+        <details class="admin-panel admin-collapsible-panel" id="ai-conversations" open>
+          <summary class="admin-panel-head admin-collapsible-summary">
+            <div>
+              <p class="panel-label">RECENT CONVERSATIONS</p>
+              <h2>AI 问答</h2>
+              <p>
+                这里仅保留用户主动使用 AI 问答助手产生的提问和回答。
+                {% if ai_pagination.total %}
+                当前显示第 {{ ai_pagination.start }}-{{ ai_pagination.end }} 条。
+                {% else %}
+                暂无记录。
+                {% endif %}
+              </p>
+            </div>
+            <span class="tool-link ghost-link admin-collapsible-action">
+              <span class="admin-collapsible-hide">收起</span>
+              <span class="admin-collapsible-show">展开</span>
+            </span>
+          </summary>
+          <div class="admin-account-stack">
+            {% if ai_events %}
+              {% for item in ai_events %}
+              {{ render_ai_log_card(item) }}
+              {% endfor %}
+            {% else %}
+              <div class="chat-empty admin-empty-state">
+                <h3>还没有 AI 记录</h3>
+                <p>等用户开始使用 AI 问答助手后，这里会自动出现对应问答。</p>
+              </div>
+            {% endif %}
+          </div>
+          {{ render_ai_pagination(ai_pagination, 'AI 问答分页') }}
+        </details>
+
+        <details class="admin-panel admin-collapsible-panel" id="workflow-ai" open>
+          <summary class="admin-panel-head admin-collapsible-summary">
+            <div>
+              <p class="panel-label">WORKFLOW AI</p>
+              <h2>业务 AI / AI Review</h2>
+              <p>
+                包装设计稿 AI Review、Checklist 生成、邮件 Agent 等流程型 AI 记录放在这里，不再混入普通问答。
+                {% if workflow_ai_pagination.total %}
+                当前显示第 {{ workflow_ai_pagination.start }}-{{ workflow_ai_pagination.end }} 条。
+                {% else %}
+                暂无记录。
+                {% endif %}
+              </p>
+            </div>
+            <span class="tool-link ghost-link admin-collapsible-action">
+              <span class="admin-collapsible-hide">收起</span>
+              <span class="admin-collapsible-show">展开</span>
+            </span>
+          </summary>
+          <div class="admin-account-stack">
+            {% if workflow_ai_events %}
+              {% for item in workflow_ai_events %}
+              {{ render_ai_log_card(item) }}
+              {% endfor %}
+            {% else %}
+              <div class="chat-empty admin-empty-state">
+                <h3>还没有业务 AI 记录</h3>
+                <p>包装设计稿重新预审或其它业务 AI 运行后，会显示在这个分类里。</p>
+              </div>
+            {% endif %}
+          </div>
+          {{ render_ai_pagination(workflow_ai_pagination, '业务 AI 分页') }}
+        </details>
+      </section>
+    </div>
+  </body>
+</html>

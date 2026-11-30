@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f3f8fb">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23087f83'/%3E%3Cpath d='M19 35h26M23 25h18M27 45h10' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>系统更新中｜阿拉秀工具站</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f3f8fb;
+      --page-accent: #e6f2f3;
+      --surface: rgba(255, 255, 255, 0.94);
+      --ink: #16324a;
+      --muted: #607286;
+      --line: #dbe6ec;
+      --brand: #087f83;
+      --brand-dark: #05666a;
+      --brand-soft: #e4f4f3;
+      --safe: #21735d;
+      --safe-soft: #edf8f3;
+      --shadow: 0 28px 70px rgba(28, 64, 87, 0.13), 0 4px 18px rgba(28, 64, 87, 0.06);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      background: var(--page);
+    }
+
+    body {
+      min-width: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+      overflow-x: hidden;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 12%, rgba(26, 151, 146, 0.13), transparent 30rem),
+        radial-gradient(circle at 90% 88%, rgba(73, 125, 171, 0.11), transparent 34rem),
+        linear-gradient(145deg, #f8fbfd 0%, var(--page) 48%, var(--page-accent) 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body::before,
+    body::after {
+      position: fixed;
+      z-index: 0;
+      width: 20rem;
+      height: 20rem;
+      border: 1px solid rgba(8, 127, 131, 0.09);
+      border-radius: 50%;
+      content: "";
+      pointer-events: none;
+    }
+
+    body::before {
+      top: -11rem;
+      right: -8rem;
+      box-shadow: 0 0 0 3rem rgba(8, 127, 131, 0.025), 0 0 0 7rem rgba(8, 127, 131, 0.018);
+    }
+
+    body::after {
+      bottom: -13rem;
+      left: -9rem;
+      box-shadow: 0 0 0 4rem rgba(50, 104, 151, 0.02);
+    }
+
+    .maintenance-card {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 720px);
+      overflow: hidden;
+      border: 1px solid rgba(219, 230, 236, 0.95);
+      border-radius: 28px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .accent-line {
+      width: 100%;
+      height: 5px;
+      background: linear-gradient(90deg, #087f83 0%, #36aaa4 48%, #5e93bf 100%);
+    }
+
+    .card-body {
+      padding: clamp(36px, 7vw, 60px);
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      margin: 0 0 24px;
+      padding: 6px 12px;
+      border: 1px solid #cce6e5;
+      border-radius: 999px;
+      color: var(--brand-dark);
+      background: var(--brand-soft);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .status-icon {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 28px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #cce5e5;
+      border-radius: 26px;
+      color: var(--brand);
+      background: linear-gradient(145deg, #f4fbfb, #e2f3f2);
+      box-shadow: 0 16px 34px rgba(8, 127, 131, 0.14);
+    }
+
+    .status-icon::after {
+      position: absolute;
+      right: -5px;
+      bottom: -5px;
+      width: 25px;
+      height: 25px;
+      border: 4px solid #fff;
+      border-radius: 50%;
+      background: #2fa37e;
+      box-shadow: 0 4px 10px rgba(33, 115, 93, 0.22);
+      content: "";
+    }
+
+    .status-icon svg {
+      width: 52px;
+      height: 52px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--ink);
+      font-size: clamp(32px, 6vw, 46px);
+      font-weight: 750;
+      line-height: 1.18;
+      letter-spacing: -0.035em;
+    }
+
+    .lead {
+      max-width: 520px;
+      margin: 22px auto 0;
+      color: #425d73;
+      font-size: clamp(16px, 2.5vw, 19px);
+      line-height: 1.8;
+    }
+
+    .data-note {
+      max-width: 520px;
+      margin: 28px auto 0;
+      padding: 16px 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border: 1px solid #d7ece3;
+      border-radius: 16px;
+      color: #335e51;
+      background: var(--safe-soft);
+      text-align: left;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.65;
+    }
+
+    .data-note svg {
+      width: 22px;
+      height: 22px;
+      margin-top: 2px;
+      flex: 0 0 auto;
+      color: var(--safe);
+    }
+
+    .actions {
+      margin-top: 30px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .refresh-button {
+      min-width: 168px;
+      min-height: 48px;
+      padding: 12px 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border: 1px solid var(--brand);
+      border-radius: 13px;
+      color: #fff;
+      background: var(--brand);
+      box-shadow: 0 10px 20px rgba(8, 127, 131, 0.18);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1;
+      text-decoration: none;
+      transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease,
+        transform 160ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .refresh-button:hover {
+      border-color: var(--brand-dark);
+      background: var(--brand-dark);
+      box-shadow: 0 12px 24px rgba(5, 102, 106, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .refresh-button:active {
+      transform: translateY(0);
+    }
+
+    .refresh-button:focus-visible {
+      outline: 3px solid rgba(8, 127, 131, 0.28);
+      outline-offset: 4px;
+    }
+
+    .refresh-button svg {
+      width: 19px;
+      height: 19px;
+      flex: 0 0 auto;
+    }
+
+    .hint {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+          max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      }
+
+      .maintenance-card {
+        border-radius: 22px;
+      }
+
+      .card-body {
+        padding: 34px 24px 32px;
+      }
+
+      .eyebrow {
+        margin-bottom: 20px;
+      }
+
+      .status-icon {
+        width: 80px;
+        height: 80px;
+        margin-bottom: 24px;
+        border-radius: 23px;
+      }
+
+      .status-icon svg {
+        width: 46px;
+        height: 46px;
+      }
+
+      .lead {
+        margin-top: 18px;
+        line-height: 1.72;
+      }
+
+      .data-note {
+        margin-top: 24px;
+        padding: 14px 15px;
+        gap: 10px;
+      }
+
+      .actions {
+        margin-top: 26px;
+      }
+
+      .refresh-button {
+        width: 100%;
+      }
+    }
+
+    @media (max-height: 680px) and (min-width: 521px) {
+      .card-body {
+        padding-top: 30px;
+        padding-bottom: 30px;
+      }
+
+      .eyebrow,
+      .status-icon {
+        margin-bottom: 18px;
+      }
+
+      .status-icon {
+        width: 76px;
+        height: 76px;
+      }
+
+      .lead {
+        margin-top: 14px;
+      }
+
+      .data-note,
+      .actions {
+        margin-top: 18px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .refresh-button {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="maintenance-card" aria-labelledby="maintenance-title" aria-describedby="maintenance-description data-safety">
+    <div class="accent-line" aria-hidden="true"></div>
+    <div class="card-body">
+      <p class="eyebrow">阿拉秀工具站 · 维护通知</p>
+
+      <div class="status-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="11" y="12" width="42" height="40" rx="10" stroke="currentColor" stroke-width="3.2"/>
+          <path d="M20 25h24M20 35h15" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="44" cy="35" r="3" fill="currentColor"/>
+          <path d="M23 45h18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <h1 id="maintenance-title">系统更新中</h1>
+      <p class="lead" id="maintenance-description">我们正在升级工具站和产品资料库，暂时无法使用。</p>
+
+      <div class="data-note" id="data-safety" role="status">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 3 20 7v5c0 4.7-3.2 7.8-8 9-4.8-1.2-8-4.3-8-9V7l8-4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="m8.6 12.1 2.1 2.1 4.8-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>您的数据不会受到影响，请稍后刷新页面。</span>
+      </div>
+
+      <div class="actions">
+        <a class="refresh-button" href="" aria-label="刷新当前页面，检查系统是否恢复">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>刷新页面</span>
+        </a>
+      </div>
+
+      <p class="hint">系统恢复后，刷新即可继续使用。</p>
+    </div>
+  </main>
+</body>
+</html>

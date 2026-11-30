@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>包装确认人员 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body class="admin-console-page">
+    <div class="page-shell">
+      {% include "_admin_nav.html" %}
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <section class="auth-card auth-card-wide admin-console-card">
+        <div class="admin-page-header">
+          <div class="admin-page-title">
+            <p class="panel-label">PACKAGING REVIEWERS</p>
+            <h1>包装确认人员</h1>
+            <p class="directory-copy">维护包装设计稿确认工具里可被指定的审核部门、人员和显示顺序；保存后，新建稿件和重新选择审核人都会按这里显示。</p>
+          </div>
+          <div class="admin-summary-row">
+            <article class="admin-metric">
+              <span>已配置部门</span>
+              <strong>{{ packaging_member_admin.configured_count }}</strong>
+              <small>未配置 {{ packaging_member_admin.unconfigured_count }}</small>
+            </article>
+            <article class="admin-metric">
+              <span>可选人员</span>
+              <strong>{{ packaging_member_admin.selected_total }}</strong>
+              <small>部门启用 {{ packaging_member_admin.department_total }}</small>
+            </article>
+            <article class="admin-metric">
+              <span>正式机器人</span>
+              <strong>{{ packaging_manual_notify.bot.status_label }}</strong>
+              <small>{{ packaging_manual_notify.bot.ready_label }}</small>
+            </article>
+            <article class="admin-metric">
+              <span>待办催办</span>
+              <strong>{{ packaging_manual_notify.pending_count }}</strong>
+              <small>到点 {{ packaging_manual_notify.due_count }}</small>
+            </article>
+          </div>
+        </div>
+
+        {% include "_packaging_manual_notify_panel.html" %}
+
+        <section class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">SCOPE</p>
+              <h2>审核部门范围</h2>
+              <p>部门按数字从小到大排列；人员可在每个部门卡片里用上移/下移调整，未配置白名单的部门会继续显示该部门所有启用账号。</p>
+            </div>
+            <a class="tool-link ghost-link" href="{{ packaging_member_admin.open_tool_route }}">打开包装确认</a>
+          </div>
+          <form class="admin-packaging-order-form" action="{{ url_for('admin_packaging_approval') }}" method="post">
+            <input type="hidden" name="action" value="role_order" />
+            <div class="admin-packaging-role-order-grid">
+              {% for role in packaging_member_admin.roles %}
+              <label class="admin-packaging-order-field">
+                <span>{{ role.label }}</span>
+                <input class="text-input" type="number" name="role_sort_order_{{ role.key }}" value="{{ role.sort_order }}" min="1" step="1" />
+              </label>
+              {% endfor %}
+            </div>
+            <div class="admin-governance-actions admin-packaging-actions">
+              <p class="admin-governance-source">保存后，包装确认里的部门标签、审核人选择和后台卡片都会按这个顺序显示。</p>
+              <button class="tool-button tool-button-inline" type="submit">保存部门顺序</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="admin-packaging-role-list">
+          {% for role in packaging_member_admin.roles %}
+          <article class="admin-panel admin-packaging-role-card" id="{{ role.anchor }}" data-admin-packaging-member-form>
+            <div class="admin-panel-head">
+              <div>
+                <p class="panel-label">{{ role.key }} / {{ role.department_name }}</p>
+                <h2>{{ role.label }}</h2>
+                <p>{{ '已按白名单展示' if role.is_configured else '默认展示本部门全部启用账号' }}；最后调整：{{ role.setting.updated_at|datetime_human if role.setting else '尚未配置' }}{% if role.setting and role.setting.updated_by_name %} · {{ role.setting.updated_by_name }}{% endif %}</p>
+              </div>
+              <div class="mini-tags">
+                <span>部门 {{ role.department_user_count }} 人</span>
+                <span><b data-admin-packaging-selected-count>{{ role.selected_count }}</b> 人可选</span>
+                <span>部门顺序 {{ role.sort_order }}</span>
+                <span>{{ '白名单' if role.is_configured else '默认' }}</span>
+              </div>
+            </div>
+
+            <form class="admin-packaging-member-form" action="{{ url_for('admin_packaging_approval') }}" method="post">
+              <input type="hidden" name="action" value="members" />
+              <input type="hidden" name="role_key" value="{{ role.key }}" />
+              <div class="admin-packaging-toolbar">
+                <label class="tool-search-field admin-packaging-search">
+                  <i data-lucide="search"></i>
+                  <input class="text-input" type="search" placeholder="搜索姓名、账号、岗位或钉钉信息" data-admin-packaging-search />
+                </label>
+                <div class="admin-packaging-toolbar-actions">
+                  <button class="tool-link ghost-link" type="button" data-admin-packaging-select-all>全选</button>
+                  <button class="tool-link ghost-link" type="button" data-admin-packaging-clear>清空</button>
+                </div>
+              </div>
+
+              <p class="admin-governance-source admin-packaging-order-note">显示顺序按当前卡片从上到下、从左到右保存；用上移/下移调整后再保存。</p>
+
+              <div class="admin-packaging-member-grid" data-admin-packaging-member-grid>
+                {% for user in role.users %}
+                <div class="admin-packaging-member-card" data-admin-packaging-member data-search="{{ user.search_text }}">
+                  <label class="admin-packaging-member-option">
+                    <input type="checkbox" name="member_user_ids" value="{{ user.id }}" {% if user.enabled %}checked{% endif %} />
+                    <input type="hidden" name="member_sort_order_{{ user.id }}" value="{{ loop.index }}" data-admin-packaging-order-input />
+                    <span class="admin-packaging-order-badge" data-admin-packaging-order>{{ loop.index }}</span>
+                    <span class="admin-packaging-member-main">
+                      <strong>{{ user.label or user.display_name or user.username }}</strong>
+                      <small>{{ user.username }}{% if user.job_title %} · {{ user.job_title }}{% endif %}</small>
+                    </span>
+                  </label>
+                  <span class="admin-packaging-member-meta admin-packaging-dingtalk-status is-{{ user.dingtalk_status_mode }}">
+                    {{ user.dingtalk_status_label }}
+                  </span>
+                  <span class="admin-packaging-order-actions">
+                    <button type="button" data-admin-packaging-move="up" aria-label="上移 {{ user.label or user.display_name or user.username }}"><i data-lucide="chevron-up"></i></button>
+                    <button type="button" data-admin-packaging-move="down" aria-label="下移 {{ user.label or user.display_name or user.username }}"><i data-lucide="chevron-down"></i></button>
+                  </span>
+                </div>
+                {% else %}
+                <div class="tool-search-empty admin-packaging-empty">
+                  <h3>这个部门还没有启用账号</h3>
+                  <p>先在账号管理里把同事设置到 {{ role.department_name }} 部门。</p>
+                </div>
+                {% endfor %}
+              </div>
+
+              <div class="tool-search-empty admin-packaging-filter-empty" data-admin-packaging-empty hidden>
+                <h3>没有匹配的人员</h3>
+                <p>换一个关键词试试。</p>
+              </div>
+
+              <div class="admin-governance-actions admin-packaging-actions">
+                <p class="admin-governance-source">保存 {{ role.label }} 后，包装设计稿里该组只显示当前勾选人员。</p>
+                <button class="tool-button tool-button-inline" type="submit">保存 {{ role.label }}</button>
+              </div>
+            </form>
+          </article>
+          {% endfor %}
+        </section>
+      </section>
+    </div>
+  </body>
+</html>

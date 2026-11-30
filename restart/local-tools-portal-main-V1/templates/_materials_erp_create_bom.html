@@ -1,0 +1,17 @@
+{% from '_materials_erp_entry_fields.html' import choice, number %}
+<form method="post" action="{{ url_for('materials_erp_v2_production',view='bom') }}" class="erp-create-form" data-has-submitted="{{ '1' if form_error else '0' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="erp-form-grid">
+    <label>成品{{ choice('product_id','成品',products,values.get('product_id',''),required=true) }}</label>
+    <label>版本<input name="version" value="{{ values.get('version','') }}" required autocomplete="off"></label>
+  </div>
+  <p class="erp-hint">填写每件成品所需的物料用量。保存后为未审核，审核后可用于生产任务。</p>
+  <div class="erp-create-scroll"><table class="admin-table"><thead><tr><th>物料</th><th>每件用量</th><th>操作</th></tr></thead>
+    <tbody data-entry-lines data-max-lines="500">{% for row in entries %}<tr>
+      <td>{{ choice('material_id','物料',products,row.get('material_id','')) }}</td>
+      <td>{{ number('usage','每件用量',row.get('usage','')) }}</td>
+      <td><button type="button" data-remove-line>移除</button></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="erp-create-footer"><button type="button" data-add-entry-line>增加明细</button><span class="erp-hint">空白行不会保存</span><button class="primary" name="action" value="新建BOM">保存 BOM</button></div>
+</form>

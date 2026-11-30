@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-3') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='packaging_list.css', v='20260917-list-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260902-tool-sidebar-2') }}" defer></script>
+  </head>
+  <body class="proof-app{% if packaging_approval.current_project %} proof-viewer-mode{% endif %}" data-proof-notifications-route="{{ packaging_approval.notifications_route }}" data-proof-notification-read-route="{{ packaging_approval.notification_read_route }}">
+    {% set current = packaging_approval.current_project %}
+    {% set review_roles = packaging_approval.review_roles|default(packaging_approval.roles) %}
+    {% set comment_roles = packaging_approval.comment_roles|default([]) %}
+    {% set reviewer_options_by_role = packaging_approval.user_options_by_role|default({}) %}
+    {% if current %}
+    <main
+      class="proof-viewer-shell"
+      data-proof-viewer-shell
+      data-proof-activity-route="{{ current.activity_route }}"
+      data-proof-current-page="{{ current.selected_page_number }}"
+      data-proof-page-count="{{ current.selected_page_count }}"
+      data-proof-ai-review-autostart="{% if current.ai_review_auto_start %}1{% else %}0{% endif %}"
+      data-proof-ai-review-running="{% if current.ai_review_running %}1{% else %}0{% endif %}"
+      data-proof-ai-review-status-route="{{ current.ai_review_status_route }}"
+    >
+      {% set selected = current.selected_version or current.current_version %}
+      {% set default_comment_version_id = current.current_version.id if current.current_version else current.selected_version_id %}
+      {% set default_comment_version_id_text = default_comment_version_id|string if default_comment_version_id else '' %}
+      <header class="proof-viewer-top">
+        <a class="proof-brand" href="{{ packaging_approval.home_route }}">
+          {% if homepage_brand_image %}
+          <img src="{{ url_for('static', filename=homepage_brand_image) }}" alt="{{ homepage_brand_alt or company_name }}" />
+          {% else %}
+          <strong>{{ company_name }}</strong>
+          {% endif %}
+        </a>
+        <a class="proof-return-portal proof-return-home-viewer" href="{{ packaging_approval.home_route }}"><i data-lucide="arrow-left"></i><span>返回项目列表</span></a>
+        <a class="proof-return-portal proof-return-home-viewer" href="{{ url_for('index') }}"><i data-lucide="house"></i><span>工作台首页</span></a>
+        <a class="proof-title-link" href="{{ packaging_approval.home_route }}">{{ current.title }}</a>
+        <details class="proof-workflow-menu">
+        <summary class="proof-viewer-status">
+          <span class="is-green">{{ current.summary.approved_count }}</span>
+          <i class="is-green" data-lucide="thumbs-up"></i>
+          <span class="is-red">{{ current.summary.revision_count }}</span>
+          <i class="is-red" data-lucide="pencil"></i>
+          <span>{{ current.comments|length }}</span>
+          <i data-lucide="circle-help"></i>
+          <span>{{ current.summary.reviewer_done_count }}/{{ current.summary.reviewer_total_count }}</span>
+          <i class="is-progress" data-lucide="circle"></i>
+        </summary>
+        <div class="proof-workflow-popover">
+          <strong>内部审批状态</strong>
+          <div class="proof-workflow-people">
+            {% for person in current.summary.reviewer_people %}
+            <span class="proof-workflow-person is-{{ person.status_key }}">
+              <b>{{ person.name }}</b>
+              <em>{{ person.role_label }} · {{ person.status_label }}{% if person.deadline_label %} · {{ person.deadline_label }}{% endif %}</em>
+            </span>
+            {% endfor %}
+          </div>
+          <small>按指定审核人显示：绿色已通过，灰色待审批，红色为请求修改。</small>
+          {% if current.deadline %}
+          <small class="proof-deadline-note">截止 {{ current.deadline.due_label }} · {{ current.summary.reviewer_done_count }}/{{ current.summary.reviewer_total_count }} 人已处理</small>
+          {% endif %}
+        </div>
+        </details>
+        {% if current.deadline %}
+        <span class="proof-deadline-pill is-{{ current.deadline.status_key }}" data-proof-countdown="{{ current.deadline.due_at }}" data-proof-countdown-mode="workday" data-proof-countdown-complete="{% if current.deadline.is_complete %}1{% else %}0{% endif %}" data-proof-countdown-static="{% if current.deadline.is_static %}1{% else %}0{% endif %}" data-proof-countdown-done="{{ current.deadline.reviewer_done_count }}" data-proof-countdown-total="{{ current.deadline.reviewer_total_count }}">
+          <i data-lucide="timer"></i>
+          <b data-proof-countdown-label>{{ current.deadline.label }}</b>
+        </span>
+        {% endif %}
+        <div class="proof-viewer-actions" aria-label="AI审稿操作">
+          {% if selected and current.can_interact %}
+          <button class="proof-ai-review-top-button" type="submit" form="proof-ai-review-form" title="AI审稿" aria-label="AI审稿" data-proof-ai-review-submit><i data-lucide="bot-message-square"></i><span>AI审稿</span></button>
+          {% elif selected %}
+          <button class="proof-ai-review-top-button" type="button" title="当前账号只读" aria-label="当前账号只读" disabled><i data-lucide="bot-message-square"></i><span>AI审稿</span></button>
+          {% else %}
+          <button class="proof-ai-review-top-button" type="button" title="还没有可审稿的设计稿" aria-label="还没有可审稿的设计稿" disabled><i data-lucide="bot-message-square"></i><span>AI审稿</span></button>
+          {% endif %}
+        </div>
+      </header>
+
+      {% if selected and current.can_interact %}
+      <form id="proof-ai-review-form" class="proof-ai-review-run-form" action="{{ current.ai_review_route }}" method="post" aria-hidden="true" data-proof-ai-review-form>
+        <input type="hidden" name="version_id" value="{{ selected.id }}" />
+      </form>
+      <form id="proof-ai-review-cancel-form" class="proof-ai-review-run-form" action="{{ current.ai_review_cancel_route }}" method="post" aria-hidden="true" data-proof-ai-review-cancel-form>
+        <input type="hidden" name="version_id" value="{{ selected.id }}" />
+      </form>
+      {% endif %}
+      <aside class="proof-floating-tools" aria-label="查看工具">
+        {% if current.can_comment %}
+        <div class="proof-mark-toolset" data-proof-mark-toolset>
+          <button type="button" title="红笔" data-proof-mark-button data-proof-mark-label="红笔" data-proof-mark-hint="红笔：单击稿件位置添加这个地方的评论；按住拖动可框出一片区域评论。" data-proof-help-title="红笔" data-proof-help-lines="单击添加这个位置的评论。|按住并拖动以框出一片区域评论。" aria-haspopup="true" aria-expanded="false"><i data-lucide="pen-line"></i></button>
+          <div class="proof-mark-options" aria-label="标注方式">
+            <div class="proof-mark-help" aria-hidden="true">
+              <strong data-proof-mark-help-title>红笔</strong>
+              <span data-proof-mark-help-line>单击添加这个位置的评论。</span>
+              <span data-proof-mark-help-line>按住并拖动以框出一片区域评论。</span>
+              <span data-proof-mark-help-line hidden></span>
+            </div>
+            <button type="button" data-proof-mark-tool="highlight" data-proof-mark-label="突出显示笔" data-proof-mark-hint="突出显示笔：单击稿件位置添加这个地方的评论；按住拖动可框出一片区域评论。" data-proof-help-title="突出显示笔" data-proof-help-lines="单击添加这个位置的评论。|按住并拖动以框出一片区域评论。" aria-label="突出显示笔" aria-pressed="false"><span class="proof-mark-aa">Aa</span><i data-lucide="pen-line"></i></button>
+            <button type="button" data-proof-mark-tool="draw" data-proof-mark-label="绘图笔" data-proof-mark-hint="绘图笔：点击稿件位置标出需要手动画线说明的地方。" data-proof-help-title="绘图笔" data-proof-help-lines="单击 + 拖动进行绘图。" aria-label="绘图笔" aria-pressed="false"><span class="proof-mark-squiggle" aria-hidden="true"></span><i data-lucide="pen-line"></i></button>
+            <button type="button" class="proof-general-comment-button" data-proof-general-comment data-proof-help-title="一般评论" data-proof-help-lines="创建不带标记的评论。" aria-label="一般评论"><i data-lucide="message-square"></i></button>
+          </div>
+        </div>
+        {% endif %}
+        <button type="button" title="放大" data-proof-zoom-button><i data-lucide="zoom-in"></i></button>
+        <button type="button" title="检查" data-proof-drawer-trigger="check" aria-expanded="false"><i data-lucide="sparkles"></i></button>
+        <button type="button" title="Information" data-proof-info-button data-proof-drawer-trigger="info" aria-expanded="false"><i data-lucide="info"></i></button>
+        <button type="button" title="Activity history" data-proof-drawer-trigger="activity" aria-expanded="false"><i data-lucide="history"></i></button>
+      </aside>
+
+      <div class="proof-drawer-backdrop" data-proof-drawer-backdrop hidden></div>
+
+      <aside class="proof-check-panel proof-drawer" data-proof-drawer="check" aria-label="检查" aria-modal="false" hidden>
+        <div class="proof-info-head">
+          <div>
+            <span>Check</span>
+            <strong>{{ current.checks.summary_label }}</strong>
+          </div>
+          <button type="button" data-proof-drawer-close aria-label="关闭检查面板"><i data-lucide="x"></i></button>
+        </div>
+        <section class="proof-check-hero is-{{ current.checks.level }}">
+          <i data-lucide="{% if current.checks.level == 'ok' %}sparkles{% elif current.checks.level == 'warn' %}triangle-alert{% else %}circle-alert{% endif %}"></i>
+          <div>
+            <strong>{{ current.checks.summary_label }}</strong>
+            <span>{{ current.checks.summary_text }}</span>
+          </div>
+        </section>
+        <div class="proof-check-stats" aria-label="检查统计">
+          {% for stat in current.checks.stats %}
+          <div>
+            <span>{{ stat.label }}</span>
+            <strong>{{ stat.value }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="proof-check-list">
+          {% for item in current.checks["items"] %}
+          <article class="proof-check-item is-{{ item.level }}">
+            <i data-lucide="{{ item.icon }}"></i>
+            <div>
+              <strong>{{ item.title }}</strong>
+              <span>{{ item.message }}</span>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+        <section class="proof-ai-reference" aria-label="畅想产品关联">
+          <strong>畅想产品资料</strong>
+          <span>{% if current.product_association %}已关联产品；预审将读取当前镜像资料。{% else %}尚未关联产品，无法通过镜像核实编号、名称、规格和条码。{% endif %}</span>
+          {% if current.can_link_product %}<a href="{{ current.product_link_route }}">{% if current.product_association %}查看或更改关联产品{% else %}搜索并关联产品{% endif %}</a>{% endif %}
+          {% if current.latest_ai_review and current.latest_ai_review.product_context %}
+          {% set pc = current.latest_ai_review.product_context %}
+          {% if (current.product_association and pc.linked_at != current.product_association.linked_at) or (not current.product_association and pc.status == 'linked') %}
+          <span>产品关联已更改，下面的预审仍使用旧资料，请重新预审。</span>
+          {% endif %}
+          {% endif %}
+        </section>
+        <section class="proof-ai-review" id="ai-review" aria-label="AI预审结果">
+          <div class="proof-ai-review-head">
+            <div>
+              <span>AI Review</span>
+              <strong>
+                {% if current.latest_ai_review %}
+                {% if current.latest_ai_review.is_running %}预审中{% elif current.latest_ai_review.is_cancelled %}预审已中断{% elif current.latest_ai_review.is_failed %}预审失败{% else %}{{ current.latest_ai_review.risk_label }} · {{ current.latest_ai_review.issue_count }} 个问题{% if current.latest_ai_review.correct_count %} · {{ current.latest_ai_review.correct_count }} 项正确{% endif %}{% if current.latest_ai_review.ignored_issue_count %} · 已忽略 {{ current.latest_ai_review.ignored_issue_count }}{% endif %}{% endif %}
+                {% else %}
+                尚未预审
+                {% endif %}
+              </strong>
+            </div>
+            {% if selected and current.can_interact %}
+            <form action="{{ current.ai_review_route }}" method="post" data-proof-ai-review-form>
+              <input type="hidden" name="version_id" value="{{ selected.id }}" />
+              <button type="submit" data-proof-ai-review-submit><i data-lucide="sparkles"></i><span>重新预审</span></button>
+            </form>
+            {% endif %}
+          </div>
+          {% if current.latest_ai_review %}
+          {% set ai = current.latest_ai_review %}
+          <div class="proof-ai-review-meta">
+            <span>{{ ai.status_label }}</span>
+            <span>{{ ai.model or 'AI 模型' }}</span>
+            <span>{{ ai.extraction_method or '文字提取' }}</span>
+            <span>{{ ai.extracted_char_count }} 字</span>
+            {% if ai.language_codes %}<span>OCR {{ ai.language_codes }}</span>{% endif %}
+          </div>
+          {% if ai.reference %}
+          <div class="proof-ai-reference is-{{ ai.reference.status }}">
+            <strong>{{ ai.reference.status_label }}</strong>
+            <span>{{ ai.reference.match_summary }}</span>
+            {% if ai.reference.matched_rows %}
+            <div>
+              {% for row in ai.reference.matched_rows[:5] %}
+              <em>{{ row.product_description or '未命名产品' }}{% if row.kmart_keycode %} · KEYCODE {{ row.kmart_keycode }}{% endif %}{% if row.target_keycode %} · TARGET {{ row.target_keycode }}{% endif %}{% if row.apn_label %} · APN {{ row.apn_label }}{% endif %}</em>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+          {% if ai.product_context %}
+          <div class="proof-ai-reference">
+            <strong>本次预审使用的畅想产品资料</strong>
+            <span>{{ ai.product_context.message }}</span>
+            {% if ai.product_context.status == 'linked' %}
+            {% set product = ai.product_context.product %}
+            <span>来源：{{ product.module }} · 记录 {{ product.rid }}</span>
+            <span>镜像发布时间：{{ product.synced_label }}（北京时间）</span>
+            <div>{% for field in product.field_rows %}<em>{{ field.label }}：{{ field.value or '未提供，无法核实' }}</em>{% endfor %}</div>
+            {% endif %}
+          </div>
+          {% endif %}
+          {% if ai.is_running %}
+          <p>AI 正在后台检查这版设计稿；你可以继续翻页、标注和写评论，完成后页面会自动刷新结果。</p>
+          {% elif ai.is_cancelled %}
+          <p class="proof-ai-review-error">{{ ai.error_message or ai.summary }}</p>
+          {% elif ai.is_failed %}
+          <p class="proof-ai-review-error">{{ ai.error_message or ai.summary }}</p>
+          {% else %}
+          <p>{{ ai.summary }}</p>
+          {% if ai.correct_checks %}
+          <div class="proof-ai-check-summary">
+            <strong>AI 已确认匹配正确</strong>
+            <div>
+              {% for check in ai.correct_checks[:8] %}
+              <article class="proof-ai-check is-{{ check.status }}">
+                <span>{{ check.name }}</span>
+                {% if check.note %}<small>{{ check.note }}</small>{% endif %}
+              </article>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+          {% if ai.issues %}
+          <div class="proof-ai-issue-list">
+            {% for issue in ai.issues[:8] %}
+            {% set anchor = issue.anchor or {} %}
+            {% set has_anchor = anchor.get('x') is not none and anchor.get('y') is not none and anchor.get('x') != '' and anchor.get('y') != '' %}
+            <article class="proof-ai-issue is-{{ issue.severity }}" role="button" tabindex="0" title="{% if has_anchor %}点击定位到稿件位置；再次点击取消定位圈{% else %}这条问题暂时没有可靠定位框{% endif %}" data-proof-ai-issue data-proof-ai-key="{{ issue.issue_key }}" data-proof-ai-index="{{ loop.index0 }}" data-proof-ai-page="{{ anchor.get('page') or issue.page or current.selected_page_number }}" data-proof-ai-x="{{ anchor.get('x', '') }}" data-proof-ai-y="{{ anchor.get('y', '') }}" data-proof-ai-x2="{{ anchor.get('x2', '') }}" data-proof-ai-y2="{{ anchor.get('y2', '') }}">
+              <div class="proof-ai-issue-head">
+                <strong>{% if issue.page %}P{{ issue.page }} · {% endif %}{{ issue.title }}</strong>
+                {% if current.can_interact %}
+                <button type="button" class="proof-ai-issue-ignore" title="忽略这条 AI 判断" aria-label="忽略这条 AI 判断" data-proof-ai-ignore data-proof-ai-ignore-route="{{ ai.ignore_route }}" data-proof-ai-key="{{ issue.issue_key }}"><i data-lucide="x"></i><span>忽略</span></button>
+                {% endif %}
+              </div>
+              {% if issue.evidence %}<span>{{ issue.evidence }}</span>{% endif %}
+              {% if issue.suggestion %}<small>{{ issue.suggestion }}</small>{% endif %}
+            </article>
+            {% endfor %}
+          </div>
+          {% else %}
+          {% if ai.ignored_issue_count %}
+          <p class="proof-ai-empty">已忽略 {{ ai.ignored_issue_count }} 条 AI 误判，当前没有需要显示的问题。</p>
+          {% else %}
+          <p class="proof-ai-empty">没有发现明显中英文文字问题。仍建议人工复核版面、颜色、条码和二维码。</p>
+          {% endif %}
+          {% endif %}
+          {% if ai.limitations %}
+          <div class="proof-ai-limitations">
+            {% for limitation in ai.limitations[:4] %}
+            <span>{{ limitation }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% endif %}
+          {% else %}
+          <p>设计上传 PDF 或 PDF 兼容 AI 后会自动先跑一次 AI 预审；也可以在这里手动重新预审当前版本。</p>
+          <div class="proof-ai-review-pending is-compact" data-proof-ai-review-pending aria-live="polite" {% if not current.ai_review_pending_visible %}hidden{% endif %}>
+            <i data-lucide="loader-circle"></i>
+            <div>
+              <strong data-proof-ai-review-title>AI 正在检查这份设计稿</strong>
+              <span data-proof-ai-review-message>完成后会自动刷新结果。</span>
+              <div class="proof-ai-review-progress" aria-hidden="true"><span data-proof-ai-review-progress-bar></span></div>
+              <div class="proof-ai-review-run-meta">
+                <span data-proof-ai-review-elapsed>已运行 00:00</span>
+                <button type="submit" form="proof-ai-review-cancel-form" data-proof-ai-review-cancel-submit><i data-lucide="circle-stop"></i><span>中断</span></button>
+              </div>
+              <div class="proof-ai-review-steps" data-proof-ai-review-steps>
+                <span data-proof-ai-review-step>读取稿件</span>
+                <span data-proof-ai-review-step>OCR 识别</span>
+                <span data-proof-ai-review-step>AI 分析</span>
+                <span data-proof-ai-review-step>保存结果</span>
+              </div>
+            </div>
+          </div>
+          <p class="proof-ai-empty">优先读取 PDF / AI 内的文字层；文字层不足时才尝试本地中英文 OCR。服务器缺少 OCR 依赖时，系统会记录原因，但不影响文字层审稿和人工审核。</p>
+          {% endif %}
+        </section>
+        <div class="proof-check-actions">
+          <button type="button" data-proof-drawer-trigger="info"><i data-lucide="info"></i><span>信息</span></button>
+          <button type="button" data-proof-drawer-trigger="activity"><i data-lucide="history"></i><span>活动历史</span></button>
+          {% if current.can_manage %}
+          <button type="button" data-proof-drawer-trigger="manage" data-proof-assignee-editor-trigger="1"><i data-lucide="settings"></i><span>管理</span></button>
+          {% endif %}
+        </div>
+      </aside>
+
+      <aside class="proof-info-panel proof-drawer" data-proof-info-panel data-proof-drawer="info" aria-label="稿件信息" aria-modal="false" hidden>
+        <div class="proof-info-head">
+          <div>
+            <span>Information</span>
+            <strong>{{ current.title }}</strong>
+          </div>
+          <button type="button" data-proof-info-close data-proof-drawer-close aria-label="关闭信息面板"><i data-lucide="x"></i></button>
+        </div>
+        <dl class="proof-info-list">
+          <div>
+            <dt>产品编号</dt>
+            <dd>{{ current.keycode or '未填写' }}</dd>
+          </div>
+          <div>
+            <dt>项目/客户</dt>
+            <dd>{{ current.customer or '未填写' }}</dd>
+          </div>
+          <div>
+            <dt>当前状态</dt>
+            <dd>{{ current.status_label }}</dd>
+          </div>
+          <div>
+            <dt>当前版本</dt>
+            <dd>{{ selected.version_label if selected else '无版本' }}</dd>
+          </div>
+          <div>
+            <dt>原始文件</dt>
+            <dd>{{ selected.original_name if selected else '无文件' }}</dd>
+          </div>
+          <div>
+            <dt>文件大小</dt>
+            <dd>{{ selected.size_label if selected else '—' }}</dd>
+          </div>
+          <div>
+            <dt>上传时间</dt>
+            <dd>{{ selected.created_at|datetime_human if selected else '—' }}</dd>
+          </div>
+          {% if current.deadline %}
+          <div>
+            <dt>审核截止</dt>
+            <dd><span class="proof-deadline-text is-{{ current.deadline.status_key }}" data-proof-countdown="{{ current.deadline.due_at }}" data-proof-countdown-mode="workday" data-proof-countdown-complete="{% if current.deadline.is_complete %}1{% else %}0{% endif %}" data-proof-countdown-static="{% if current.deadline.is_static %}1{% else %}0{% endif %}" data-proof-countdown-done="{{ current.deadline.reviewer_done_count }}" data-proof-countdown-total="{{ current.deadline.reviewer_total_count }}"><b data-proof-countdown-label>{{ current.deadline.label }}</b></span> · {{ current.deadline.due_label }}</dd>
+          </div>
+          {% endif %}
+          <div>
+            <dt>审核进度</dt>
+            <dd>{{ current.summary.approved_count }}/{{ current.summary.total_count }} 个角色已确认，{{ current.summary.reviewer_done_count }}/{{ current.summary.reviewer_total_count }} 人已处理</dd>
+          </div>
+        </dl>
+        <section class="proof-info-recipients" aria-label="内部接收人">
+          <strong>内部接收人</strong>
+          <div>
+            {% set participant_groups = current.participants_by_role|default({}) %}
+            {% set all_participants = current.participants|default([]) %}
+            {% set visible_review_roles = current.assigned_review_roles if current.assigned_review_roles else review_roles %}
+            {% for role in visible_review_roles %}
+            {% set assigned = participant_groups.get(role.key) if participant_groups else (all_participants|selectattr('role_key', 'equalto', role.key)|list) %}
+            <p>
+              <span>{{ role.label }}</span>
+              {% for person in assigned %}
+              <b>{{ person.display_name or person.username or ('用户' ~ person.user_id) }}</b>
+              {% else %}
+              <em>未指定</em>
+              {% endfor %}
+            </p>
+            {% endfor %}
+          </div>
+        </section>
+        <div class="proof-info-actions">
+          {% if selected %}
+          <a href="{{ selected.download_route }}"><i data-lucide="download"></i><span>下载原文件</span></a>
+          {% endif %}
+          <a href="{{ packaging_approval.home_route }}"><i data-lucide="layout-grid"></i><span>返回列表</span></a>
+        </div>
+      </aside>
+
+      <aside class="proof-drawer proof-activity-panel" data-proof-drawer="activity" data-proof-drawer-alias="history" data-proof-activity-route="{{ current.activity_route }}" aria-label="Activity history" aria-modal="false" hidden>
+        <div class="proof-info-head">
+          <div>
+            <span>Activity history</span>
+            <strong>{{ current.title }}</strong>
+          </div>
+          <button type="button" data-proof-drawer-close aria-label="关闭活动历史"><i data-lucide="x"></i></button>
+        </div>
+        <div class="proof-notification-tabs" role="tablist" aria-label="活动筛选">
+          <button type="button" class="is-active" data-proof-activity-filter="all">All</button>
+          <button type="button" data-proof-activity-filter="todo">To do</button>
+          <button type="button" data-proof-activity-filter="done">Done</button>
+        </div>
+        <div class="proof-activity-list" data-proof-activity-list>
+          {% for event in current.events %}
+          <article class="proof-activity-item" data-proof-activity-item data-proof-status="{{ event.status }}">
+            <span class="proof-activity-icon {% if event.status == 'done' %}is-done{% else %}is-todo{% endif %}"><i data-lucide="{% if event.status == 'done' %}check-circle-2{% else %}circle{% endif %}"></i></span>
+            <div class="proof-activity-copy">
+              <strong>{{ event.title }}</strong>
+              <p>{{ event.message or event.project_title or current.title }}</p>
+              <small>{{ event.actor_name or 'System' }} · {{ event.created_at|datetime_human }}</small>
+            </div>
+          </article>
+          {% else %}
+          <p class="proof-empty-note" data-proof-activity-empty>暂无活动记录。</p>
+          {% endfor %}
+        </div>
+      </aside>
+
+      <section class="proof-canvas">
+        {% if selected and current.selected_page_image_route %}
+        <div class="proof-canvas-frame has-page-image" data-proof-canvas-frame>
+          <img class="proof-pdf-page" src="{{ current.selected_page_image_route }}" alt="{{ current.title }} Page {{ current.selected_page_number }}" data-proof-page-image />
+          {% for comment in current.comments if comment.marker_visible %}
+          {% if comment.has_marker_area %}
+          <button
+            class="proof-marker-rect is-{{ comment.marker_tool }}"
+            type="button"
+            style="left: {{ comment.marker_left }}%; top: {{ comment.marker_top }}%; width: {{ comment.marker_width }}%; height: {{ comment.marker_height }}%;"
+            data-proof-marker-target="proof-comment-{{ comment.id }}"
+            data-proof-marker-page="{{ comment.marker_page }}"
+            data-proof-marker-tool="{{ comment.marker_tool }}"
+            title="{{ comment.marker_label }}"
+          ><span class="proof-marker-glyph">{{ comment.marker_tool_glyph }}</span><span class="proof-marker-number">{{ comment.marker_number }}</span></button>
+          {% else %}
+          <button
+            class="proof-marker is-{{ comment.marker_tool }}"
+            type="button"
+            style="left: {{ comment.marker_x }}%; top: {{ comment.marker_y }}%;"
+            data-proof-marker-target="proof-comment-{{ comment.id }}"
+            data-proof-marker-page="{{ comment.marker_page }}"
+            data-proof-marker-tool="{{ comment.marker_tool }}"
+            title="{{ comment.marker_label }}"
+          ><span class="proof-marker-glyph">{{ comment.marker_tool_glyph }}</span><span class="proof-marker-number">{{ comment.marker_number }}</span></button>
+          {% endif %}
+          {% endfor %}
+          <button class="proof-marker proof-marker-draft is-pin" type="button" data-proof-marker-draft hidden><span class="proof-marker-glyph"></span><span class="proof-marker-number">+</span></button>
+          <div class="proof-ai-anchor-marker" data-proof-ai-anchor-marker hidden></div>
+          <div class="proof-mark-overlay" data-proof-mark-overlay hidden>
+            <span>点击稿件位置，然后在右侧填写评论</span>
+          </div>
+        </div>
+        {% elif selected and selected.preview_route %}
+        <div class="proof-canvas-frame has-native-pdf" data-proof-canvas-frame>
+          <iframe class="proof-pdf-canvas" src="{{ selected.preview_route }}#toolbar=0&navpanes=0&page={{ current.selected_page_number }}" title="{{ current.title }}" data-proof-page-frame></iframe>
+          {% for comment in current.comments if comment.marker_visible %}
+          {% if comment.has_marker_area %}
+          <button
+            class="proof-marker-rect is-{{ comment.marker_tool }}"
+            type="button"
+            style="left: {{ comment.marker_left }}%; top: {{ comment.marker_top }}%; width: {{ comment.marker_width }}%; height: {{ comment.marker_height }}%;"
+            data-proof-marker-target="proof-comment-{{ comment.id }}"
+            data-proof-marker-page="{{ comment.marker_page }}"
+            data-proof-marker-tool="{{ comment.marker_tool }}"
+            title="{{ comment.marker_label }}"
+          ><span class="proof-marker-glyph">{{ comment.marker_tool_glyph }}</span><span class="proof-marker-number">{{ comment.marker_number }}</span></button>
+          {% else %}
+          <button
+            class="proof-marker is-{{ comment.marker_tool }}"
+            type="button"
+            style="left: {{ comment.marker_x }}%; top: {{ comment.marker_y }}%;"
+            data-proof-marker-target="proof-comment-{{ comment.id }}"
+            data-proof-marker-page="{{ comment.marker_page }}"
+            data-proof-marker-tool="{{ comment.marker_tool }}"
+            title="{{ comment.marker_label }}"
+          ><span class="proof-marker-glyph">{{ comment.marker_tool_glyph }}</span><span class="proof-marker-number">{{ comment.marker_number }}</span></button>
+          {% endif %}
+          {% endfor %}
+          <button class="proof-marker proof-marker-draft is-pin" type="button" data-proof-marker-draft hidden><span class="proof-marker-glyph"></span><span class="proof-marker-number">+</span></button>
+          <div class="proof-ai-anchor-marker" data-proof-ai-anchor-marker hidden></div>
+          <div class="proof-mark-overlay" data-proof-mark-overlay hidden>
+            <span>点击稿件位置，然后在右侧填写评论</span>
+          </div>
+        </div>
+        {% else %}
+        <div class="proof-canvas-empty">
+          <i data-lucide="file-warning"></i>
+          <strong>没有可预览的设计稿</strong>
+        </div>
+        {% endif %}
+      </section>
+
+      <button class="proof-close-comments proof-close-comments-edge" type="button" data-proof-comments-toggle data-proof-comments-action="close" aria-expanded="true"><i data-lucide="x"></i><span>关闭</span></button>
+
+      <aside class="proof-comment-panel" data-proof-comment-panel>
+        {% set page_comments = current.comments|selectattr('marker_page', 'equalto', current.selected_page_number)|list %}
+        <div class="proof-comment-toolbar" aria-label="Comment tools">
+          <div class="proof-comment-summary proof-comment-toolbar-row">
+            <strong>{{ current.comments|length }} Comments</strong>
+            <span class="proof-red-count">{{ current.summary.revision_count }}</span>
+            <i class="proof-red-icon" data-lucide="circle-check"></i>
+            <span class="proof-green-count">{{ current.summary.approved_count }}</span>
+            <i class="proof-green-icon" data-lucide="circle-check"></i>
+            <span class="proof-all-markers">{{ page_comments|length }} All marks</span>
+          </div>
+          <div class="proof-comment-tools proof-comment-toolbar-row">
+            <details class="proof-page-menu proof-comment-page-menu">
+              <summary><i data-lucide="file-stack"></i><span>第 {{ current.selected_page_number }} / {{ current.selected_page_count }} 页</span></summary>
+              <div>
+                <strong class="proof-page-menu-title">切换页面</strong>
+                {% for page in current.selected_page_routes %}
+                <a class="{% if page.page == current.selected_page_number %}is-active{% endif %}" href="{{ page.view_route }}" data-proof-page-link="{{ page.page }}">
+                  {% set page_thumbnail_route = page.thumbnail_route or page.image_route %}
+                  {% if page_thumbnail_route %}<img src="{{ page_thumbnail_route }}" alt="Page {{ page.page }}" loading="lazy" />{% endif %}
+                  <span>第 {{ page.page }} 页</span>
+                  {% if page.page == current.selected_page_number %}<em>当前</em>{% endif %}
+                </a>
+                {% endfor %}
+              </div>
+            </details>
+            <button type="button" data-proof-attach-focus title="Attachments"><i data-lucide="paperclip"></i></button>
+            {% if current.can_edit_participants %}
+            <button type="button" data-proof-assignee-editor-trigger="1" title="重新选择审核人"><i data-lucide="user-circle"></i></button>
+            {% else %}
+            <button type="button" data-proof-drawer-trigger="info" title="Members"><i data-lucide="user-circle"></i></button>
+            {% endif %}
+            <button type="button" data-proof-comment-search-toggle title="Search comments"><i data-lucide="search"></i></button>
+            <button type="button" data-proof-drawer-trigger="activity" title="Activity history"><i data-lucide="history"></i></button>
+            <button type="button" data-proof-comments-toggle aria-expanded="true" title="Close panel"><i data-lucide="panel-right-close"></i></button>
+            <button type="button" data-proof-comment-filter-toggle title="只看当前页评论" aria-pressed="false"><i data-lucide="list-filter"></i></button>
+          </div>
+          <label class="proof-comment-search" data-proof-comment-search hidden>
+            <i data-lucide="search"></i>
+            <input type="search" placeholder="Search comments" data-proof-comment-search-input />
+          </label>
+        </div>
+
+        <section class="proof-assignee-panel" aria-label="已指定接收人">
+          <div class="proof-assignee-head">
+            <strong>接收人</strong>
+            <span>按内部角色分组</span>
+          </div>
+          <div class="proof-assignee-grid">
+            {% set participant_groups = current.participants_by_role|default({}) %}
+            {% set all_participants = current.participants|default([]) %}
+            {% set visible_review_roles = current.assigned_review_roles if current.assigned_review_roles else review_roles %}
+            {% for role in visible_review_roles %}
+            {% set assigned = participant_groups.get(role.key) if participant_groups else (all_participants|selectattr('role_key', 'equalto', role.key)|list) %}
+            <div class="proof-assignee-group">
+              <span>{{ role.label }}</span>
+              <div>
+                {% for person in assigned %}
+                <b>{{ person.display_name or person.username or ('用户' ~ person.user_id) }}</b>
+                {% else %}
+                <em>未指定</em>
+                {% endfor %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% if current.can_edit_participants %}
+          <details class="proof-assignee-editor" data-proof-assignee-editor>
+            <summary><i data-lucide="users"></i><span>重新选择审核人</span></summary>
+            <form action="{{ current.participants_route }}" method="post">
+              {% for role in review_roles %}
+              {% set assigned = participant_groups.get(role.key) if participant_groups else [] %}
+              {% set assigned_user_ids = assigned|map(attribute='user_id')|list %}
+              {% set options = reviewer_options_by_role.get(role.key, []) %}
+              <div class="proof-assignee-editor-role">
+                <span class="proof-assignee-editor-title">
+                  <b>{{ role.label }}</b>
+                  <em data-proof-reviewer-count>{% if assigned_user_ids|length %}{{ assigned_user_ids|length }} 人{% else %}未选择{% endif %}</em>
+                </span>
+                <div class="proof-recipient-options" data-proof-recipient-group aria-label="{{ role.label }}审核人">
+                  {% for user in options %}
+                  <label class="proof-recipient-option">
+                    <input type="checkbox" name="reviewer_{{ role.key }}" value="{{ user.id }}" {% if user.id in assigned_user_ids %}checked{% endif %} />
+                    <span>{{ user.label or user.display_name or user.username }}</span>
+                  </label>
+                  {% else %}
+                  <p class="proof-recipient-empty">暂无可选用户</p>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endfor %}
+              <button type="submit">保存接收人</button>
+            </form>
+          </details>
+          {% endif %}
+        </section>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+          <section class="proof-panel-flashes">
+            {% for message in messages %}
+            <div class="flash">{{ message|replace('已发' ~ '客户', '内部完成')|replace('发给' ~ '客户', '内部完成')|replace('发' ~ '客户', '内部完成') }}</div>
+            {% endfor %}
+          </section>
+          {% endif %}
+        {% endwith %}
+
+        {% if selected %}
+        <section class="proof-ai-review-pending" data-proof-ai-review-pending aria-live="polite" {% if not current.ai_review_pending_visible %}hidden{% endif %}>
+          <i data-lucide="loader-circle"></i>
+          <div>
+            <strong data-proof-ai-review-title>AI 正在检查这版设计稿</strong>
+            <span data-proof-ai-review-message>页面已经可以先看稿件、标注位置、写修改意见；AI 完成后会自动刷新结果。</span>
+            <div class="proof-ai-review-progress" aria-hidden="true"><span data-proof-ai-review-progress-bar></span></div>
+            <div class="proof-ai-review-run-meta">
+              <span data-proof-ai-review-elapsed>已运行 00:00</span>
+              <button type="submit" form="proof-ai-review-cancel-form" data-proof-ai-review-cancel-submit><i data-lucide="circle-stop"></i><span>中断</span></button>
+            </div>
+            <div class="proof-ai-review-steps" data-proof-ai-review-steps>
+              <span data-proof-ai-review-step>读取稿件</span>
+              <span data-proof-ai-review-step>OCR 识别</span>
+              <span data-proof-ai-review-step>AI 分析</span>
+              <span data-proof-ai-review-step>保存结果</span>
+            </div>
+          </div>
+        </section>
+        {% endif %}
+
+        {% if current.latest_ai_review and (current.latest_ai_review.is_failed or current.latest_ai_review.is_cancelled or current.latest_ai_review.issue_count or current.latest_ai_review.correct_count or current.latest_ai_review.ignored_issue_count) %}
+        {% set ai = current.latest_ai_review %}
+        <section class="proof-ai-review-inline {% if ai.is_failed %}is-failed{% elif ai.is_cancelled %}is-cancelled{% elif not ai.issue_count and ai.correct_count %}is-ok{% endif %}" id="ai-review-visible" aria-label="AI预审问题明细">
+          <div class="proof-ai-review-inline-head">
+            <div>
+              <span>AI Review</span>
+              <strong>{% if ai.is_failed %}预审失败{% elif ai.is_cancelled %}预审已中断{% else %}{{ ai.risk_label }} · {{ ai.issue_count }} 个问题{% if ai.correct_count %} · {{ ai.correct_count }} 项正确{% endif %}{% if ai.ignored_issue_count %} · 已忽略 {{ ai.ignored_issue_count }}{% endif %}{% endif %}</strong>
+            </div>
+            {% if selected and current.can_interact %}
+            <form action="{{ current.ai_review_route }}" method="post" data-proof-ai-review-form>
+              <input type="hidden" name="version_id" value="{{ selected.id }}" />
+              <button type="submit" data-proof-ai-review-submit><i data-lucide="sparkles"></i><span>重新预审</span></button>
+            </form>
+            {% endif %}
+          </div>
+          <p>{{ ai.error_message if ai.is_failed or ai.is_cancelled else ai.summary }}</p>
+          {% if ai.reference and ai.reference.match_summary %}
+          <div class="proof-ai-reference is-{{ ai.reference.status }}">
+            <strong>{{ ai.reference.status_label }}</strong>
+            <span>{{ ai.reference.match_summary }}</span>
+          </div>
+          {% endif %}
+          {% if ai.correct_checks %}
+          <div class="proof-ai-check-summary is-inline">
+            <strong>AI 已确认匹配正确</strong>
+            <div>
+              {% for check in ai.correct_checks[:6] %}
+              <article class="proof-ai-check is-{{ check.status }}">
+                <span>{{ check.name }}</span>
+                {% if check.note %}<small>{{ check.note }}</small>{% endif %}
+              </article>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+          {% if ai.issues %}
+          <div class="proof-ai-issue-list is-inline">
+            {% for issue in ai.issues[:5] %}
+            {% set anchor = issue.anchor or {} %}
+            {% set has_anchor = anchor.get('x') is not none and anchor.get('y') is not none and anchor.get('x') != '' and anchor.get('y') != '' %}
+            <article class="proof-ai-issue is-{{ issue.severity }}" role="button" tabindex="0" title="{% if has_anchor %}点击定位到稿件位置；再次点击取消定位圈{% else %}这条问题暂时没有可靠定位框{% endif %}" data-proof-ai-issue data-proof-ai-key="{{ issue.issue_key }}" data-proof-ai-index="{{ loop.index0 }}" data-proof-ai-page="{{ anchor.get('page') or issue.page or current.selected_page_number }}" data-proof-ai-x="{{ anchor.get('x', '') }}" data-proof-ai-y="{{ anchor.get('y', '') }}" data-proof-ai-x2="{{ anchor.get('x2', '') }}" data-proof-ai-y2="{{ anchor.get('y2', '') }}">
+              <div class="proof-ai-issue-head">
+                <div class="proof-ai-issue-tags">
+                  <span>{{ issue.severity_label }}</span>
+                  <span>{{ issue.category_label }}</span>
+                  {% if issue.page %}<span>第 {{ issue.page }} 页</span>{% endif %}
+                </div>
+                {% if current.can_interact %}
+                <button type="button" class="proof-ai-issue-ignore" title="忽略这条 AI 判断" aria-label="忽略这条 AI 判断" data-proof-ai-ignore data-proof-ai-ignore-route="{{ ai.ignore_route }}" data-proof-ai-key="{{ issue.issue_key }}"><i data-lucide="x"></i><span>忽略</span></button>
+                {% endif %}
+              </div>
+              <strong>{{ issue.title }}</strong>
+              {% if issue.evidence %}<span>原文：{{ issue.evidence }}</span>{% endif %}
+              {% if issue.suggestion %}<small>建议：{{ issue.suggestion }}</small>{% endif %}
+            </article>
+            {% endfor %}
+          </div>
+          {% elif ai.issue_count %}
+          <p class="proof-ai-empty">这条 AI 预审只保存了问题数量，没有可展示的明细。请点击“重新预审”再跑一次。</p>
+          {% elif ai.ignored_issue_count %}
+          <p class="proof-ai-empty">已忽略 {{ ai.ignored_issue_count }} 条 AI 误判，当前没有需要显示的问题。重新预审会重新显示新结果。</p>
+          {% endif %}
+          {% if ai.limitations %}
+          <div class="proof-ai-limitations">
+            {% for limitation in ai.limitations[:3] %}
+            <span>{{ limitation }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </section>
+        {% endif %}
+
+        {% set active_comment_roles = current.active_comment_roles|default([]) %}
+        {% if current.can_comment and active_comment_roles %}
+        <form class="proof-action-form proof-comment-compose" action="{{ current.comment_route }}" method="post" enctype="multipart/form-data" data-proof-comment-compose>
+          {% if active_comment_roles|length == 1 %}
+          {% set active_comment_role = active_comment_roles[0] %}
+          <input type="hidden" name="role_key" value="{{ active_comment_role.key }}" />
+          <span class="proof-role-pill">{{ active_comment_role.label }}</span>
+          {% else %}
+          <select name="role_key">
+            {% for role in active_comment_roles %}
+            <option value="{{ role.key }}" {% if packaging_approval.default_comment_role == role.key %}selected{% endif %}>{{ role.label }}</option>
+            {% endfor %}
+          </select>
+          {% endif %}
+          <input type="hidden" name="marker_x" data-proof-marker-x />
+          <input type="hidden" name="marker_y" data-proof-marker-y />
+          <input type="hidden" name="marker_x2" data-proof-marker-x2 />
+          <input type="hidden" name="marker_y2" data-proof-marker-y2 />
+          <input type="hidden" name="marker_page" value="{{ current.selected_page_number }}" data-proof-marker-page-input />
+          <input type="hidden" name="marker_tool" value="pin" data-proof-marker-tool-input />
+          <textarea name="comment_text" rows="2" placeholder="写评论或修改点" required></textarea>
+          <label class="proof-comment-attachment">
+            <i data-lucide="paperclip"></i>
+            <span>附件</span>
+            <input type="file" name="comment_attachments" multiple data-proof-attachment-input />
+          </label>
+          <button type="submit"><i data-lucide="message-square-plus"></i><span>评论</span></button>
+          <p class="proof-marker-hint" data-proof-marker-hint>需要标位置时，先点左侧“标记修改位置”。</p>
+        </form>
+        {% endif %}
+
+        {% set active_review_roles = current.active_review_roles|default([]) %}
+        {% if current.can_review and active_review_roles %}
+        <form class="proof-action-form proof-decision-form" action="{{ current.decision_route }}" method="post" data-proof-single-submit>
+          {% if active_review_roles|length == 1 %}
+          {% set active_role = active_review_roles[0] %}
+          <input type="hidden" name="role_key" value="{{ active_role.key }}" />
+          <span class="proof-role-pill">{{ active_role.label }}</span>
+          {% else %}
+          <select name="role_key">
+            {% for role in active_review_roles %}
+            <option value="{{ role.key }}" {% if packaging_approval.default_review_role == role.key %}selected{% endif %}>{{ role.label }}</option>
+            {% endfor %}
+          </select>
+          {% endif %}
+          <select name="decision" required>
+            <option value="" selected disabled>请选择审核结果</option>
+            <option value="approved">确认通过</option>
+            <option value="changes_requested">需要修改</option>
+          </select>
+          <textarea name="note" rows="2" placeholder="审批备注"></textarea>
+          <button type="submit"><i data-lucide="badge-check"></i><span>提交</span></button>
+        </form>
+        {% set withdraw_roles = current.withdrawable_review_roles|default([]) %}
+        {% if withdraw_roles %}
+        <form class="proof-action-form proof-withdraw-form" action="{{ current.withdraw_decision_route }}" method="post">
+          {% if withdraw_roles|length == 1 %}
+          {% set withdraw_role = withdraw_roles[0] %}
+          <input type="hidden" name="role_key" value="{{ withdraw_role.key }}" />
+          <span class="proof-role-pill">{{ withdraw_role.label }} · {{ withdraw_role.decision_label }}</span>
+          {% else %}
+          <select name="role_key" aria-label="选择要撤回的确认角色">
+            {% for role in withdraw_roles %}
+            <option value="{{ role.key }}">{{ role.label }} · {{ role.decision_label }}</option>
+            {% endfor %}
+          </select>
+          {% endif %}
+          <button type="submit" data-proof-confirm="确定撤回这个确认状态吗？撤回后会重新变成待确认。"><i data-lucide="rotate-ccw"></i><span>撤回确认</span></button>
+        </form>
+        {% endif %}
+        {% else %}
+        <section class="proof-action-note">
+          <strong>当前账号不处理确认</strong>
+          <span>只有本稿件指定的审核人会看到确认按钮。</span>
+        </section>
+        {% endif %}
+
+        <section class="proof-approval-strip" aria-label="内部审批状态">
+          {% for role in current.summary.roles %}
+          {% set role_reviewers = current.summary.reviewer_people|selectattr('role_key', 'equalto', role.key)|map(attribute='name')|list %}
+          <div class="proof-approval-role {% if role.is_approved %}is-approved{% elif role.needs_revision %}needs-revision{% endif %}">
+            <span>{{ role.label }}</span>
+            {% if role_reviewers %}
+            <small>{{ role_reviewers|join('、') }}</small>
+            {% endif %}
+            <strong>{{ role.decision_label }}</strong>
+          </div>
+          {% endfor %}
+        </section>
+
+        <div class="proof-comment-list" data-proof-comment-list data-proof-comment-page-filter="0" data-proof-comment-version-filter="{{ default_comment_version_id if default_comment_version_id else 'all' }}">
+          <div class="proof-comment-list-head">
+            <div class="proof-comment-section-title" data-proof-comment-filter-status data-proof-comment-base-label="Page {{ current.selected_page_number }} of {{ current.selected_page_count }} · {{ page_comments|length }} marks · {{ current.comments|length }} comments">Page {{ current.selected_page_number }} of {{ current.selected_page_count }} · {{ page_comments|length }} marks · {{ current.comments|length }} comments</div>
+            {% if current.versions|length > 1 %}
+            <label class="proof-comment-version-filter" data-proof-comment-version-filter>
+              <span>版本</span>
+              <select data-proof-comment-version-select aria-label="按版本筛选评论">
+                <option value="all"{% if not default_comment_version_id %} selected{% endif %}>全部评论</option>
+                {% for version in current.versions|reverse %}
+                <option value="{{ version.id }}"{% if default_comment_version_id_text and version.id|string == default_comment_version_id_text %} selected{% endif %}>{{ version.version_label or ('V' ~ loop.index) }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            {% endif %}
+          </div>
+          {% for comment in current.top_comments|default(current.comments) %}
+          <article class="proof-comment-card {% if comment.is_resolved %}is-resolved{% endif %} {% if comment.is_starred %}is-starred{% endif %}" id="proof-comment-{{ comment.id }}" data-proof-comment-card data-proof-comment-id="{{ comment.id }}" data-proof-comment-page="{{ comment.marker_page }}" data-proof-comment-version-id="{{ comment.version_id or '' }}" data-proof-comment-version-label="{{ comment.version_label or '' }}" data-proof-comment-has-marker="{% if comment.has_marker %}1{% else %}0{% endif %}" data-proof-comment-text="{{ (comment.comment_text ~ ' ' ~ (comment.created_by_name or '') ~ ' ' ~ (comment.role_label or '') ~ ' ' ~ (comment.version_label or ''))|lower }}">
+            <span class="proof-comment-state {% if comment.is_resolved %}is-resolved{% endif %}"><i data-lucide="{% if comment.is_resolved %}check-circle-2{% else %}circle{% endif %}"></i></span>
+            <div class="proof-avatar">{{ (comment.created_by_name or comment.role_label or '?')[:1] }}</div>
+            <div class="proof-comment-body">
+              <div class="proof-comment-meta">
+                <strong>{{ comment.created_by_name or comment.role_label }}</strong>
+                <span>
+                  {% if comment.has_marker %}<b>{{ comment.marker_label }}</b>{% endif %}
+                  {{ comment.version_label }} · Page {{ comment.marker_page }} · {{ comment.created_at|datetime_human }}
+                </span>
+              </div>
+              <p>{{ comment.comment_text }}</p>
+              {% if comment.attachments %}
+              <div class="proof-comment-attachments" aria-label="Comment attachments">
+                {% for attachment in comment.attachments %}
+                <a href="{{ attachment.download_route }}"><i data-lucide="paperclip"></i><span>{{ attachment.original_name }}</span><small>{{ attachment.size_label }}</small></a>
+                {% endfor %}
+              </div>
+              {% endif %}
+              <div class="proof-comment-actions">
+                <form action="{{ comment.resolve_route }}" method="post" data-proof-comment-action-form>
+                  <input type="hidden" name="resolved" value="{% if comment.is_resolved %}0{% else %}1{% endif %}" />
+                  <button class="proof-comment-action" type="submit" data-proof-comment-action="resolve">
+                    <i data-lucide="{% if comment.is_resolved %}rotate-ccw{% else %}check{% endif %}"></i>
+                    <span>{% if comment.is_resolved %}Reopen{% else %}Resolve{% endif %}</span>
+                  </button>
+                </form>
+                <form action="{{ comment.star_route }}" method="post" data-proof-comment-action-form>
+                  <input type="hidden" name="starred" value="{% if comment.is_starred %}0{% else %}1{% endif %}" />
+                  <button class="proof-comment-action {% if comment.is_starred %}is-active{% endif %}" type="submit" data-proof-comment-action="star">
+                    <i data-lucide="star"></i>
+                    <span>{% if comment.is_starred %}Unstar{% else %}Star{% endif %}</span>
+                  </button>
+                </form>
+                {% if comment.can_delete %}
+                <form action="{{ comment.delete_route }}" method="post" data-proof-comment-action-form>
+                  <button class="proof-comment-action proof-comment-delete-button" type="submit" data-proof-confirm="确定删除这条评论吗？">
+                    <i data-lucide="trash-2"></i>
+                    <span>删除</span>
+                  </button>
+                </form>
+                {% endif %}
+                {% if current.can_comment and active_comment_roles %}
+                <details class="proof-reply-details" data-proof-reply-details>
+                  <summary class="proof-reply-link" data-proof-reply-toggle>Reply ...</summary>
+                  <form action="{{ comment.reply_route }}" method="post" enctype="multipart/form-data" data-proof-reply-form>
+                    {% if active_comment_roles|length == 1 %}
+                    {% set reply_role = active_comment_roles[0] %}
+                    <input type="hidden" name="role_key" value="{{ reply_role.key }}" />
+                    <span class="proof-role-pill">{{ reply_role.label }}</span>
+                    {% else %}
+                    <select name="role_key">
+                      {% for role in active_comment_roles %}
+                      <option value="{{ role.key }}" {% if packaging_approval.default_comment_role == role.key %}selected{% endif %}>{{ role.label }}</option>
+                      {% endfor %}
+                    </select>
+                    {% endif %}
+                    <textarea name="comment_text" rows="2" placeholder="Reply to this comment" required></textarea>
+                    <label class="proof-comment-attachment">
+                      <i data-lucide="paperclip"></i>
+                      <span>附件</span>
+                      <input type="file" name="comment_attachments" multiple data-proof-attachment-input />
+                    </label>
+                    <button type="submit"><i data-lucide="reply"></i><span>Reply</span></button>
+                  </form>
+                </details>
+                {% endif %}
+              </div>
+              {% if comment.replies %}
+              <div class="proof-comment-replies">
+                {% for reply in comment.replies %}
+                <article class="proof-comment-reply" data-proof-comment-card data-proof-comment-id="{{ reply.id }}" data-proof-comment-page="{{ reply.marker_page }}" data-proof-comment-version-id="{{ reply.version_id or '' }}" data-proof-comment-version-label="{{ reply.version_label or '' }}" data-proof-comment-text="{{ (reply.comment_text ~ ' ' ~ (reply.created_by_name or '') ~ ' ' ~ (reply.role_label or '') ~ ' ' ~ (reply.version_label or ''))|lower }}">
+                  <div class="proof-avatar">{{ (reply.created_by_name or reply.role_label or '?')[:1] }}</div>
+                  <div class="proof-comment-body">
+                    <div class="proof-comment-meta">
+                      <strong>{{ reply.created_by_name or reply.role_label }}</strong>
+                      <span>{{ reply.version_label }} · {{ reply.created_at|datetime_human }}</span>
+                    </div>
+                    <p>{{ reply.comment_text }}</p>
+                    {% if reply.attachments %}
+                    <div class="proof-comment-attachments" aria-label="Reply attachments">
+                      {% for attachment in reply.attachments %}
+                      <a href="{{ attachment.download_route }}"><i data-lucide="paperclip"></i><span>{{ attachment.original_name }}</span><small>{{ attachment.size_label }}</small></a>
+                      {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if reply.can_delete %}
+                    <form class="proof-reply-delete-form" action="{{ reply.delete_route }}" method="post">
+                      <button class="proof-comment-delete-button" type="submit" data-proof-confirm="确定删除这条回复吗？">
+                        <i data-lucide="trash-2"></i>
+                        <span>删除</span>
+                      </button>
+                    </form>
+                    {% endif %}
+                  </div>
+                </article>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+            <i class="proof-comment-star {% if comment.is_starred %}is-active{% endif %}" data-lucide="star"></i>
+          </article>
+          {% else %}
+          <article class="proof-comment-card">
+            <span class="proof-comment-state proof-comment-state-muted"><i data-lucide="check"></i></span>
+            <div class="proof-avatar">N</div>
+            <div class="proof-comment-body">
+              <div class="proof-comment-meta">
+                <strong>暂无评论</strong>
+                <span>当前版本</span>
+              </div>
+              <p>等待{{ current.review_scope_label }}确认；设计可继续上传新版。</p>
+            </div>
+          </article>
+          {% endfor %}
+          <p class="proof-comment-empty-filter" data-proof-comment-empty-filter hidden>当前筛选没有评论。</p>
+        </div>
+      </aside>
+
+      <button class="proof-comment-handle" type="button" data-proof-comments-toggle data-proof-comments-action="open" aria-expanded="true">
+        <strong>{{ current.comments|length }}</strong>
+        <span>评论</span>
+      </button>
+
+      <footer class="proof-viewer-bottom">
+        <div class="proof-bottom-group proof-bottom-left">
+          <button class="proof-bottom-icon" type="button" data-proof-print data-tooltip="打印" aria-label="打印"><i data-lucide="printer"></i></button>
+          <a class="proof-bottom-icon" href="{{ selected.download_route if selected else '#' }}" data-tooltip="下载" aria-label="下载"><i data-lucide="download"></i></a>
+        </div>
+        <div class="proof-bottom-group proof-bottom-center">
+          <details class="proof-version-menu">
+            <summary><i data-lucide="layout-grid"></i><span>{{ selected.version_label if selected else '版本' }}</span></summary>
+            <div>
+              {% for version in current.versions|reverse %}
+              <a class="{% if current.selected_version_id == version.id %}is-active{% endif %}" href="{{ version.view_route }}">{{ version.version_label or ('版本' ~ loop.index) }}</a>
+              {% endfor %}
+            </div>
+          </details>
+          <a class="proof-bottom-icon {% if current.selected_page_number <= 1 %}is-disabled{% endif %}" href="{{ current.previous_page_route }}" data-tooltip="上一页" aria-label="上一页" data-proof-page-nav="previous" aria-disabled="{% if current.selected_page_number <= 1 %}true{% else %}false{% endif %}"><i data-lucide="arrow-left"></i></a>
+          <details class="proof-page-menu">
+            <summary class="proof-bottom-icon" data-tooltip="页码" aria-label="页码"><i data-lucide="file-stack"></i><span>{{ current.selected_page_number }}/{{ current.selected_page_count }}</span></summary>
+            <div>
+              {% for page in current.selected_page_routes %}
+              <a class="{% if page.page == current.selected_page_number %}is-active{% endif %} {% if page.is_bookmarked %}is-bookmarked{% endif %}" href="{{ page.view_route }}" data-proof-page-link="{{ page.page }}">
+                {% set page_thumbnail_route = page.thumbnail_route or page.image_route %}
+                {% if page_thumbnail_route %}<img src="{{ page_thumbnail_route }}" alt="Page {{ page.page }}" loading="lazy" />{% endif %}
+                <span>Page {{ page.page }}{% if page.is_bookmarked %}<i data-lucide="bookmark"></i>{% endif %}</span>
+              </a>
+              {% endfor %}
+            </div>
+          </details>
+          <a class="proof-bottom-icon {% if current.selected_page_number >= current.selected_page_count %}is-disabled{% endif %}" href="{{ current.next_page_route }}" data-tooltip="下一页" aria-label="下一页" data-proof-page-nav="next" aria-disabled="{% if current.selected_page_number >= current.selected_page_count %}true{% else %}false{% endif %}"><i data-lucide="arrow-right"></i></a>
+          {% if current.can_interact %}
+          <button
+            class="proof-bottom-icon proof-bookmark-button {% if current.selected_page_bookmarked %}is-active{% endif %}"
+            type="button"
+            data-tooltip="{% if current.selected_page_bookmarked %}取消书签{% else %}添加书签{% endif %}"
+            aria-label="{% if current.selected_page_bookmarked %}取消书签{% else %}添加书签{% endif %}"
+            aria-pressed="{% if current.selected_page_bookmarked %}true{% else %}false{% endif %}"
+            data-proof-bookmark-button
+            data-proof-bookmark-route="{{ current.bookmark_route }}"
+            data-proof-bookmark-state="{% if current.selected_page_bookmarked %}1{% else %}0{% endif %}"
+            data-proof-bookmark-version-id="{{ current.selected_version_id or '' }}"
+            data-proof-bookmark-page="{{ current.selected_page_number }}"
+          ><i data-lucide="{% if current.selected_page_bookmarked %}bookmark-check{% else %}bookmark{% endif %}"></i></button>
+          {% endif %}
+          <details class="proof-zoom-menu">
+            <summary class="proof-bottom-icon" data-tooltip="缩放" aria-label="缩放"><i data-lucide="zoom-in"></i><span data-proof-zoom-value>100%</span></summary>
+            <div class="proof-zoom-popover">
+              <label class="proof-zoom-slider">
+                <input type="range" min="100" max="800" step="5" value="100" aria-label="缩放比例" data-proof-zoom-range />
+                <span data-proof-zoom-value>100%</span>
+              </label>
+            </div>
+          </details>
+        </div>
+        <div class="proof-bottom-group proof-bottom-right">
+          {% if current.can_upload_version %}
+          <details class="proof-upload-version-menu">
+            <summary data-tooltip="上传新版" aria-label="上传新版"><i data-lucide="file-up"></i></summary>
+            <form action="{{ current.new_version_route }}" method="post" enctype="multipart/form-data" data-proof-upload-form>
+              <input type="text" name="version_label" value="{{ current.next_version_label }}" />
+              <input type="file" name="version_file" accept=".pdf,.ai,application/pdf,application/vnd.adobe.illustrator,application/postscript" required />
+              <textarea name="version_notes" rows="2" placeholder="版本说明"></textarea>
+              <button type="submit">上传新版</button>
+            </form>
+          </details>
+          {% endif %}
+        <button class="proof-bottom-icon" type="button" data-proof-drawer-trigger="activity" data-tooltip="Activity history" aria-label="Activity history"><i data-lucide="history"></i><span>Activity</span></button>
+        {% if current.can_manage %}
+        <details class="proof-manage-menu" data-proof-drawer-details="manage">
+          <summary class="proof-bottom-icon" data-tooltip="管理" aria-label="管理" data-proof-drawer-trigger="manage" data-proof-assignee-editor-trigger="1"><i data-lucide="settings"></i><span>管理</span></summary>
+          <section class="proof-manage-panel proof-drawer" data-proof-drawer="manage" aria-label="管理">
+            <div class="proof-manage-head">
+              <div>
+                <span>Manage</span>
+                <strong>{{ current.title }}</strong>
+              </div>
+              <small>{{ current.status_label }}</small>
+            </div>
+            {% if current.can_edit_participants %}
+            <div class="proof-manage-block">
+              <h3>审核人</h3>
+              <form action="{{ current.participants_route }}" method="post">
+                {% set participant_groups = current.participants_by_role|default({}) %}
+                {% for role in review_roles %}
+                {% set assigned = participant_groups.get(role.key) if participant_groups else [] %}
+                {% set assigned_user_ids = assigned|map(attribute='user_id')|list %}
+                {% set options = reviewer_options_by_role.get(role.key, []) %}
+                <div class="proof-manage-reviewer-select">
+                  <span class="proof-manage-reviewer-title">
+                    <b>{{ role.label }}</b>
+                    <em data-proof-reviewer-count>{% if assigned_user_ids|length %}{{ assigned_user_ids|length }} 人{% else %}未选择{% endif %}</em>
+                  </span>
+                  <div class="proof-recipient-options" data-proof-recipient-group aria-label="{{ role.label }}审核人">
+                    {% for user in options %}
+                    <label class="proof-recipient-option">
+                      <input type="checkbox" name="reviewer_{{ role.key }}" value="{{ user.id }}" {% if user.id in assigned_user_ids %}checked{% endif %} />
+                      <span>{{ user.label or user.display_name or user.username }}</span>
+                    </label>
+                    {% else %}
+                    <p class="proof-recipient-empty">暂无可选用户</p>
+                    {% endfor %}
+                  </div>
+                </div>
+                {% endfor %}
+                <button type="submit">保存审核人</button>
+              </form>
+            </div>
+            {% endif %}
+            <div class="proof-manage-block">
+              <h3>待办事项清单</h3>
+              <button type="button">还原待办事项列表</button>
+              <button type="button">提醒内部接收人</button>
+            </div>
+            {% if current.can_upload_version %}
+            <div class="proof-manage-block">
+              <h3>新版本</h3>
+              <form action="{{ current.new_version_route }}" method="post" enctype="multipart/form-data" data-proof-upload-form>
+                <input type="text" name="version_label" value="{{ current.next_version_label }}" />
+                <input class="proof-upload-file" type="file" name="version_file" accept=".pdf,.ai,application/pdf,application/vnd.adobe.illustrator,application/postscript" aria-label="本地上传 PDF 或 AI" required />
+                <button type="submit">上传新版本</button>
+              </form>
+            </div>
+            {% endif %}
+            <div class="proof-manage-block">
+              <h3>内部定稿</h3>
+              <form action="{{ current.send_route }}" method="post">
+                <button type="submit" {% if not current.summary.all_approved %}disabled{% endif %}>标记内部完成</button>
+              </form>
+            </div>
+            <div class="proof-manage-block">
+              <h3>关闭</h3>
+              {% if current.deleted_at or current.archived_at %}
+              <form action="{{ current.restore_route }}" method="post">
+                <button type="submit"><i data-lucide="rotate-ccw"></i><span>恢复校样</span></button>
+              </form>
+              {% else %}
+              <form action="{{ current.archive_route }}" method="post">
+                <button type="submit" data-proof-confirm="Archive this proof?"><i data-lucide="archive"></i><span>存档校样</span></button>
+              </form>
+              <form action="{{ current.delete_route }}" method="post">
+                <button type="submit" data-proof-confirm="确定删除这个校样吗？"><i data-lucide="trash-2"></i><span>删除校样</span></button>
+              </form>
+              {% endif %}
+            </div>
+          </section>
+        </details>
+        {% endif %}
+        </div>
+      </footer>
+
+    </main>
+
+    {% else %}
+    <div class="proof-home-shell">
+      <header class="proof-home-topbar">
+        <div class="proof-home-brand-block">
+          <a class="proof-home-logo" href="{{ packaging_approval.home_route }}">
+            {% if homepage_brand_image %}
+            <img src="{{ url_for('static', filename=homepage_brand_image) }}" alt="{{ homepage_brand_alt or company_name }}" />
+            {% else %}
+            <strong>{{ company_name }}</strong>
+            {% endif %}
+          </a>
+          <a class="proof-return-portal" href="{{ url_for('index') }}"><i data-lucide="house"></i><span>工作台首页</span></a>
+        </div>
+        <form class="proof-search" action="{{ packaging_approval.home_route }}" method="get">
+          <i data-lucide="search"></i>
+          <input type="search" name="q" value="{{ packaging_approval.query }}" placeholder="搜索名称、标签、消息、文件类型" />
+          <input type="hidden" name="status" value="{{ packaging_approval.status }}" />
+          <input type="hidden" name="view" value="{{ packaging_approval.view_mode }}" />
+          {% if packaging_approval.todo_only %}<input type="hidden" name="todo" value="1" />{% endif %}
+          <details class="proof-filter-menu">
+            <summary><i data-lucide="list-filter"></i></summary>
+            <div class="proof-filter-popover">
+              <strong>按状态过滤</strong>
+              {% for option in packaging_approval.filter_status_options %}
+              <a class="{% if option.active %}is-active{% endif %}" href="{{ option.route }}">{{ option.label }}</a>
+              {% endfor %}
+              <strong>按日期过滤</strong>
+              <button type="button">创立日期</button>
+              <button type="button">截止日期</button>
+              <button type="button">批准日期</button>
+              <strong>排序方式</strong>
+              <button class="is-active" type="button">优先事项 <span>✓</span></button>
+              <button type="button">相反的顺序</button>
+              <button type="button">重置订单</button>
+              <a href="{{ packaging_approval.clear_filter_route }}">移除过滤器</a>
+            </div>
+          </details>
+        </form>
+        <div class="proof-home-actions">
+          <strong class="proof-result-count" data-proof-count="{{ packaging_approval.result_count }}">{{ packaging_approval.result_count }} {% if packaging_approval.todo_only %}个待办{% else %}results{% endif %}</strong>
+          <a class="proof-download-all" href="{{ packaging_approval.download_archive_route }}" aria-label="下载全部"><i data-lucide="download"></i></a>
+          {% if packaging_approval.can_create_project and packaging_approval.show_upload_entry %}
+          <details class="proof-home-upload-menu" data-proof-upload-menu>
+            <summary aria-label="Upload"><i data-lucide="upload"></i></summary>
+            <div class="proof-upload-popover">
+              <button type="button" data-proof-upload-local><i data-lucide="file-up"></i><span>Local PDF/AI upload</span></button>
+            </div>
+          </details>
+          {% endif %}
+          <details class="proof-notify" data-proof-drawer-details="notifications" data-proof-notification-details data-proof-notifications-route="{{ packaging_approval.notifications_route }}" data-proof-notification-read-route="{{ packaging_approval.notification_read_route }}">
+            <summary aria-label="Notifications" data-proof-drawer-trigger="notifications"><i class="proof-top-icon" data-lucide="bell"></i></summary>
+            <aside class="proof-notification-drawer proof-drawer" data-proof-drawer="notifications" data-proof-notifications-route="{{ packaging_approval.notifications_route }}" data-proof-notification-read-route="{{ packaging_approval.notification_read_route }}" aria-label="Notifications">
+              <div class="proof-info-head">
+                <div class="proof-notification-title">
+                  <span>消息提醒</span>
+                  <strong>包装确认流程更新</strong>
+                </div>
+                <button type="button" data-proof-drawer-close aria-label="关闭通知"><i data-lucide="x"></i></button>
+              </div>
+              <div class="proof-notification-controls">
+                <div class="proof-notification-tabs" role="tablist" aria-label="通知筛选">
+                  <button type="button" class="is-active" data-proof-notification-filter="all">全部</button>
+                  <button type="button" data-proof-notification-filter="todo">待处理</button>
+                  <button type="button" data-proof-notification-filter="done">已完成</button>
+                </div>
+                <button class="proof-notification-read-done" type="button" data-proof-notification-read-done data-done-count="{{ packaging_approval.notification_done_unread_count or 0 }}" {% if not packaging_approval.notification_done_unread_count %}disabled{% endif %}>
+                  <i data-lucide="check-check"></i>
+                  <span>一键已读</span>
+                </button>
+              </div>
+              <div class="proof-notification-list" data-proof-notification-list data-loaded-status="all">
+                {% for item in packaging_approval.notifications %}
+                <article class="proof-notification-item is-{{ item.status }}" data-proof-notification-item data-proof-status="{{ item.status }}" data-event-id="{{ item.id or '' }}">
+                  <a class="proof-notification-link" href="{{ item.detail_route or packaging_approval.home_route }}">
+                    <span class="proof-activity-icon {% if item.status == 'done' %}is-done{% else %}is-todo{% endif %}"><i data-lucide="{% if item.status == 'done' %}check-circle-2{% else %}circle{% endif %}"></i></span>
+                    <span class="proof-activity-copy">
+                      <strong>{{ item.title }}</strong>
+                      <small>{{ item.message or item.project_title or '包装设计稿确认' }}</small>
+                      <em>{{ item.actor_name or 'System' }} · {{ item.created_at|datetime_human }}</em>
+                    </span>
+                  </a>
+                  {% if item.status == 'done' and item.id %}
+                  <button class="proof-notification-read" type="button" data-proof-notification-read data-event-id="{{ item.id }}" title="标记已读" aria-label="标记已读">
+                    <i data-lucide="check"></i>
+                    <span>已读</span>
+                  </button>
+                  {% endif %}
+                </article>
+                {% else %}
+                <p class="proof-empty-note" data-proof-notification-empty>暂无通知。</p>
+                {% endfor %}
+              </div>
+            </aside>
+          </details>
+          <span class="proof-user-avatar">{{ (auth_user_name or auth_user.username or 'U')[:1] if auth_user else 'U' }}</span>
+        </div>
+      </header>
+      <div class="proof-drawer-backdrop" data-proof-drawer-backdrop hidden></div>
+
+      <aside class="proof-home-rail">
+        <div class="proof-rail-head">
+          <strong>主页</strong>
+          <span class="proof-view-switcher" aria-label="视图切换">
+            <button type="button" aria-label="设置" data-tooltip="设置"><i data-lucide="settings"></i></button>
+            <a class="{% if packaging_approval.view_mode == 'grid' %}is-active{% endif %}" href="{{ packaging_approval.grid_view_route }}" aria-label="平铺视图" data-tooltip="平铺视图" data-proof-view-mode="grid"><i data-lucide="grid-2x2"></i></a>
+            <a class="{% if packaging_approval.view_mode == 'list' %}is-active{% endif %}" href="{{ packaging_approval.list_view_route }}" aria-label="列表视图" data-tooltip="列表视图" data-proof-view-mode="list"><i data-lucide="list"></i></a>
+          </span>
+        </div>
+        <nav class="proof-nav-list">
+          {% for item in packaging_approval.nav_items if item.key != 'home' %}
+          <a class="{% if (item.key == 'todo' and packaging_approval.todo_only) or (not packaging_approval.todo_only and item.key == 'all' and not packaging_approval.status) or (not packaging_approval.todo_only and item.key == 'approved' and packaging_approval.status == 'approved_internal') or (not packaging_approval.todo_only and item.key == 'sent' and packaging_approval.status == 'sent_to_customer') or (not packaging_approval.todo_only and item.key == 'outbox' and packaging_approval.status == 'needs_revision') or (not packaging_approval.todo_only and item.key == 'inbox' and packaging_approval.status == 'reviewing') or (not packaging_approval.todo_only and item.key == 'archived' and packaging_approval.status == 'archived') or (not packaging_approval.todo_only and item.key == 'deleted' and packaging_approval.status == 'deleted') %}is-active{% endif %}" href="{{ item.route }}">
+            <span>{{ item.label }}</span>
+            {% if item.count != '' %}<small>{{ item.count }}</small>{% endif %}
+          </a>
+          {% endfor %}
+        </nav>
+        <div class="proof-set-block">
+          <strong>文档集</strong>
+          <i data-lucide="chevron-up"></i>
+        </div>
+        <details class="proof-management-flyout" data-proof-home-flyout>
+          <summary><i data-lucide="settings"></i><span>Manage</span></summary>
+          <div class="proof-management-flyout-panel">
+            <a href="{{ packaging_approval.home_route }}"><i data-lucide="layout-grid"></i><span>All proofs</span></a>
+            <a href="{{ packaging_approval.pending_review_route }}"><i data-lucide="clipboard-check"></i><span>我的待办</span></a>
+            {% for item in packaging_approval.nav_items if item.key in ['archived', 'deleted'] %}
+            <a href="{{ item.route }}"><i data-lucide="{% if item.key == 'archived' %}archive{% else %}trash-2{% endif %}"></i><span>{{ item.label }}</span>{% if item.count != '' %}<small>{{ item.count }}</small>{% endif %}</a>
+            {% endfor %}
+          </div>
+        </details>
+      </aside>
+
+      <main class="proof-home-main">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+          <section class="flash-stack proof-flash-stack">
+            {% for message in messages %}
+            <div class="flash">{{ message|replace('已发' ~ '客户', '内部完成')|replace('发给' ~ '客户', '内部完成')|replace('发' ~ '客户', '内部完成') }}</div>
+            {% endfor %}
+          </section>
+          {% endif %}
+        {% endwith %}
+
+        <section class="proof-reference-strip">
+          <div class="proof-reference-summary">
+            <span>包装信息基准表</span>
+            <strong>{% if packaging_approval.reference.available %}{{ packaging_approval.reference.effective_row_count }} 条有效产品行{% else %}未上传{% endif %}</strong>
+            {% if packaging_approval.reference.available %}
+            <small>
+              最近上传：{{ packaging_approval.reference.source_filename }}
+              {% if packaging_approval.reference.latest_upload_row_count %} · 本次 {{ packaging_approval.reference.latest_upload_row_count }} 行{% endif %}
+              {% if packaging_approval.reference.upload_count %} · 已保存 {{ packaging_approval.reference.upload_count }} 份{% endif %}
+              {% if packaging_approval.reference.format_label %} · {{ packaging_approval.reference.format_label }}{% endif %}
+              · {{ packaging_approval.reference.uploaded_at|datetime_human }}
+            </small>
+            {% else %}
+            <small>上传 Packaging Brief 固定格式 Excel 后，AI 预审会自动按 KEYCODE、APN 和产品名匹配设计稿。</small>
+            {% endif %}
+          </div>
+          {% if packaging_approval.reference.available or packaging_approval.reference.can_upload %}
+          <div class="proof-reference-actions">
+            {% if packaging_approval.reference.available %}
+            <a class="proof-reference-download" href="{{ packaging_approval.reference.download_route }}">
+              <i data-lucide="download"></i><span>下载最新版本</span>
+            </a>
+            {% endif %}
+            {% if packaging_approval.reference.can_upload %}
+            <form action="{{ packaging_approval.reference.upload_route }}" method="post" enctype="multipart/form-data">
+              <input type="hidden" name="return_to" value="{{ packaging_approval.home_route }}#section-packaging-reference" />
+              <input type="file" name="reference_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" required />
+              <button type="submit"><i data-lucide="upload"></i><span>更新基准表</span></button>
+            </form>
+            {% endif %}
+          </div>
+          {% endif %}
+        </section>
+
+        {% if packaging_approval.manual_notify %}
+        {% set packaging_manual_notify = packaging_approval.manual_notify %}
+        {% set packaging_manual_notify_return_to = packaging_approval.manual_notify_return_to %}
+        {% set packaging_manual_notify_panel_class = 'proof-admin-manual-notify' %}
+        {% set packaging_manual_notify_collapsible = true %}
+        {% include "_packaging_manual_notify_panel.html" %}
+        {% endif %}
+
+        <section class="proof-home-content">
+          <section class="proof-card-grid {% if packaging_approval.view_mode == 'list' %}is-list-view{% endif %}" data-proof-project-grid>
+          {% if packaging_approval.show_upload_entry %}
+          {% if packaging_approval.can_create_project %}
+          <article class="proof-upload-card">
+            <form action="{{ packaging_approval.create_route }}" method="post" enctype="multipart/form-data" data-proof-upload-form>
+              <label class="proof-upload-drop">
+                <i data-lucide="upload"></i>
+                <input type="file" name="version_file" accept=".pdf,.ai,application/pdf,application/vnd.adobe.illustrator,application/postscript" multiple required />
+                <span>批量上传 PDF / AI</span>
+              </label>
+              <div class="proof-upload-fields">
+                <input type="text" name="title" placeholder="单文件可填写稿件名称；批量时按文件名创建" />
+                <small>一次最多 20 个文件；批量上传会共用本次选择的审核人。</small>
+              </div>
+              <section class="proof-reviewer-fields" aria-label="指定内部接收人">
+                <div class="proof-reviewer-head">
+                  <strong>指定审核人</strong>
+                  <span>选择需要参与审核的部门人员</span>
+                </div>
+                {% for role in review_roles %}
+                {% set options = reviewer_options_by_role.get(role.key, []) %}
+                <details class="proof-reviewer-select">
+                  <summary>
+                    <span>{{ role.label }}</span>
+                    <em data-proof-reviewer-count>未选择</em>
+                  </summary>
+                  <div class="proof-recipient-options" data-proof-recipient-group aria-label="{{ role.label }}接收人">
+                    {% for user in options %}
+                    <label class="proof-recipient-option">
+                      <input type="checkbox" name="reviewer_{{ role.key }}" value="{{ user.id }}" />
+                      <span>{{ user.label or user.display_name or user.username }}{% if user.department_name %} · {{ user.department_name }}{% endif %}</span>
+                    </label>
+                    {% else %}
+                    <p class="proof-recipient-empty">暂无可选用户</p>
+                    {% endfor %}
+                  </div>
+                </details>
+                {% endfor %}
+              </section>
+              <input type="hidden" name="version_label" value="V1" />
+              <button type="submit">上传文件</button>
+            </form>
+          </article>
+          {% else %}
+          <article class="proof-upload-card proof-upload-card-disabled proof-review-inbox-card">
+            <div class="proof-upload-disabled-copy proof-review-inbox-copy">
+              <i data-lucide="clipboard-check"></i>
+              <b>{{ packaging_approval.pending_review_count }}</b>
+              <strong>待审核稿件</strong>
+              <span>
+                {% if packaging_approval.pending_review_count %}
+                当前账号需要{{ packaging_approval.pending_review_role_label }}确认。
+                {% else %}
+                当前账号暂无需要确认的稿件。
+                {% endif %}
+              </span>
+              <a href="{{ packaging_approval.pending_review_route }}">查看待审核</a>
+            </div>
+          </article>
+          {% endif %}
+          {% endif %}
+
+          {% for project in packaging_approval.projects %}
+          {% set version = project.current_version %}
+          <article class="proof-card {% if project.summary.reviewer_pending_count %}has-open-review{% elif project.summary.reviewer_all_done %}is-review-complete{% endif %}">
+            <a class="proof-card-link" href="{{ project.detail_route }}">
+              <div class="proof-card-preview proof-card-status-{{ project.status_class }}">
+                {% if version and version.thumbnail_route %}
+                <img src="{{ version.thumbnail_route }}" alt="{{ project.title }}" loading="lazy" />
+                {% elif version and version.page_image_route %}
+                <img src="{{ version.page_image_route }}" alt="{{ project.title }}" loading="lazy" />
+                {% else %}
+                <span class="proof-card-preview-empty"><i data-lucide="file-up"></i></span>
+                {% endif %}
+              </div>
+              <div class="proof-card-copy">
+                <small>{% if version %}{{ version.version_label }}{% else %}版本1{% endif %}</small>
+                <strong class="proof-card-title">{{ project.title }}</strong>
+                {% if project.deleted_at %}
+                <span class="needs-attention">已删除</span>
+                {% elif project.archived_at %}
+                <span>{{ project.status_label }}</span>
+                {% elif project.summary.all_approved %}
+                <span>审稿人完成审稿</span>
+                {% elif project.summary.has_revision %}
+                <span class="needs-attention">需要修改</span>
+                {% elif project.summary.reviewer_pending_count %}
+                <span class="is-pending">{{ project.summary.reviewer_pending_count }} 人未处理</span>
+                {% else %}
+                <span>{{ project.status_label }}</span>
+                {% endif %}
+                {% if project.deadline and not project.deleted_at %}
+                <span class="proof-card-deadline is-{{ project.deadline.status_key }}" data-proof-countdown="{{ project.deadline.due_at }}" data-proof-countdown-mode="workday" data-proof-countdown-complete="{% if project.deadline.is_complete %}1{% else %}0{% endif %}" data-proof-countdown-static="{% if project.deadline.is_static %}1{% else %}0{% endif %}" data-proof-countdown-done="{{ project.deadline.reviewer_done_count }}" data-proof-countdown-total="{{ project.deadline.reviewer_total_count }}">
+                  <i data-lucide="timer"></i>
+                  <b data-proof-countdown-label>{{ project.deadline.card_label }}</b>
+                </span>
+                {% endif %}
+              </div>
+            </a>
+            {% if project.summary.reviewer_pending_count or project.summary.has_revision %}
+            <details class="proof-card-progress">
+              <summary aria-label="查看 {{ project.title }} 审核进度">
+                <span class="proof-card-progress-help"><i data-lucide="{% if project.summary.has_revision %}alert-circle{% else %}circle-help{% endif %}"></i></span>
+                <span class="proof-card-progress-count">
+                  <strong>{{ project.summary.reviewer_pending_count if project.summary.reviewer_pending_count else project.summary.revision_count }}</strong>
+                  <small>{{ project.summary.reviewer_done_count }}/{{ project.summary.reviewer_total_count }}</small>
+                </span>
+              </summary>
+              <div class="proof-card-progress-popover">
+                <div class="proof-card-progress-head">
+                  <strong>{% if project.summary.has_revision %}需要修改{% else %}尚未完成{% endif %}</strong>
+                  <span>{{ project.summary.reviewer_done_percent }}% 的审核人已处理</span>
+                </div>
+                <ul>
+                  {% for person in project.summary.pending_reviewer_people[:10] %}
+                  <li>
+                    <b>{{ (person.name or person.role_label or '未')[:1] }}</b>
+                    <span>{{ person.name }}</span>
+                    <em>{{ person.role_label }} · {{ person.status_label }}{% if person.deadline_label %} · {{ person.deadline_label }}{% endif %}</em>
+                  </li>
+                  {% else %}
+                  <li>
+                    <b>?</b>
+                    <span>暂无未完成角色</span>
+                    <em>可以打开详情继续确认</em>
+                  </li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </details>
+            {% endif %}
+            {% if project.can_manage and (project.deleted_at or project.archived_at) %}
+            <form class="proof-card-quick-restore" action="{{ project.restore_route }}" method="post">
+              <button type="submit" aria-label="恢复 {{ project.title }}">
+                <i data-lucide="rotate-ccw"></i>
+              </button>
+            </form>
+            {% elif project.can_manage %}
+            <form class="proof-card-quick-delete" action="{{ project.delete_route }}" method="post">
+              <button type="submit" data-proof-confirm="确定删除这个校样吗？" aria-label="删除 {{ project.title }}">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </form>
+            {% endif %}
+          </article>
+          {% else %}
+          <article class="proof-upload-card proof-upload-card-disabled proof-review-inbox-card">
+            <div class="proof-upload-disabled-copy proof-review-inbox-copy">
+              <i data-lucide="{% if packaging_approval.todo_only %}check-circle-2{% else %}folder-open{% endif %}"></i>
+              <b>0</b>
+              <strong>{% if packaging_approval.todo_only %}暂无待办{% else %}暂无稿件{% endif %}</strong>
+              <span>{% if packaging_approval.todo_only %}当前账号没有需要评论或确认的包装设计稿。{% else %}当前筛选条件下没有包装设计稿。{% endif %}</span>
+              <a href="{{ packaging_approval.home_route }}">返回全部</a>
+            </div>
+          </article>
+          {% endfor %}
+          </section>
+        </section>
+      </main>
+      <aside class="proof-message-hub" aria-label="消息提醒">
+        {% set message_teaser = packaging_approval.notification_teaser %}
+        {% if message_teaser %}
+        <a class="proof-message-toast-card" href="{{ message_teaser.detail_route or packaging_approval.home_route }}" data-proof-message-toast data-event-id="{{ message_teaser.id or '' }}">
+          <span class="proof-message-avatar">{{ (message_teaser.actor_name or 'S')[:1] }}</span>
+          <span class="proof-message-copy">
+            <strong>{{ message_teaser.title or '流程更新' }}</strong>
+            <small>{{ message_teaser.message or message_teaser.project_title or '包装设计稿确认' }}</small>
+            <em>{{ message_teaser.actor_name or 'System' }} · {{ message_teaser.created_at|datetime_human }}</em>
+          </span>
+          <span class="proof-message-thumb" aria-hidden="true">
+            {% if message_teaser.preview_image_route %}
+            <img src="{{ message_teaser.preview_image_route }}" alt="" loading="lazy" />
+            {% else %}
+            <i data-lucide="file-text"></i>
+            {% endif %}
+          </span>
+        </a>
+        {% endif %}
+        {% set notification_badge_count = packaging_approval.notification_unread_count or packaging_approval.notification_todo_count %}
+        <button class="proof-message-launcher" type="button" data-proof-drawer-trigger="notifications" data-proof-notification-launcher aria-label="打开消息提醒">
+          <i data-lucide="message-square"></i>
+          <span data-proof-notification-count{% if not notification_badge_count %} hidden{% endif %}>{{ notification_badge_count if notification_badge_count < 100 else '99+' }}</span>
+        </button>
+      </aside>
+    </div>
+    {% endif %}
+  </body>
+</html>

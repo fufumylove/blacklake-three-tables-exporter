@@ -1,0 +1,30 @@
+.assistant-answer-content { white-space: normal; overflow-wrap: anywhere; }
+.assistant-answer-content > div { min-height: 1.35em; }
+.assistant-answer-content h4 { margin: 1em 0 .4em; font-size: 1.05em; }
+.assistant-answer-content a { color: #2563eb; text-decoration: underline; }
+.assistant-answer-content pre { overflow-x: auto; padding: 12px; background: #f1f5f9; border-radius: 8px; }
+.assistant-table-scroll { max-width: 100%; overflow-x: auto; }
+.assistant-table-scroll table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+.assistant-table-scroll td,.assistant-table-scroll th { padding: 8px 12px; border: 1px solid #dbe3ec; text-align: left; white-space: nowrap; }
+.assistant-live-answer { padding: 16px 0; max-width: 100%; min-width: 0; }
+.assistant-live-question { margin-bottom: 12px; white-space: pre-wrap; color: #475569; }
+.assistant-live-status { font-size: 12px; color: #64748b; margin: 8px 0; }
+.assistant-live-status.is-error { color: #b45309; }
+.assistant-live-answer .employee-ghost-button { margin-top: 12px; }
+.assistant-mode { padding: 8px; border: 1px solid #dbe3ec; border-radius: 8px; background: white; max-width: 100%; }
+[data-chat-form][aria-busy=true] { opacity: .8; }
+
+.assistant-compose[data-chat-form] { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.assistant-compose[data-chat-form] > label { grid-column: 1 / -1; font-size: 13px; }
+.assistant-compose[data-chat-form] > textarea { width: 100%; min-width: 0; }
+html[data-theme="dark"] .assistant-mode { background: #18283d; color: #e7eef8; border-color: #3a4b63; }
+html[data-theme="dark"] .assistant-answer-content pre { background: #18283d; }
+html[data-theme="dark"] .assistant-live-question { color: #bdcbe0; }
+@media (max-width: 700px) {
+  .assistant-compose[data-chat-form] { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  .assistant-workspace-page .tool-directory-sidebar .sidebar-list { display: none; }
+  .assistant-workspace-page .tool-directory-sidebar { position: static; top: auto; padding: 12px; }
+}

@@ -1,0 +1,27 @@
+{% extends 'materials_erp_v2_base.html' %}
+{% from '_materials_erp_currency_choice.html' import currency_choice %}
+{% from '_materials_erp_people_choice.html' import people_choice %}
+{% from '_materials_erp_entry_fields.html' import number %}
+{% set active_module = 'purchase' %}
+{% set detail_layout = true %}
+{% block title %}采购计划单 - 物料 ERP{% endblock %}
+{% block content %}
+<style>#plan-conversion .admin-table .erp-lookup-control{min-width:240px;flex-wrap:nowrap}</style>
+<header class="erp-detail-heading"><h1>采购计划单</h1><div class="erp-detail-actions">{% if can_write %}<button class="erp-primary" form="plan-conversion" name="action" value="convert">按供应商生成采购订单</button>{% endif %}<a class="erp-button" href="{{ url_for('materials_erp_v2_purchase') }}">采购订单列表</a></div></header>
+<p class="erp-notice">先勾选计划明细，再选择供应商和本次采购数量。同一供应商合并一张订单，不同供应商自动分单并编号；可分批采购。计划单不增加库存，也不计入待入库。</p>
+{% if form_error %}<p class="erp-error" role="alert">{{ form_error }} 填写内容已保留。</p>{% endif %}
+<nav class="erp-section-links"><a class="erp-button" href="{{ url_for('materials_erp_v2_purchase_plans') }}">待采购 / 部分转采购</a><a class="erp-button" href="{{ url_for('materials_erp_v2_purchase_plans',state='all') }}">全部计划</a></nav>
+<form id="plan-conversion" method="post" data-purchase-entry data-has-submitted="{{ 1 if form_error else 0 }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="conversion_token" value="{{ conversion_token }}">
+{% if can_write %}<section class="erp-detail-section"><h2>本次采购信息</h2><div class="erp-form-grid">{{ currency_choice(currencies, values) }}{{ people_choice(people, values, fields=[('employee','业务员')]) }}</div><p class="erp-muted" data-currency-feedback>本次订单使用同一币别；不同币别请分批生成。联系信息和结算条款分别带入各供应商资料。</p><p data-people-feedback class="erp-muted"></p></section>{% endif %}
+<section class="erp-detail-section erp-detail-lines"><h2>计划明细</h2><div class="erp-grid-scroll" role="region" aria-label="采购计划明细，可横向滚动" tabindex="0"><table class="admin-table"><thead><tr><th>选择</th><th>计划单号</th><th>生产任务</th><th>物料编码</th><th>物料名称</th><th>单位 / 仓库</th><th>计划数量</th><th>已转采购</th><th>未转数量</th><th>状态 / 采购订单</th>{% if can_write %}<th>供应商</th><th>本次采购数量</th><th>含税单价</th><th>税率 %</th>{% endif %}</tr></thead><tbody>
+{% for row in rows %}{% set key=row.id|string %}<tr>
+<td>{% if can_write and row.remaining and not row.closed %}<input type="checkbox" name="line_id" value="{{ key }}" aria-label="选择 {{ row.plan_no }} {{ row.code }}" {% if key in selected %}checked{% endif %}>{% endif %}</td>
+<td>{{ row.plan_no }}</td><td>{{ row.task_no }}</td><td>{{ row.code }}</td><td>{{ row.name }}</td><td>{{ row.unit }} / {{ row.warehouse_name }}</td><td>{{ row.quantity }}</td><td>{{ row.converted }}</td><td>{{ row.remaining }}</td><td>{{ row.state }}{% for id,no in row.orders.items() %}<br><a href="{{ url_for('materials_erp_v2_purchase_detail',order_id=id) }}">{{ no }}</a>{% endfor %}</td>
+{% if can_write %}<td>{% if row.remaining and not row.closed %}
+<select name="supplier_id:{{ key }}" data-erp-lookup aria-label="{{ row.code }} 供应商"><option value="">请选择供应商</option>{% set supplier_id=values.get('supplier_id:' ~ key,row.supplier_id or '')|string %}{% for supplier in suppliers %}<option value="{{ supplier.id }}" {% if supplier_id==supplier.id|string %}selected{% endif %}>{{ supplier.code }} · {{ supplier.name }}</option>{% endfor %}</select>
+{% endif %}</td><td>{% if row.remaining and not row.closed %}<input type="hidden" name="expected_remaining:{{ key }}" value="{{ row.remaining }}">{{ number('quantity:' ~ key,row.code ~ ' 本次采购数量',values.get('quantity:' ~ key,row.remaining)) }}{% endif %}</td><td>{% if row.remaining and not row.closed %}{{ number('tax_price:' ~ key,row.code ~ ' 含税单价',values.get('tax_price:' ~ key,row.tax_price)) }}{% endif %}</td><td>{% if row.remaining and not row.closed %}{{ number('tax_rate:' ~ key,row.code ~ ' 税率',values.get('tax_rate:' ~ key,row.tax_rate)) }}{% endif %}</td>{% endif %}
+</tr>{% else %}<tr><td colspan="14">暂无待处理计划。请先从生产任务的缺料页面生成采购计划单。</td></tr>{% endfor %}
+</tbody></table></div>{% if can_write and rows %}<p><button name="action" value="close" formnovalidate>关闭所选明细的未转需求</button></p>{% endif %}</section></form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_purchase_currency.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_document_people.js') }}" defer></script>{% endblock %}

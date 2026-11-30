@@ -1,0 +1,27 @@
+<link rel="stylesheet" href="{{ url_for('static',filename='materials_erp_product_form.css') }}">
+{% if item is not defined %}<nav class="product-section-nav" aria-label="商品资料操作"><button type="submit" class="erp-primary">保存资料</button><a href="#product-basic">基本信息</a><a href="#product-units">单位设置</a><a href="#product-prices">价格设置</a><a href="#product-other">其他信息</a></nav>{% endif %}
+<section class="product-form-section" id="product-basic"><h2>基本信息</h2><div class="product-fields-grid">
+<label>商品编码 *<input name="code" value="{{ values.get('code','') }}" maxlength="160" {% if item is defined %}required {% if locked %}readonly{% endif %}{% else %}readonly{% endif %}><small data-product-code-hint>{{ '已保存商品保留原编码' if item is defined else '选择类别后自动顺延；成品请手工填写编码' }}</small></label>
+<label>商品名称 *<input name="name" value="{{ values.get('name','') }}" required maxlength="160"></label>
+<label>商品类别 *<select data-erp-lookup name="category" required data-product-category data-code-url="{{ url_for('materials_erp_v2_master',kind='product') }}" data-new="{{ 0 if item is defined else 1 }}"><option value="">请选择商品类别</option>{% for code,name in product_categories.items() %}<option value="{{ code }}" {% if values.get('category')==code %}selected{% endif %}>{{ code }} · {{ name }}</option>{% endfor %}</select></label>
+<label>规格型号<input name="specification" value="{{ values.get('specification','') }}" maxlength="500"></label>
+{% include '_materials_erp_product_unit.html' %}
+<label class="product-wide">描述<textarea name="details" maxlength="500" rows="2">{{ values.get('details','') }}</textarea></label>
+</div></section>
+<section class="product-form-section" id="product-units"><h2>单位设置</h2>
+<label class="product-unit-switch"><input type="checkbox" name="multi_unit" value="1" data-multi-unit {% if values.get('multi_unit')=='1' %}checked{% endif %}>启用多单位</label><input type="hidden" name="multi_unit" value="">
+<div data-multi-unit-fields {% if values.get('multi_unit')!='1' %}hidden{% endif %}>
+<p class="product-hint">按基本计量单位设置固定换算，例如：1 箱 = 24 个。</p>
+{% for i in range(1,4) %}<div class="product-unit-row"><span>1</span><label>辅助单位{{ i }}<span class="erp-lookup-control" data-lookup-control><input name="alt_unit_{{ i }}" value="{{ values.get('alt_unit_'~i,'') }}" maxlength="160" data-alt-unit data-inline-lookup data-lookup-value data-free-lookup autocomplete="off"><select data-erp-lookup hidden aria-label="辅助单位{{ i }}"><option value="">手工填写单位</option>{% for u in units %}<option value="{{ u.name }}" data-lookup-text="{{ u.name }}">{{ u.code }} · {{ u.name }}</option>{% endfor %}</select></span></label><span>=</span><label>换算比例<input type="number" min="0.000001" step="any" name="alt_ratio_{{ i }}" value="{{ values.get('alt_ratio_'~i,'') }}"></label><span data-base-unit>基本单位</span></div>{% endfor %}
+
+<div class="product-fields-grid">{% for key,label in [('purchase_unit','采购单位'),('sale_unit','销售单位'),('stock_unit','库存单位')] %}<label>{{ label }}<select data-erp-lookup name="{{ key }}" data-default-unit data-selected="{{ values.get(key,'') }}"><option value="">基本计量单位</option>{% if values.get(key) %}<option selected value="{{ values.get(key) }}">{{ values.get(key) }}</option>{% endif %}</select></label>{% endfor %}</div>
+</div></section>
+<section class="product-form-section" id="product-prices"><h2>价格设置</h2><p class="product-hint">以下价格按基本计量单位填写，均可选填。</p><div class="product-price-scroll"><table><thead><tr><th>单位</th>{% for key,label in [('price','采购价'),('max_purchase_price','最高采购价'),('reference_cost','参考成本'),('delivery_price','配送价'),('wholesale_price','批发价'),('retail_price','零售价'),('min_sale_price','最低销售价')] %}<th>{{ label }}</th>{% endfor %}</tr></thead><tbody><tr><td data-base-unit>基本单位</td>{% for key,label in [('price','采购价'),('max_purchase_price','最高采购价'),('reference_cost','参考成本'),('delivery_price','配送价'),('wholesale_price','批发价'),('retail_price','零售价'),('min_sale_price','最低销售价')] %}<td><input type="number" name="{{ key }}" aria-label="{{ label }}" min="0" step="any" value="{{ values.get(key,'') }}" placeholder="选填"></td>{% endfor %}</tr></tbody></table></div></section>
+<section class="product-form-section" id="product-other"><h2>其他信息</h2><div class="product-fields-grid">
+{% for key,label in [('default_warehouse_id','默认仓库'),('supplier_id','默认供应商'),('buyer_id','采购员')] %}
+<label>{{ label }}<select name="{{ key }}" data-erp-lookup><option value="">暂不指定</option>{% for option in product_choices[key] if option.active or values.get(key)|string==option.id|string %}<option value="{{ option.id }}" {% if values.get(key)|string==option.id|string %}selected{% endif %}>{{ option.code }} · {{ option.name }}{% if not option.active %}（已停用）{% endif %}</option>{% endfor %}</select></label>
+{% endfor %}
+<label>备货天数<input type="number" name="stock_days" min="0" max="999999999" step="1" value="{{ values.get('stock_days','') }}" placeholder="选填"></label>
+</div><details class="product-image-extra"><summary>商品图片（选填）</summary>
+<label>商品图片（选填）<input type="file" name="image" accept="image/png,image/jpeg,image/webp" data-product-image><small>PNG、JPG、WebP，最大5MB。{% if error %}如需上传图片，请重新选择。{% endif %}</small><img data-product-image-preview alt="商品图片预览" style="max-width:100%;max-height:200px;object-fit:contain" {% if has_image|default(false) %}src="{{ url_for('materials_erp_v2_master_detail',kind='product',identifier=item.id,image=1) }}"{% else %}hidden{% endif %}></label>
+</details></section>

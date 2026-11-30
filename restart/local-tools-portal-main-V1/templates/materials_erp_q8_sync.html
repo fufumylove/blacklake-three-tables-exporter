@@ -1,0 +1,19 @@
+{% extends 'materials_erp_v2_base.html' %}
+{% block title %}畅想同步 · 物料 ERP{% endblock %}
+{% block content %}
+<h1>畅想同步 · {{ '销售' if kind == 'sales' else '采购' }}</h1>
+<p>{% if can_sales %}<a href="{{ url_for('materials_erp_q8_sync',kind='sales') }}">销售同步</a>{% endif %} {% if can_purchase %} · <a href="{{ url_for('materials_erp_q8_sync',kind='purchase') }}">采购同步</a>{% endif %}</p>
+<p>已接入 {{ linked }} 张订单 · 待核对 {{ total }} 张</p>
+{% if latest %}<p>最近完成：{{ latest.completed_at }}（北京时间） · 批次 {{ latest.run_id }}</p>{% else %}<p>正在准备首次同步。</p>{% endif %}
+{% if latest and latest.summary.get(kind ~ '_orphan_lines',0) %}<p role="alert">另有 {{ latest.summary.get(kind ~ '_orphan_lines') }} 条畅想明细找不到所属订单，尚未导入；请在畅想核对主单。</p>{% endif %}
+<p>新订单以未审核状态进入 ERP。已审核、已执行或接入后经人工修改的订单会保留，畅想变更在这里提示核对。同步不会生成出入库记录。</p>
+<p>单价沿用畅想订单；来源未提供订单税率，导入税率暂为 0%，请在审核前核对。商品类别、仓库和库存由 ERP 维护。</p>
+<form method="get"><input type="hidden" name="kind" value="{{ kind }}"><label>订单号 <input name="q" value="{{ query }}" maxlength="160"></label> <button>查询</button></form>
+{% for issue in issues %}
+<section style="margin:1rem 0;padding:1rem;background:var(--surface,#fff);border:1px solid #ddd;border-radius:8px">
+<h2 style="font-size:1rem">{{ issue.order_no or '订单号缺失' }}{% if issue.erp_url %} · <a href="{{ issue.erp_url }}">查看 ERP 订单</a>{% endif %}</h2>
+<p>{{ issue.reason }}</p><p>{{ issue.party }} · {{ issue.source_date or '日期缺失' }}</p>
+<details><summary>查看畅想明细（{{ issue.lines|length }} 行）</summary><div style="overflow:auto"><table><thead><tr><th>商品编号</th><th>名称</th><th>数量</th><th>单位</th><th>单价</th><th>交期</th></tr></thead><tbody>{% for line in issue.lines %}<tr><td>{{ line.ItemNo }}</td><td>{{ line.CHNItemName or line.ENGItemName }}</td><td>{{ line.OrderQty }}</td><td>{{ line.Unit }}</td><td>{{ line.SalesPrice if kind == 'sales' else line.PurchasePrice }}</td><td>{{ line.DeliveryDate }}</td></tr>{% endfor %}</tbody></table></div></details>
+</section>{% else %}<p>当前没有需要核对的订单。</p>{% endfor %}
+<p>{% if page > 1 %}<a href="{{ url_for('materials_erp_q8_sync',kind=kind,q=query,page=page-1) }}">上一页</a>{% endif %} 第 {{ page }} 页 {% if page*50 < total %}<a href="{{ url_for('materials_erp_q8_sync',kind=kind,q=query,page=page+1) }}">下一页</a>{% endif %}</p>
+{% endblock %}

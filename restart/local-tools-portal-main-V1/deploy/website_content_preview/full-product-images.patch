@@ -1,0 +1,14 @@
+--- a/src/GroupedCatalog.css
++++ b/src/GroupedCatalog.css
+@@ -13,9 +13,9 @@
+ .catalog-diy img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+ .catalog-diy span { position: relative; padding: 2rem 1rem 1rem; background: linear-gradient(transparent,rgba(0,0,0,.72)); font-size: 1.3rem; font-weight: bold; }
+ .family-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2.5rem 1.2rem; }
+-.family-cover, .family-swatches button { display: grid; place-items: center; background: #f7f7f5; overflow: hidden; }
++.family-cover, .family-swatches button { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: #f7f7f5; overflow: hidden; }
+ .family-cover { aspect-ratio: 1; }
+-.family-cover > *, .family-swatches button > * { width: 100%; height: 100%; object-fit: contain; }
++.family-cover > *, .family-swatches button > * { min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+ .family-swatches { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+ .family-swatches button { width: 44px; height: 44px; border: 1px solid #ddd; border-radius: 5px; padding: 2px; cursor: pointer; }
+ .family-swatches button[aria-pressed="true"] { border: 2px solid #173e64; }

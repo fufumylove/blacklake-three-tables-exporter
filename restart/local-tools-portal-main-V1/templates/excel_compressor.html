@@ -1,0 +1,118 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+{% from "_tool_macros.html" import tool_directory_sidebar %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-1') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='excel_compressor.css', v='20260713-excel-compressor-2') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260902-tool-sidebar-1') }}" defer></script>
+    <script src="{{ url_for('static', filename='excel_compressor.js', v='20260713-excel-compressor-2') }}" defer></script>
+  </head>
+  <body class="standard-tool-page excel-compressor-page">
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+
+      <header class="standard-tool-header" aria-labelledby="excel-compressor-title">
+        {{ department_tool_breadcrumb(tool) }}
+        <div class="standard-tool-header__main">
+          <div class="standard-tool-header__copy">
+            <p class="eyebrow">质检 · 邮件附件优化</p>
+            <h1 id="excel-compressor-title">{{ tool.name }}</h1>
+            <p class="standard-tool-summary">{{ tool.summary }}</p>
+          </div>
+          <div class="standard-tool-header__status" aria-label="工具状态">
+            <span class="status-chip status-ready">成功文件 ≤ 8 MB</span>
+            <span class="status-chip status-support">保留工作簿结构</span>
+            <span class="status-chip status-host">浏览器直接下载</span>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack" aria-label="操作提示">
+            {% for message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout standard-tool-layout standard-tool-layout-with-sidebar">
+        {{ tool_directory_sidebar(tool, tool_nav_items) }}
+
+        <section class="tool-zone standard-tool-zone excel-compressor-zone" aria-labelledby="excel-compressor-action-title">
+          <div class="standard-tool-action-head">
+            <div>
+              <p class="tool-kicker">智能识别大内容</p>
+              <h2 id="excel-compressor-action-title">上传一份 Excel</h2>
+              <p>系统先定位占空间最大的内嵌图片，再用尽量轻的方案逐级压缩；不会改写单元格、公式和工作表格式。</p>
+            </div>
+            <div class="mini-tags" aria-label="支持格式"><span>.xlsx</span><span>.xlsm</span><span>最大 512 MB</span></div>
+          </div>
+
+          <form class="tool-form standard-tool-form excel-compressor-form" action="{{ tool.run_route }}" method="post" enctype="multipart/form-data" data-excel-compressor-form>
+            <div class="excel-compressor-input-grid">
+              <label class="upload-surface excel-compressor-upload">
+                <span class="upload-title">选择待压缩 Excel</span>
+                <span class="upload-tip">验货报告、规格书、Checklist 等包含大量高清照片的文件都可以。</span>
+                <input class="file-input" type="file" name="excel_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" required data-excel-file />
+              </label>
+              <label class="field-block excel-compressor-target">
+                <span class="field-label">希望压缩到</span>
+                <select class="select-input" name="target_mb" data-excel-target>
+                  <option value="5">5 MB · 更小附件</option>
+                  <option value="8" selected>8 MB · 推荐邮件大小</option>
+                </select>
+                <span class="field-help">所有成功下载的压缩版都不超过 8 MB；无法达标时会明确提示，不会下载超标文件。</span>
+              </label>
+            </div>
+            <p class="selection-note" data-excel-selection>尚未选择文件。</p>
+            <button class="tool-button" type="submit" data-excel-submit><i class="button-icon" data-lucide="minimize-2"></i><span>压缩并下载</span></button>
+          </form>
+
+          <section class="download-progress-card excel-compressor-progress" data-excel-progress hidden aria-live="polite">
+            <div class="download-progress-head"><strong data-excel-progress-title>等待开始</strong><span data-excel-progress-percent>0%</span></div>
+            <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-excel-progress-track>
+              <div class="download-progress-fill" data-excel-progress-fill></div>
+            </div>
+            <p class="download-progress-text" data-excel-progress-text>选择 Excel 后开始压缩。</p>
+          </section>
+
+          <section class="excel-compressor-result" data-excel-result hidden aria-live="polite">
+            <div class="excel-compressor-result-head">
+              <div><p class="panel-label">压缩结果</p><h3 data-excel-result-title>已完成</h3></div>
+              <span class="status-chip status-ready" data-excel-target-status>已达到目标</span>
+            </div>
+            <div class="excel-compressor-metrics">
+              <article><span>原始大小</span><strong data-excel-original-size>—</strong></article>
+              <article><span>压缩后</span><strong data-excel-compressed-size>—</strong></article>
+              <article><span>节省空间</span><strong data-excel-saved-percent>—</strong></article>
+            </div>
+            <p class="excel-compressor-diagnosis" data-excel-diagnosis></p>
+            <a class="tool-link excel-compressor-download" href="#" hidden data-excel-download>重新下载压缩后的 Excel</a>
+          </section>
+
+          <aside class="excel-compressor-preserve-note">
+            <i data-lucide="shield-check"></i>
+            <div><strong>保持原文件逻辑不变</strong><p>工作表、公式、单元格样式、批注、宏和 OLE 嵌入对象保持原样。工具只重打包 Excel，并优化真正占空间的大图片。</p></div>
+          </aside>
+
+          <details class="usage-card usage-card-collapsible standard-tool-usage">
+            <summary class="usage-summary"><div><p class="panel-label">使用说明</p><h3>查看压缩规则和注意事项</h3></div><span class="directory-toggle-chip" aria-hidden="true"></span></summary>
+            <div class="usage-grid">
+              <article class="usage-block"><strong>适合做什么</strong><p>{{ tool_usage.scene }}</p></article>
+              <article class="usage-block"><strong>输入要求</strong><ul class="usage-list">{% for item in tool_usage.inputs %}<li>{{ item }}</li>{% endfor %}</ul></article>
+              <article class="usage-block"><strong>使用步骤</strong><ol class="usage-list usage-list-number">{% for item in tool_usage.steps %}<li>{{ item }}</li>{% endfor %}</ol></article>
+              <article class="usage-block"><strong>输出结果</strong><ul class="usage-list">{% for item in tool_usage.outputs %}<li>{{ item }}</li>{% endfor %}</ul></article>
+              <article class="usage-block usage-block-wide"><strong>补充说明</strong><ul class="usage-list">{% for item in tool_usage.notes %}<li>{{ item }}</li>{% endfor %}</ul></article>
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

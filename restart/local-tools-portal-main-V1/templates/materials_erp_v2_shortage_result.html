@@ -1,0 +1,9 @@
+{% extends 'materials_erp_v2_base.html' %}
+{% set active_module = 'purchase' %}
+{% set detail_layout = true %}
+{% block title %}采购订单生成结果 - 物料 ERP{% endblock %}
+{% block content %}
+<header class="erp-detail-heading"><h1>已生成 {{ orders|length }} 张采购订单</h1><div class="erp-detail-actions"><a class="erp-button" href="{{ url_for('materials_erp_v2_purchase_plans') }}">返回采购计划单</a><a class="erp-button" href="{{ url_for('materials_erp_v2_purchase') }}">采购订单列表</a></div></header>
+<p class="erp-notice" role="status">已按供应商分单，每张采购订单只包含一个供应商。订单处于未审核状态，点击单号可核对联系信息、价格和结算条款。</p>
+<section class="erp-detail-section"><table class="admin-table"><thead><tr><th>采购单号</th><th>供应商</th><th>状态</th></tr></thead><tbody>{% for order in orders %}<tr><td><a href="{{ url_for('materials_erp_v2_purchase_detail',order_id=order.id) }}">{{ order.order_no }}</a></td><td>{{ order.supplier }}</td><td>{{ order.status }}</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

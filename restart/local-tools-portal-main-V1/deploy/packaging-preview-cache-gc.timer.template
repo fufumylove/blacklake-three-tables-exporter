@@ -1,0 +1,12 @@
+[Unit]
+Description=Run __SERVICE_TITLE__ packaging preview cache maintenance every six hours
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=6h
+AccuracySec=5min
+RandomizedDelaySec=15min
+Unit=__SERVICE_NAME__-packaging-preview-cache-gc.service
+
+[Install]
+WantedBy=timers.target

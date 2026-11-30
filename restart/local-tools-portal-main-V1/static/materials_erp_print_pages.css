@@ -1,0 +1,15 @@
+/* Measured sheets use the same text metrics on screen and on paper. */
+main[hidden] { display: none !important; }
+.print-page { height: calc(var(--print-height) - 1mm); position: relative; margin: 30px auto; }
+.print-page-content { display: flow-root; }
+.print-page-number { position: absolute; bottom: 0; width: 100%; text-align: center; font-size: 8pt; color: #555; }
+.page-continuation { margin: 0 0 8px; font-size: 8pt; overflow-wrap: anywhere; }
+.page-subtotal { font-size: 8pt; border-bottom: 1px solid #999; padding: 5px 0; display: flex; flex-wrap: wrap; gap: 3px 12px; }
+.page-subtotal:empty { display: none; }
+@media print {
+  .print-page { margin: 0; break-after: page; width: auto; box-shadow: none; }
+  .print-page:last-child { break-after: auto; }
+  /* Explicit sheets already carry their own page count. */
+  body.print-paginated { page: erp-measured; }
+  @page erp-measured { @bottom-center { content: none; } }
+}

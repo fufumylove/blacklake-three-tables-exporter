@@ -1,0 +1,207 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260630-supplier-addresses-2') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260630-supplier-addresses-2') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">PURCHASE WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">地址库</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">{{ purchase_supplier_addresses.stats.total }} 个供应商</span>
+            <span class="status-chip status-support">{{ purchase_supplier_addresses.stats.with_address }} 条地址</span>
+            <span class="status-chip status-host">{{ purchase_supplier_addresses.updated_at or "待更新" }}</span>
+          </div>
+          <div class="rule-list helper-spaced">
+            <p>地址库会保存在网站运行目录里，后续生产任务单会直接读取这一份。</p>
+            <p>供应商列表上传时只识别供应商名称和公司地址，其他列不会写入地址库。</p>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Supplier Address</p>
+            <h2>{{ tool.name }}</h2>
+            <p>维护供应商地址库，然后给固定格式生产任务单补齐供应商地址列。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="workflow-card">
+            <div class="workflow-head">
+              <span class="workflow-step">更新</span>
+              <div>
+                <h3>供应商地址库</h3>
+                <p>上传供应商导出列表，系统会自动找供应商名称和公司地址两列。</p>
+              </div>
+            </div>
+            <form class="tool-form" action="{{ purchase_supplier_addresses.update_route }}" method="post" enctype="multipart/form-data">
+              <label class="upload-surface">
+                <span class="upload-title">供应商列表 Excel</span>
+                <span class="upload-tip">支持列名变化；地址为空的行会跳过，不会清空旧地址。</span>
+                <input class="file-input" type="file" name="address_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+              </label>
+              <div class="upload-action-row">
+                <button class="tool-button" type="submit"><i class="button-icon" data-lucide="database-zap"></i><span>更新地址库</span></button>
+                <a class="tool-link" href="{{ purchase_supplier_addresses.download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前地址库</span></a>
+              </div>
+            </form>
+          </section>
+
+          <section class="workflow-card">
+            <div class="workflow-head">
+              <span class="workflow-step">生成</span>
+              <div>
+                <h3>补齐生产任务单供应商地址</h3>
+                <p>按生产任务单里“供应商 / 供应商地址”表头块逐行匹配。</p>
+              </div>
+            </div>
+            <form
+              class="tool-form"
+              action="{{ tool.run_route }}"
+              method="post"
+              enctype="multipart/form-data"
+              data-download-progress-form
+              data-progress-requires-file="1"
+              data-progress-processing-title="正在补齐供应商地址"
+              data-progress-processing-text="服务器正在读取生产任务单和供应商地址库，请保持页面打开。"
+              data-progress-upload-waiting-text="浏览器正在上传 Excel，上传完成后开始匹配供应商。"
+              data-progress-upload-complete-text="Excel 已上传，服务器正在写入供应商地址。"
+              data-progress-success-text="生产任务单已开始下载："
+              data-progress-default-filename="生产任务单-供应商地址已补齐.xlsx"
+              data-progress-fallback-suffix="-供应商地址已补齐.xlsx"
+              data-progress-no-download-text="服务器没有生成 Excel，请检查上传文件后重试。"
+              data-progress-empty-response-text="没有收到服务器响应，请稍后重新上传。"
+              data-progress-html-response="1"
+            >
+              <label class="upload-surface">
+                <span class="upload-title">生产任务单-供应商信息 Excel</span>
+                <span class="upload-tip">按固定导出模板处理；用料明细里的“供应商 / 供应商地址”表头会逐页识别。</span>
+                <input class="file-input" type="file" name="task_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required data-progress-file-input />
+              </label>
+              <label class="upload-surface">
+                <span class="upload-title">最新供应商列表（可选）</span>
+                <span class="upload-tip">选择后会先更新地址库，再生成这次的生产任务单。</span>
+                <input class="file-input" type="file" name="address_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-progress-file-input />
+              </label>
+              <button class="tool-button" type="submit" data-progress-submit><i class="button-icon" data-lucide="file-check-2"></i><span>{{ tool.button_label }}</span></button>
+            </form>
+            <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+              <div class="download-progress-head">
+                <strong data-progress-title>等待开始</strong>
+                <span data-progress-percent>0%</span>
+              </div>
+              <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="download-progress-fill" data-progress-fill></div>
+              </div>
+              <p class="download-progress-text" data-progress-text>选择生产任务单后开始生成。</p>
+              <p class="download-progress-result-note" data-progress-result-note hidden></p>
+              <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+            </section>
+          </section>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看处理规则</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

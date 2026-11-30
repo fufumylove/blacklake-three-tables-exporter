@@ -1,0 +1,1 @@
+"""Ecosurety components route module."""

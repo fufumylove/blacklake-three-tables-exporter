@@ -1,0 +1,49 @@
+<div class="product-editor-loaded" data-product-editor-loaded>
+  <form class="product-edit-form" id="{{ editor_id }}" action="{{ update_route }}" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <input class="text-input" type="text" name="keycode" value="{{ product.keycode }}" required />
+    <label class="field-block">
+      <span class="field-label">产品阶段</span>
+      <select class="text-input" name="lifecycle_status">
+        {% for option in lifecycle_options %}
+        <option value="{{ option.key }}" {% if product.lifecycle_status == option.key %}selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field-block">
+      <span class="field-label">产品品类</span>
+      <select class="text-input" name="category_id">
+        <option value="">待分类</option>
+        {% for category in categories %}
+        <option value="{{ category.id }}" {% if product.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <input class="text-input" type="text" name="barcode" value="{{ product.barcode }}" placeholder="产品条码" />
+    <input class="text-input" type="text" name="name_zh" value="{{ product.name_zh }}" placeholder="中文品名" />
+    <input class="text-input" type="text" name="name_en" value="{{ product.name_en }}" placeholder="英文品名" />
+    <input class="text-input" type="text" name="material" value="{{ product.material }}" placeholder="材质" />
+    <input class="text-input" type="text" name="price" value="{{ product.price }}" placeholder="售价" />
+    <input type="hidden" name="public_fields_present" value="1" />
+    <details class="product-public-fields product-public-fields-collapsible">
+      <summary><span class="field-label">客户扫码 PDF 显示</span><i data-lucide="chevron-down"></i></summary>
+      <div class="product-public-field-grid">
+        {% for option in public_field_options %}
+        <label>
+          <input type="checkbox" name="public_fields" value="{{ option.key }}" {% if option.checked %}checked{% endif %} />
+          <span>{{ option.label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </details>
+    <label class="field-block"><span class="field-label">补图片</span><input class="text-input" type="file" name="image_file" accept="image/*" /></label>
+    <label class="field-block"><span class="field-label">补3D图</span><input class="text-input" type="file" name="stp_file" accept="{{ model_accept }}" /></label>
+  </form>
+  <div class="product-edit-actions product-edit-actions-inline">
+    <button class="tool-link" type="submit" form="{{ editor_id }}">保存</button>
+    <form class="product-delete-form" action="{{ delete_route }}" method="post" onsubmit="return confirm('确定把这个产品移出列表吗？');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <button class="tool-link ghost-link auth-danger" type="submit">移出列表</button>
+    </form>
+  </div>
+</div>

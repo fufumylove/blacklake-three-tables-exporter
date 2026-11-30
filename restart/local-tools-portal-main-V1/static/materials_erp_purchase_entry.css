@@ -1,0 +1,63 @@
+/* The purchase sheet keeps its dense layout scoped to the new-order page. */
+.erp-main:has(.erp-purchase-entry-page) {padding:0;background:#eeeef3}
+.erp-purchase-entry-page {color:#30324f;font-size:13px;padding-bottom:48px}
+.erp-purchase-entry-page .ledger-heading {position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;margin:0;padding:18px 20px;background:#fafafd;border-bottom:1px solid #e7e7ee}
+.erp-purchase-entry-page .ledger-heading h1 {font-size:18px;font-weight:500;margin:0}
+.purchase-entry-actions {display:flex;align-items:center;gap:8px}
+.erp-purchase-entry-page button,.erp-purchase-entry-page .erp-button {font-size:12px;border-radius:3px;min-height:30px;padding:6px 14px}
+.erp-purchase-entry-page .erp-primary {background:#3972f6;color:#fff;border-color:#3972f6}
+#purchase-entry {margin:10px 12px}
+#purchase-entry .purchase-entry-section {display:block;background:#fff;border:0;border-radius:0;padding:16px 20px;margin:0 0 10px}
+#purchase-entry summary {font-size:14px;font-weight:500;cursor:pointer;margin:0 0 16px;color:#30324f}
+#purchase-entry details:not([open])>summary {margin-bottom:0}
+#purchase-entry details:not([open])>:not(summary) {display:none}
+#purchase-entry .erp-form-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 20px}
+#purchase-entry label {display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:400;color:#85869a;margin:0;min-width:0}
+#purchase-entry input:not([type=hidden]),#purchase-entry select,#purchase-entry textarea {font:inherit;color:#30324f;width:100%;min-width:0;min-height:30px;margin:0;padding:6px 4px;border:0;border-bottom:1px solid #dadae9;border-radius:0;background:transparent;box-shadow:none}
+#purchase-entry textarea {border:1px solid #dadae9;border-radius:3px;resize:vertical}
+#purchase-entry select[hidden] {display:none}
+#purchase-entry .erp-lookup-control {flex-wrap:nowrap;gap:0}
+#purchase-entry .erp-lookup-control>[data-inline-lookup] {flex:1 1 0;width:0}
+#purchase-entry .erp-lookup-control>[data-open-lookup] {font-size:11px;min-height:30px;padding:3px 6px;color:#5577c5;border:0;border-bottom:1px solid #dadae9}
+#purchase-entry .purchase-span-3 {grid-column:span 3}
+#purchase-entry .purchase-new-row {grid-column-start:1}
+#purchase-entry .purchase-span-3.purchase-new-row {grid-column:1 / span 3}
+#purchase-entry label:has([name=shipping_address]) {grid-column:1 / span 3}
+#purchase-entry .required::before,#purchase-entry label:has([name=supplier])::before {content:'*';color:#ed6464}
+#purchase-entry label:has([name=supplier]) {position:relative}
+#purchase-entry label:has([name=supplier])::before {position:absolute;left:-8px;top:0}
+#purchase-entry .purchase-feedback {font-size:12px;color:#6d7891;margin:8px 0 0}
+#purchase-entry .purchase-feedback:empty {display:none}
+#purchase-entry .purchase-products {padding:0}
+#purchase-entry .purchase-products header {display:flex;align-items:center;gap:18px;padding:10px 16px}
+#purchase-entry .purchase-products h2 {font-size:14px;font-weight:500;margin:0}
+#purchase-entry .purchase-products header button {color:#4374db;border:0;background:transparent;padding:4px 8px}
+.purchase-table-scroll {width:100%;overflow:auto;max-height:440px}
+.purchase-entry-table {width:100%;min-width:1850px;border-collapse:collapse;table-layout:fixed;font-size:12px}
+.purchase-entry-table th,.purchase-entry-table td {border:1px solid #e5e5ef;padding:3px 5px;height:36px;text-align:left;font-weight:400}
+.purchase-entry-table th {background:#f5f5fb;color:#5c5e7a;position:sticky;top:0;z-index:2;white-space:nowrap;height:32px}
+.purchase-entry-table th:first-child {width:42px}
+.purchase-entry-table th:nth-child(2) {width:210px}
+.purchase-entry-table th:nth-child(3) {width:180px}
+.purchase-entry-table th:nth-child(7) {width:60px}
+.purchase-entry-table th:nth-child(14) {width:150px}
+.purchase-entry-table th:last-child {width:66px}
+.purchase-entry-table tbody tr:nth-child(even) {background:#f8f9fc}
+.purchase-entry-table tbody tr:focus-within {background:#f0f5ff}
+#purchase-entry .purchase-entry-table input,#purchase-entry .purchase-entry-table select {border:0;padding:3px;min-height:26px;font-size:12px}
+#purchase-entry .purchase-entry-table input[name=quantity],#purchase-entry .purchase-entry-table input[name=tax_price],#purchase-entry .purchase-entry-table input[name=tax_rate] {text-align:right}
+#purchase-entry .purchase-entry-table button {min-height:24px;padding:3px;color:#5873ab;border:0;background:transparent}
+.purchase-entry-table output {display:block;overflow-wrap:anywhere}
+.purchase-entry-table [data-net-price],.purchase-entry-table [data-tax-amount],.purchase-entry-table [data-gross-amount] {text-align:right;font-variant-numeric:tabular-nums}
+.purchase-entry-table tfoot {background:#fff2d5;position:sticky;bottom:0;z-index:2}
+#purchase-entry .purchase-amounts {padding-bottom:24px}
+#purchase-entry .purchase-amounts output {padding:6px 4px;min-height:30px;border-bottom:1px solid #dadae9;color:#30324f;font-variant-numeric:tabular-nums}
+.purchase-entry-total {position:fixed;bottom:0;right:0;left:210px;z-index:9;display:flex;justify-content:flex-end;padding:12px 24px;background:#fff;border-top:1px solid #e5e5ef;color:#89899b}
+.erp-embedded .purchase-entry-total {left:0}
+.purchase-entry-total strong {color:#ed792f;font-weight:500;font-size:18px;margin:0 8px}
+@media(max-width:1200px) {#purchase-entry .erp-form-grid {grid-template-columns:repeat(3,minmax(0,1fr))}#purchase-entry label:has([name=shipping_address]) {grid-column:span 3}}
+@media(max-width:700px) {#purchase-entry {margin:8px}#purchase-entry .purchase-entry-section {padding:14px 12px}#purchase-entry .purchase-products {padding:0}#purchase-entry .erp-form-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#purchase-entry .purchase-span-3,#purchase-entry .purchase-span-3.purchase-new-row,#purchase-entry label:has([name=shipping_address]) {grid-column:1/-1}.erp-purchase-entry-page .ledger-heading {flex-wrap:wrap;gap:12px;padding:14px 12px}.purchase-entry-total {left:0;padding:10px 14px}.purchase-entry-actions {flex-wrap:wrap}}
+@media(max-width:420px) {#purchase-entry .erp-form-grid {grid-template-columns:minmax(0,1fr)}}
+
+.purchase-entry-table input::placeholder {color:transparent}
+.purchase-entry-table input:focus::placeholder {color:#9396a6}

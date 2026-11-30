@@ -1,0 +1,34 @@
+{% if pc_section in ['approvals','finance','tasks'] %}
+<section class="pc-card"><h2>{{ '待确认付款' if pc_section=='finance' else ('付款审批' if pc_section=='approvals' else '退回付款待核对') }}</h2><div class="pc-scroll"><table class="pc-contract-list"><thead><tr><th>合同</th><th>付款</th><th>期望日期</th><th>当前状态</th><th>处理</th></tr></thead><tbody>{% for p in pc.queues.payments if pc_section!='tasks' or p.state=='rejected' %}<tr><td><a class="pc-contract-title" href="{{ url_for('purchase_contracts.detail',ident=p.contract_id) }}">{{ p.number }}</a></td><td>{{ p.kind_label }} {{ p.body.amount }}</td><td>{{ p.body.expected_date }}</td><td><span class="pc-badge">{{ '变更暂停' if p.paused else {'review':'待领导审批','approved':'待财务付款','rejected':'退回采购核对'}[p.state] }}</span></td><td><a class="pc-action" href="{{ url_for('purchase_contracts.detail',ident=p.contract_id) }}#payment-{{ p.id }}">查阅资料并处理 →</a></td></tr>{% else %}<tr><td colspan="5" class="pc-empty">暂无待处理付款。</td></tr>{% endfor %}</tbody></table></div></section>
+{% if pc_section=='approvals' %}
+<section class="pc-card" id="change-reviews">
+  {% set count = pc.queues.amendments|length + pc.queues.changes|length %}
+  <div class="pc-section-heading"><h2>变更核实</h2><span>{{ count }} 笔</span></div>
+  {% macro review_row(contract, kind, target) %}
+  <tr>
+    <td><a class="pc-contract-title" href="{{ target }}">{{ contract.number }}</a><small>{{ contract.body.get('contact', {}).get('full') or contract.supplier }}</small></td>
+    <td>{{ contract.body.buyer }}</td>
+    <td><span class="pc-version">V{{ contract.body.version }}</span></td>
+    <td>{{ kind }}</td>
+    <td><span class="pc-badge">待核实</span></td>
+    <td><a class="pc-action" href="{{ target }}">查看并核实 →</a></td>
+  </tr>
+  {% endmacro %}
+  <div class="pc-scroll">
+    <table class="pc-contract-list">
+      <thead><tr><th>合同 / 供应商</th><th>采购员</th><th>当前版本</th><th>变更类型</th><th>当前进度</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for a in pc.queues.amendments %}
+          {{ review_row(a.contract, a.kind, url_for('purchase_contracts.detail', ident=a.contract_id, amendment=a.id)) }}
+        {% endfor %}
+        {% for d in pc.queues.changes %}
+          {{ review_row(d.contract, '采购计划变更', url_for('purchase_contracts.detail', ident=d.contract_id, _anchor='changes')) }}
+        {% endfor %}
+        {% if not count %}<tr><td colspan="6" class="pc-empty">暂无待核实变更。</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% if pc_section=='finance' %}<section class="pc-card"><h2>履行中合同 · 后续结清</h2>{% with rows=pc.queues.settlement %}{% include '_purchase_contract_list.html' %}{% endwith %}</section>{% endif %}
+{% endif %}

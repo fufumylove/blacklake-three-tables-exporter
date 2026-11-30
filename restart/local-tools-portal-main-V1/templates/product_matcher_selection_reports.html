@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% if selection_reports.mode == 'detail' %}{{ selection_reports.title }}{% else %}趋势选品报告{% endif %} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260820-selection-reports-3') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body class="product-library-page selection-report-page">
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+
+      <header class="product-library-topbar" aria-label="趋势选品报告操作">
+        <a class="tool-link ghost-link" href="{{ selection_reports.product_library_route }}"><i class="button-icon" data-lucide="arrow-left"></i><span>产品资料库</span></a>
+        <a class="tool-link ghost-link" href="{{ selection_reports.candidate_pool_route }}"><i class="button-icon" data-lucide="images"></i><span>候选素材库</span></a>
+        <a class="tool-link ghost-link" href="{{ url_for('index') }}"><i class="button-icon" data-lucide="house"></i><span>工作台首页</span></a>
+        {% if selection_reports.mode == 'detail' %}
+        <a class="tool-link ghost-link" href="{{ selection_reports.list_route }}"><i class="button-icon" data-lucide="layout-list"></i><span>全部报告</span></a>
+        {% endif %}
+        <span class="candidate-pool-separation-note"><i data-lucide="scan-search"></i>{% if selection_reports.is_mixed %}产品信息实时来自正式资料库，候选图片与标签实时来自候选素材库{% else %}图片与标签实时来自候选素材库{% endif %}</span>
+      </header>
+
+      <main class="selection-report-shell">
+        {% if selection_reports.mode == 'list' %}
+        <section class="selection-report-list-hero">
+          <div>
+            <p class="panel-label">TREND SELECTION REPORTS</p>
+            <h1>趋势选品报告</h1>
+            <p>每份报告包含趋势文件解析、已确认的结构化信号、资料库选品引用、推荐理由与差异提示。新报告可同时纳入正式产品与候选素材；旧版候选报告继续按原结构展示。</p>
+          </div>
+          <div class="selection-report-list-metric"><strong>{{ selection_reports.reports|length }}</strong><span>份报告</span></div>
+        </section>
+
+        {% if selection_reports.invalid_report_total %}
+        <div class="flash">有 {{ selection_reports.invalid_report_total }} 份运行数据报告未通过校验，已安全跳过。</div>
+        {% endif %}
+
+        <section class="selection-report-index-grid" aria-label="趋势选品报告列表">
+          {% for report in selection_reports.reports %}
+          <article class="selection-report-index-card">
+            <div class="selection-report-index-copy">
+              <p class="panel-label">{{ report.created_at }}</p>
+              <h2>{{ report.title }}</h2>
+              {% if report.subtitle %}<p>{{ report.subtitle }}</p>{% endif %}
+              <p class="selection-report-index-summary">{{ report.summary }}</p>
+            </div>
+            <div class="selection-report-index-meta">
+              <span><strong>{{ report.item_total }}</strong> {% if report.is_mixed %}项选品{% else %}项候选{% endif %}</span>
+              {% if report.is_mixed %}<span>正式产品 {{ report.product_total }}</span><span>候选素材 {{ report.candidate_total }}</span>{% endif %}
+              <span>A 级 {{ report.priority_a_total }}</span>
+              <span>B 级 {{ report.priority_b_total }}</span>
+              {% if report.is_manual_review_report %}<span>C 级 {{ report.priority_c_total }}</span>{% endif %}
+              <span>{{ report.source_name }}</span>
+            </div>
+            <a class="tool-link selection-report-open" href="{{ report.detail_route }}"><span>打开报告</span><i class="button-icon" data-lucide="arrow-up-right"></i></a>
+          </article>
+          {% else %}
+          <div class="candidate-pool-empty empty-state">
+            <i data-lucide="clipboard-list"></i>
+            <h2>还没有趋势选品报告</h2>
+            <p>确认趋势信号并完成候选复核后，报告会显示在这里。</p>
+          </div>
+          {% endfor %}
+        </section>
+
+        {% else %}
+        <section class="selection-report-hero">
+          <div class="selection-report-hero-copy">
+            <p class="panel-label">CURATED TREND MATCH</p>
+            <h1>{{ selection_reports.title }}</h1>
+            {% if selection_reports.subtitle %}<p class="selection-report-subtitle">{{ selection_reports.subtitle }}</p>{% endif %}
+            <p>{{ selection_reports.summary }}</p>
+            <div class="selection-report-source-line">
+              <span><i data-lucide="file-text"></i>{{ selection_reports.source_name }}</span>
+              <span><i data-lucide="calendar-days"></i>{{ selection_reports.created_at }}</span>
+              <span><i data-lucide="shield-check"></i>趋势信号已确认</span>
+            </div>
+          </div>
+          <div class="selection-report-metrics" aria-label="选品数量">
+            <div><strong>{{ selection_reports.all_item_total }}</strong><span>{% if selection_reports.is_mixed %}全部选品{% else %}全部候选{% endif %}</span></div>
+            {% if selection_reports.is_matcher_report %}<div><strong>{{ selection_reports.eligible_total_label }}</strong><span>全库筛选分母</span></div><div><strong>{{ selection_reports.match_total }}</strong><span>保留匹配结果</span></div>{% endif %}
+            {% if selection_reports.is_manual_review_report %}<div><strong>{{ selection_reports.eligible_total_label }}</strong><span>全库审阅分母</span></div><div><strong>{{ selection_reports.manual_image_totals.reviewed }}/{{ selection_reports.manual_image_totals.eligible }}</strong><span>图片视觉覆盖</span></div>{% endif %}
+            {% if selection_reports.is_mixed %}<div><strong>{{ selection_reports.product_total }}</strong><span>正式产品</span></div><div><strong>{{ selection_reports.candidate_total }}</strong><span>候选素材</span></div>{% endif %}
+            <div><strong>{{ selection_reports.priority_a_total }}</strong><span>A 级优先</span></div>
+            <div><strong>{{ selection_reports.priority_b_total }}</strong><span>B 级测试</span></div>
+            {% if selection_reports.is_manual_review_report %}<div><strong>{{ selection_reports.priority_c_total }}</strong><span>C 级备选</span></div>{% endif %}
+          </div>
+        </section>
+
+        <section class="selection-report-method-note">
+          <i data-lucide="{% if selection_reports.is_matcher_report %}scan-search{% else %}eye{% endif %}"></i>
+          <div>
+            {% if selection_reports.is_manual_review_report %}
+            <strong>Codex 对话全库统一视觉审阅</strong>
+            <p>本报告由 Codex 对话按同一版 rubric 重新审阅当前候选素材、打样中和已出货产品的全部图片；未调用外部 AI 或 embedding，也不包含 Matcher 排名或相似度分数。旧 caption、search profile、embedding 和旧 Matcher 理由仅作参考，不能替代本次结论。</p>
+            {% if selection_reports.manual_review_provenance.coverage_status != 'complete' %}<p><strong>覆盖未完整：</strong>全库实体已逐项登记，但存在无图、缺失或不可读图片，因此本页不宣称“全库视觉审阅完成”。</p>{% endif %}
+            {% elif selection_reports.is_matcher_report %}
+            <strong>全库匹配后人工复核</strong>
+            <p>本报告对 {{ selection_reports.eligible_total_label }} 个当前可选实体完成统一索引筛选，保留 {{ selection_reports.match_total }} 项机器匹配结果，再由人工复核形成 {{ selection_reports.all_item_total }} 项报告选品。卡片中的排名和得分均来自同一已冻结匹配结果；正式产品仅统计仍在打样或已出货且处于启用状态的资料。</p>
+            {% else %}
+            <strong>人工视觉复核结果</strong>
+            <p>本页按趋势元素和推荐优先级展示，不显示未经视觉/向量模型计算的“相似度分数”。{% if selection_reports.is_mixed %}正式产品仅显示仍在打样或已出货且处于启用状态的实时资料；来源和实体类型均不参与排序。{% else %}候选阶段、来源和实体类型均不参与排序。{% endif %}</p>
+            {% endif %}
+          </div>
+        </section>
+
+        {% if selection_reports.is_matcher_report %}
+        <section class="selection-report-provenance" aria-label="全库筛选口径与追溯信息">
+          <div class="selection-report-provenance-heading">
+            <div><p class="panel-label">MATCHER PROVENANCE</p><h2>全库筛选口径与追溯</h2></div>
+            <p>{{ selection_reports.matcher_provenance.selection_policy }}</p>
+          </div>
+          <dl class="selection-report-provenance-grid">
+            <div><dt>可筛选实体</dt><dd>{{ selection_reports.eligible_total_label }} 项</dd><small>候选 {{ selection_reports.eligible_totals.candidate_item }} · 打样中 {{ selection_reports.eligible_totals.sampling }} · 已出货 {{ selection_reports.eligible_totals.shipped }}</small></div>
+            <div><dt>Matcher Case</dt><dd><code>{{ selection_reports.matcher_provenance.case_id }}</code></dd><small>完整匹配结果 {{ selection_reports.match_total }} 项</small></div>
+            <div><dt>模型</dt><dd>{{ selection_reports.matcher_provenance.vision_model }}</dd><small>Embedding：{{ selection_reports.matcher_provenance.embedding_model }}</small></div>
+            <div><dt>人工复核</dt><dd>{{ selection_reports.matcher_provenance.reviewer }}</dd><small>{{ selection_reports.matcher_provenance.reviewed_at }}</small></div>
+          </dl>
+          <details class="selection-report-provenance-digests"><summary>查看索引与校验摘要</summary><dl><div><dt>index_version</dt><dd><code>{{ selection_reports.matcher_provenance.index_version }}</code></dd></div><div><dt>match_digest</dt><dd><code>{{ selection_reports.matcher_provenance.match_digest }}</code></dd></div><div><dt>source_sha256</dt><dd><code>{{ selection_reports.matcher_provenance.case_source_sha256 }}</code></dd></div></dl></details>
+        </section>
+        {% elif selection_reports.is_manual_review_report %}
+        <section class="selection-report-provenance" aria-label="Codex 全库视觉审阅口径与追溯信息">
+          <div class="selection-report-provenance-heading">
+            <div><p class="panel-label">CODEX MANUAL PROVENANCE</p><h2>统一重解析口径与追溯</h2></div>
+            <p>{{ selection_reports.manual_review_provenance.selection_policy }}</p>
+          </div>
+          <dl class="selection-report-provenance-grid">
+            <div><dt>全库实体</dt><dd>{{ selection_reports.eligible_total_label }} 项</dd><small>候选 {{ selection_reports.eligible_totals.candidate_item }} · 打样中 {{ selection_reports.eligible_totals.sampling }} · 已出货 {{ selection_reports.eligible_totals.shipped }}</small></div>
+            <div><dt>全部图片</dt><dd>{{ selection_reports.manual_image_totals.reviewed }} / {{ selection_reports.manual_image_totals.eligible }}</dd><small>不可读 {{ selection_reports.manual_image_totals.unreadable }} · 缺失 {{ selection_reports.manual_image_totals.missing }} · 无图实体 {{ selection_reports.manual_image_totals.entities_without_images }}</small></div>
+            <div><dt>审阅规则</dt><dd>{{ selection_reports.manual_review_provenance.rubric_version }}</dd><small>每实体全部当前图片 · 旧分析仅作参考</small></div>
+            <div><dt>审阅主体</dt><dd>{{ selection_reports.manual_review_provenance.reviewer }}</dd><small>{{ selection_reports.manual_review_provenance.reviewed_at }}</small></div>
+            <div><dt>审阅运行</dt><dd><code>{{ selection_reports.manual_review_provenance.review_run_id }}</code></dd><small>对话引用 {{ selection_reports.manual_review_provenance.thread_ref }}</small></div>
+            <div><dt>覆盖状态</dt><dd>{% if selection_reports.manual_review_provenance.coverage_status == 'complete' %}完整{% else %}未完整{% endif %}</dd><small>无 Matcher · 无外部 AI · 无 embedding</small></div>
+          </dl>
+          <details class="selection-report-provenance-digests"><summary>查看清单、rubric 与账本摘要</summary><dl><div><dt>library_manifest</dt><dd><code>{{ selection_reports.manual_review_provenance.library_manifest_sha256 }}</code></dd></div><div><dt>image_manifest</dt><dd><code>{{ selection_reports.manual_review_provenance.image_manifest_sha256 }}</code></dd></div><div><dt>analysis_rubric_contract</dt><dd><code>{{ selection_reports.manual_review_provenance.rubric_sha256 }}</code></dd></div><div><dt>review_ledger</dt><dd><code>{{ selection_reports.manual_review_provenance.review_ledger_sha256 }}</code></dd></div><div><dt>evidence_package</dt><dd><code>{{ selection_reports.manual_review_provenance.evidence_package_sha256 }}</code></dd></div><div><dt>source_sha256</dt><dd><code>{{ selection_reports.manual_review_provenance.source_sha256 }}</code></dd></div></dl></details>
+        </section>
+        {% endif %}
+
+        <section class="selection-trend-analysis-panel" aria-label="趋势文件解析">
+          <div class="selection-trend-analysis-heading">
+            <div>
+              <p class="panel-label">TREND FILE ANALYSIS</p>
+              <h2>趋势文件解析</h2>
+            </div>
+            <p>先说明趋势文件表达的核心方向，再进入趋势素材对照与候选选品结果。</p>
+          </div>
+          <div class="selection-trend-analysis-layout">
+            <article class="selection-trend-analysis-summary">
+              <div class="selection-trend-analysis-card-heading">
+                <span><i data-lucide="file-text"></i>整体解析结论</span>
+                <b>已人工确认</b>
+              </div>
+              <p>{{ selection_reports.trend_analysis.summary }}</p>
+              <dl class="selection-trend-analysis-facts">
+                <div>
+                  <dt>解析文件</dt>
+                  <dd>{{ selection_reports.trend_analysis.source_name }}</dd>
+                </div>
+                <div>
+                  <dt>文件页数</dt>
+                  <dd>{{ selection_reports.trend_analysis.page_count }} 页</dd>
+                </div>
+                <div>
+                  <dt>AI 整体解析置信度（参考）</dt>
+                  <dd>{{ selection_reports.trend_analysis.confidence_label }}</dd>
+                </div>
+              </dl>
+            </article>
+            <article class="selection-trend-analysis-evidence">
+              <div class="selection-trend-analysis-card-heading">
+                <span><i data-lucide="map-pin"></i>可回查页码与观察摘要</span>
+                <b>{{ selection_reports.trend_analysis.evidence_total }} 条 · {{ selection_reports.trend_analysis.evidence_page_total }} 页</b>
+              </div>
+              {% if selection_reports.trend_analysis.evidence %}
+              <ol>
+                {% for row in selection_reports.trend_analysis.evidence %}
+                <li>
+                  <span>第 {{ row.page }} 页{% if row.region %} · {{ row.region }}{% endif %}</span>
+                  <p>{{ row.signal }}</p>
+                </li>
+                {% endfor %}
+              </ol>
+              {% else %}
+              <p class="selection-trend-analysis-empty">本报告没有单独记录页码观察摘要，可先参考整体解析结论与下方结构化趋势信号。</p>
+              {% endif %}
+            </article>
+          </div>
+          <div class="selection-trend-analysis-boundary">
+            <i data-lucide="info"></i>
+            <p>趋势内容由页面图像与可提取文字联合解析，并经人工确认；页码用于回查，观察摘要不等同于文档原文引述。AI 整体解析置信度仅反映解析参考值，不是候选匹配准确率。</p>
+          </div>
+        </section>
+
+        {% if selection_reports.comparison_groups %}
+        <section class="selection-comparison-section" aria-label="趋势素材与{% if selection_reports.is_mixed %}资料库选品{% else %}候选选品{% endif %}对照">
+          <div class="selection-comparison-heading">
+            <div>
+              <p class="panel-label">SOURCE TO SELECTION</p>
+              <h2>趋势素材与{% if selection_reports.is_mixed %}资料库选品{% else %}候选选品{% endif %}对照</h2>
+            </div>
+            <p>左侧是人工整理的趋势参考图（对应标注页码），右侧是当前{% if selection_reports.is_mixed %}资料库{% else %}候选素材库{% endif %}中可推荐的方向。趋势图片只用于内部选品对照，不代表产品规格已经确认。</p>
+          </div>
+          <div class="selection-comparison-stack">
+            {% for group in selection_reports.comparison_groups %}
+            <article class="selection-comparison-board">
+              <div class="selection-comparison-reference">
+                <div class="selection-comparison-side-label">
+                  <span><i data-lucide="file-image"></i>客户趋势素材</span>
+                  <strong>第 {{ group.pages_label }}</strong>
+                </div>
+                <div class="selection-comparison-reference-image">
+                  <img src="{{ group.reference_route }}" alt="{{ group.title }}趋势参考页" loading="lazy" decoding="async" />
+                </div>
+                <div class="selection-comparison-reference-copy">
+                  <h3>{{ group.title }}</h3>
+                  <p>{{ group.summary }}</p>
+                  <div class="selection-report-tag-list">{% for tag in group.trend_keys %}<span class="is-trend">{{ tag }}</span>{% endfor %}</div>
+                </div>
+              </div>
+              <div class="selection-comparison-direction" aria-hidden="true"><i data-lucide="arrow-right"></i></div>
+              <div class="selection-comparison-products">
+                <div class="selection-comparison-side-label">
+                  <span><i data-lucide="scan-search"></i>资料库对应选品</span>
+                  <strong>{{ group['items']|length }} 项</strong>
+                </div>
+                <div class="selection-comparison-product-grid">
+                  {% for item in group['items'] %}
+                  <a class="selection-comparison-product"{% if item.detail_route %} href="{{ item.detail_route }}"{% endif %}>
+                    <div class="selection-comparison-product-image">
+                      {% if item.primary_asset %}
+                      <img src="{{ item.primary_asset.thumbnail_route }}" alt="{{ item.display_label }}" loading="lazy" decoding="async" />
+                      {% else %}
+                      <span><i data-lucide="image-off"></i></span>
+                      {% endif %}
+                      <b class="is-{{ item.priority|lower }}">{{ item.position }}</b>
+                    </div>
+                    <div>
+                      <span>{% if selection_reports.is_mixed %}{{ item.entity_type_label }} · {% endif %}{{ item.category_name }}</span>
+                      <h3>{{ item.display_label }}</h3>
+                      {% if item.match_ref %}<small>全库排名 #{{ item.match_ref.rank }} · 匹配 {{ item.match_ref.score_percent }}%</small>{% elif item.review_ref %}<small>该实体全部 {{ item.review_ref.reviewed_image_total }} 张图片已按统一 rubric 审阅</small>{% endif %}
+                      <p>{{ item.reasons[0] }}</p>
+                    </div>
+                  </a>
+                  {% endfor %}
+                </div>
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
+        <section class="selection-signal-panel" aria-label="结构化趋势信号">
+          <div class="selection-signal-heading">
+            <div><p class="panel-label">STRUCTURED SIGNALS</p><h2>结构化趋势信号</h2></div>
+            <p>以下维度由趋势文件解析结果归纳，并已经人工确认，用于说明后续候选推荐所依据的方向。</p>
+          </div>
+          <div class="selection-signal-grid">
+            <div><strong>目标品类</strong><p>{% for value in selection_reports.signals.target_categories %}<span>{{ value }}</span>{% endfor %}</p></div>
+            <div><strong>色彩</strong><p>{% for value in selection_reports.signals.colors %}<span>{{ value }}</span>{% endfor %}</p></div>
+            <div><strong>材质与肌理</strong><p>{% for value in selection_reports.signals.materials %}<span>{{ value }}</span>{% endfor %}</p></div>
+            <div><strong>造型与图案</strong><p>{% for value in selection_reports.signals.forms %}<span>{{ value }}</span>{% endfor %}{% for value in selection_reports.signals.patterns %}<span>{{ value }}</span>{% endfor %}</p></div>
+            <div><strong>风格与场景</strong><p>{% for value in selection_reports.signals.style_moods %}<span>{{ value }}</span>{% endfor %}{% for value in selection_reports.signals.use_scenarios %}<span>{{ value }}</span>{% endfor %}</p></div>
+            <div><strong>功能</strong><p>{% for value in selection_reports.signals.functional_features %}<span>{{ value }}</span>{% endfor %}</p></div>
+            <div><strong>目标人群</strong><p>{% for value in selection_reports.signals.target_audiences %}<span>{{ value }}</span>{% endfor %}</p></div>
+            <div class="is-exclusion"><strong>排除条件</strong><p>{% for value in selection_reports.signals.negative_constraints %}<span>{{ value }}</span>{% else %}<em>未记录明确排除条件</em>{% endfor %}</p></div>
+            <div class="is-uncertainty"><strong>待确认项</strong><p>{% for value in selection_reports.signals.uncertainties %}<span>{{ value }}</span>{% else %}<em>暂无待确认项</em>{% endfor %}</p></div>
+          </div>
+        </section>
+
+        <form class="selection-report-filters{% if selection_reports.is_mixed %} is-mixed{% endif %}" method="get" action="{{ selection_reports.reset_route }}">
+          <label><span>优先级</span><select class="text-input" name="priority"><option value="all" {% if selection_reports.priority == 'ALL' %}selected{% endif %}>全部</option><option value="A" {% if selection_reports.priority == 'A' %}selected{% endif %}>A 级优先</option><option value="B" {% if selection_reports.priority == 'B' %}selected{% endif %}>B 级测试</option>{% if selection_reports.is_manual_review_report %}<option value="C" {% if selection_reports.priority == 'C' %}selected{% endif %}>C 级备选</option>{% endif %}</select></label>
+          <label><span>品类</span><select class="text-input" name="category"><option value="all">全部品类</option>{% for value in selection_reports.categories %}<option value="{{ value }}" {% if selection_reports.category == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+          <label><span>趋势元素</span><select class="text-input" name="trend"><option value="all">全部元素</option>{% for value in selection_reports.trend_options %}<option value="{{ value }}" {% if selection_reports.trend == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+          {% if selection_reports.is_mixed %}<label><span>选品来源</span><select class="text-input" name="source"><option value="all" {% if selection_reports.source == 'all' %}selected{% endif %}>全部来源</option><option value="product" {% if selection_reports.source == 'product' %}selected{% endif %}>正式产品</option><option value="candidate_item" {% if selection_reports.source == 'candidate_item' %}selected{% endif %}>候选素材</option></select></label>{% endif %}
+          <button class="tool-link" type="submit"><i class="button-icon" data-lucide="list-filter"></i><span>筛选</span></button>
+          <a class="tool-link ghost-link" href="{{ selection_reports.reset_route }}"><i class="button-icon" data-lucide="rotate-ccw"></i><span>清除</span></a>
+          <p>显示 <strong>{{ selection_reports.filtered_total }}</strong> / {{ selection_reports.all_item_total }} 项</p>
+        </form>
+
+        <section class="selection-report-grid" aria-label="推荐{% if selection_reports.is_mixed %}选品{% else %}候选素材{% endif %}">
+          {% for item in selection_reports['items'] %}
+          <article class="selection-report-card">
+            <div class="selection-report-image">
+              {% if item.primary_asset %}
+              {% if item.detail_route %}<a href="{{ item.detail_route }}" aria-label="查看{{ item.entity_type_label }}：{{ item.display_label }}">{% endif %}
+                <img src="{{ item.primary_asset.thumbnail_route }}" alt="{{ item.display_label }}" loading="lazy" decoding="async" />
+              {% if item.detail_route %}</a>{% endif %}
+              {% else %}
+              <div class="product-image-placeholder"><i data-lucide="image-off"></i><span>{% if selection_reports.is_mixed %}{{ item.entity_type_label }}图片暂不可用{% else %}候选图片暂不可用{% endif %}</span></div>
+              {% endif %}
+              <span class="selection-report-position is-{{ item.priority|lower }}">{{ item.position }}</span>
+              <span class="selection-report-priority is-{{ item.priority|lower }}">{{ '优先推荐' if item.priority == 'A' else ('测试建议' if item.priority == 'B' else '备选建议') }}</span>
+            </div>
+            <div class="selection-report-card-body">
+              <div class="selection-report-card-head">
+                <div>{% if selection_reports.is_mixed %}<span>{{ item.entity_type_label }}</span>{% endif %}<span>{{ item.category_name }}</span><span>趋势 {{ item.evidence_pages_label }}</span></div>
+                <h2>{{ item.display_label }}</h2>
+                {% if item.entity_kind == 'product' %}
+                <p class="selection-report-entity-note">正式产品 · {{ item.lifecycle_label or item.status_label }}{% if item.keycode %} · keycode {{ item.keycode }}{% endif %}</p>
+                {% if item.name_en %}<p class="selection-report-entity-note">{{ item.name_en }}</p>{% endif %}
+                {% else %}
+                <p class="selection-report-entity-note">候选素材描述，不是正式产品名称 · {{ item.status_label }}</p>
+                {% endif %}
+                {% if item.match_ref %}
+                <div class="selection-report-match-score" aria-label="全库匹配得分">
+                  <strong>#{{ item.match_ref.rank }} / {{ selection_reports.match_total }}</strong><span>综合 {{ item.match_ref.score_percent }}%</span>
+                  <small>语义 {{ item.match_ref.semantic_score_percent }}% · 属性 {{ item.match_ref.attribute_score_percent }}% · 品类 {{ item.match_ref.category_score_percent }}% · 文字 {{ item.match_ref.lexical_score_percent }}%</small>
+                </div>
+                {% elif item.review_ref %}
+                <div class="selection-report-match-score" aria-label="Codex 全图片审阅证据">
+                  <strong>{{ item.review_ref.reviewed_image_total }} / {{ item.review_ref.eligible_image_total }} 张</strong><span>全部当前图片已审阅</span>
+                  <small>账本摘要 {{ item.review_ref.ledger_record_sha256 }}</small>
+                </div>
+                {% endif %}
+              </div>
+              <div class="selection-report-tag-list">
+                {% for tag in item.trend_keys %}<span class="is-trend">{{ tag }}</span>{% endfor %}
+                {% for tag in item.report_tags %}<span>{{ tag }}</span>{% endfor %}
+              </div>
+              <section class="selection-report-reasons">
+                <h3>推荐理由</h3>
+                <ul>{% for reason in item.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+              </section>
+              {% if item.candidate_tags %}
+              <div class="selection-report-db-tags"><strong>资料库标签</strong>{% for tag in item.candidate_tags %}<span>{{ tag }}</span>{% endfor %}</div>
+              {% endif %}
+              {% if item.source_labels %}
+              <div class="selection-report-db-tags"><strong>{% if item.entity_kind == 'product' %}资料来源{% else %}素材来源{% endif %}</strong>{% for source in item.source_labels %}<span>{{ source }}</span>{% endfor %}</div>
+              {% endif %}
+              {% if item.entity_kind == 'product' and item.material %}<div class="selection-report-db-tags"><strong>产品资料</strong><span>材质 {{ item.material }}</span></div>{% endif %}
+              {% if item.differences %}
+              <details class="selection-report-differences"><summary>差异与待确认信息</summary><ul>{% for difference in item.differences %}<li>{{ difference }}</li>{% endfor %}</ul></details>
+              {% endif %}
+              {% if item.detail_route %}<a class="tool-link ghost-link selection-report-candidate-link" href="{{ item.detail_route }}"><span>查看{{ item.entity_type_label }}详情</span><i class="button-icon" data-lucide="arrow-up-right"></i></a>{% endif %}
+            </div>
+          </article>
+          {% else %}
+          <div class="candidate-pool-empty empty-state"><i data-lucide="search-x"></i><h2>当前筛选没有结果</h2><p>清除条件后查看全部推荐。</p></div>
+          {% endfor %}
+        </section>
+        {% endif %}
+      </main>
+    </div>
+  </body>
+</html>

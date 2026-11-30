@@ -1,0 +1,26 @@
+{% extends "materials_erp_v2_base.html" %}
+{% from "_materials_erp_entry_fields.html" import choice %}
+{% from "_materials_erp_people_choice.html" import people_choice %}
+{% set detail_layout = true %}
+{% set origin_url = source_url if source_url is defined else url_for('materials_erp_sales_detail' if source_kind == 'sales' else 'materials_erp_v2_purchase_detail',order_id=order.id) %}
+{% block title %}生成{{ kind }}单 - 物料 ERP{% endblock %}
+{% block content %}
+<p class="erp-detail-breadcrumb"><a href="{{ origin_url }}">返回来源单据</a> / {{ order.order_no }}</p>
+<header class="erp-detail-heading"><h1>生成{{ kind }}单<small>来源：{{ order.order_no }}</small></h1><span class="erp-status draft">{{ '未生成' if source_blocked else '新建草稿' }}</span><div class="erp-detail-actions">{% if not source_blocked %}<button class="erp-primary" form="source-editor">生成{{ kind }}草稿</button>{% endif %}</div></header>
+{% if source_blocked %}{% include '_materials_erp_source_blocked.html' %}{% elif form_error %}<p class="erp-notice" role="alert">生成未完成：{{ form_error }}。填写内容已保留，请核对后重试。</p>{% endif %}
+{% if not source_blocked or form_values %}
+<p class="erp-notice" id="production-unsaved" {% if not form_error %}hidden{% endif %}>{{ "当前填写尚未保存，来源状态恢复后需重新发起。" if source_blocked else "当前填写尚未保存，生成草稿后可继续核对并审核。" }}</p>
+<form method="post" id="source-editor" data-production-editor data-has-submitted="{{ '1' if form_error else '0' }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% if source_blocked %}<fieldset disabled class="erp-source-blocked-fields"><legend>本次填写（未保存）</legend>{% endif %}
+<section class="erp-detail-section" data-summary-labels="单据编号|业务类型|来源单号"><h2>基本信息</h2><div class="erp-form-grid"><label>单据编号<input name="doc_no" value="{{ form_values.get('doc_no',suggested_no) }}" required maxlength="160"></label><label>业务类型<input readonly value="{{ kind }}"></label><label>来源单号<input readonly value="{{ order.order_no }}"></label>{{ people_choice(people, form_values, fields=people_fields) }}</div><p class="erp-detail-hint" data-people-feedback>请选择本次收发业务的部门和人员。</p></section>
+<section class="erp-detail-section erp-detail-lines"><h2>本次{{ kind }}明细</h2><p class="erp-detail-hint">已完成数量只统计已审核单据；数量填 0 可跳过该行。请逐行核对数量和仓位。</p>
+<div class="erp-grid-scroll" role="region" tabindex="0" aria-label="来源明细，可横向滚动"><table class="admin-table"><thead><tr><th>序号</th><th>商品编码</th><th>商品名称</th><th>单位</th><th class="numeric">需求数量</th><th class="numeric">已完成</th><th class="numeric">未完成</th><th class="numeric">本次数量</th><th>仓库 / 仓位</th></tr></thead><tbody>
+{% for row in rows %}{% set key=row.source_id|string %}{% set places=locations|selectattr('warehouse_id','equalto',row.warehouse_id)|list if row.warehouse_id else locations %}
+<tr><td>{{ loop.index }}</td><td>{{ row.code }}<input type="hidden" name="source_id" value="{{ row.source_id }}"></td><td>{{ row.name }}{% if not row.product %}<strong>（请先维护商品资料）</strong>{% endif %}</td><td>{{ row.product.unit if row.product else '—' }}</td><td class="numeric">{{ row.ordered }}</td><td class="numeric">{{ row.completed }}</td><td class="numeric">{{ row.remaining }}</td><td><input class="numeric" aria-label="{{ row.code }} 本次数量" name="quantity:{{ key }}" inputmode="decimal" data-max="{{ row.remaining }}" value="{{ form_values.get('quantity:'+key,row.remaining if row.product else 0) }}" required></td><td>{{ choice('location:'+key,row.code+' 仓位',places,form_values.get('location:'+key,''),'location') }}</td></tr>
+{% else %}<tr><td colspan="9">来源单据没有可生成的明细。</td></tr>{% endfor %}</tbody></table></div>
+<div class="erp-totals"><span>共 {{ rows|length }} 条来源明细</span><span>草稿不影响库存，审核后才计入库存</span></div></section>
+<p class="erp-detail-hint">已有其他草稿时，审核会再次检查累计数量，防止重复收发。</p>{% if source_blocked %}</fieldset>{% endif %}</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_document_people.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_production_edit.js') }}"></script>{% endblock %}

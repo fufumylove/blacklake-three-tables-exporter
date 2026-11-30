@@ -1,0 +1,208 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260714-translation-hero-layout-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260714-translation-toolbar-2') }}" defer></script>
+  </head>
+  <body class="translation-agent-page">
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact">
+        <div class="hero-copy">
+          <p class="eyebrow">QUALITY TRANSLATION</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout translation-tool-layout">
+        <aside class="tool-sidebar">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tools %}
+            <a
+              class="sidebar-item{% if nav_tool.id == tool.id %} is-active{% endif %}"
+              href="{{ url_for('tool_page', tool_id=nav_tool.id) }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large chat-zone" data-translation-agent>
+          <form
+            class="tool-form"
+            action="{{ url_for('run_quality_translation_agent') }}"
+            method="post"
+            enctype="multipart/form-data"
+            data-translation-agent-form
+            data-start-route="{{ translation_agent.start_route }}"
+          >
+            <label class="upload-surface">
+              <span class="upload-title">上传英文 PDF</span>
+              <span class="upload-tip" id="translation-readiness">
+                {% if translation_agent.ready %}
+                优先推荐可复制文本的 PDF。像 Word 导出的规格书，这种覆盖式翻译效果最好。
+                {% else %}
+                当前未配置可用翻译模型，请联系管理员完成配置后再提交。
+                {% endif %}
+              </span>
+              <input class="file-input" type="file" name="source_file" accept=".pdf,application/pdf" required {% if not translation_agent.ready %}disabled aria-disabled="true"{% endif %} />
+            </label>
+
+            <div class="chat-actions">
+              <button class="tool-button" type="submit" data-translation-submit aria-describedby="translation-readiness" {% if not translation_agent.ready %}disabled aria-disabled="true"{% endif %}>{{ tool.button_label }}</button>
+            </div>
+
+            <details class="chat-helper-strip">
+              <summary class="panel-label">高级翻译设置（可选）</summary>
+              <div class="tool-form helper-spaced">
+                <div class="email-agent-grid">
+                  <label class="field-block">
+                    <span class="field-label">目标语言</span>
+                    <input class="text-input" type="text" name="target_language" value="中文（简体）" placeholder="例如：中文（简体）" />
+                  </label>
+
+                  <label class="field-block">
+                    <span class="field-label">用途说明</span>
+                    <input class="text-input" type="text" name="translation_purpose" value="质检、规格书、验货场景" placeholder="例如：给质检同事内部使用" />
+                  </label>
+                </div>
+
+                <label class="field-block">
+                  <span class="field-label">译文风格</span>
+                  <input class="text-input" type="text" name="tone" value="专业、准确、术语统一、便于内部直接使用" placeholder="例如：更正式、避免口语、保持条款感" />
+                </label>
+
+                <label class="field-block">
+                  <span class="field-label">术语表</span>
+                  <textarea class="text-area" name="glossary_text" placeholder="每行一个即可，例如：&#10;REACH = REACH 法规&#10;slash card = 斜插卡&#10;fragile = 易碎"></textarea>
+                </label>
+
+                <label class="field-block">
+                  <span class="field-label">额外要求</span>
+                  <textarea class="text-area" name="extra_requirements" placeholder="例如：编号和标准号保持原文；首次出现的专业词可写成“中文（英文）”；不要改写成口语。"></textarea>
+                </label>
+
+                <div class="rule-list">
+                  <p>1. 浏览器会直接下载 1 个中文 PDF，不再另外打包 zip。</p>
+                  <p>2. 原文英文会被白底覆盖，中文会尽量贴回原本对应的位置。</p>
+                  <p>3. 如果某些页本身文本抽取很差，最终效果就会更依赖人工复核。</p>
+                </div>
+              </div>
+            </details>
+          </form>
+
+          <section class="translation-progress-card" data-translation-progress hidden>
+            <div class="translation-progress-head">
+              <strong data-progress-title>等待开始</strong>
+              <span data-progress-percent>0%</span>
+            </div>
+            <div class="translation-progress-track">
+              <div class="translation-progress-fill" data-progress-fill></div>
+            </div>
+            <p class="translation-progress-text" data-progress-text>任务提交后，这里会显示当前处理阶段。</p>
+            <div class="chat-actions">
+              <button class="ghost-button" type="button" hidden data-translation-cancel>取消任务</button>
+              <a class="tool-link" href="#" hidden data-translation-download>重新下载中文 PDF</a>
+            </div>
+          </section>
+
+          <section class="chat-helper-strip compact-strip">
+            <p class="panel-label">当前模式</p>
+            <div class="detail-badge-row">
+              <span class="status-chip status-{{ 'ready' if translation_agent.ready else 'host' }}">{{ translation_agent.mode_label }}</span>
+              <span class="inline-note">独立挂在质检部门，优先面向规格书、验货要求、供应商质量文件</span>
+            </div>
+            <p class="helper helper-spaced">
+              {% if translation_agent.ready %}
+              当前模型：<strong>{{ translation_agent.model }}</strong>。系统会先识别 PDF 文本位置，再把英文遮掉并在原位置回填中文。
+              {% else %}
+              当前还没接上可用模型，所以暂时不能执行正式翻译。{{ translation_agent.reason }}
+              {% endif %}
+            </p>
+          </section>
+
+          <section class="chat-helper-strip compact-strip">
+            <p class="panel-label">填写建议</p>
+            <div class="prompt-chips">
+              {% for prompt in translation_agent.starter_prompts %}
+              <span class="ghost-chip passive-chip">{{ prompt }}</span>
+              {% endfor %}
+            </div>
+          </section>
+
+          <section class="usage-card">
+            <p class="panel-label">使用说明</p>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

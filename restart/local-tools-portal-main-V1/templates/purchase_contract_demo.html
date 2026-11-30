@@ -1,0 +1,26 @@
+{% extends 'purchase_contract_base.html' %}{% block content %}
+<section class="pc-card"><h2>本地测试导航</h2><p>当前账号：<b>{{ demo_label }}</b>。各角色使用不同本地端口，不会串号。按下面路线切换标签页操作，处理后刷新另一角色页面。</p>
+<ol><li>管理员：历史基线勾选补办 → 采购1首页查看新增待办；也可上传模拟总表。</li><li>许恒亮：首页可生成云杉测试、海湾测试采购合同，处理本人待送审合同；我的审批处理初审。采购1：云杉测试可批量生成（建议编号 TEST-A、TEST-B）；缺资料测试用来验证缺项拦截。</li><li>采购1查阅并送审 → 许总一级审批 → 严总或张总二级审批；可尝试退回后重新提交。</li><li>后台自动用 TEST ONLY 印章盖章，双附件进入下方本地模拟邮箱。点“模拟供应商回签”，再到采购合同详情确认回签。</li><li>采购1：回签后申请定金，确认出货后补尾款；也可在确认出货后一次付全款 → 严总审批 → 财务逐笔确认，最后手动全部付清。</li><li>最后测试变更：管理员上传 03 总表，DEMO-04-FINANCE 暂停未完成付款；采购提交依据 → 严总核实 → 未付申请重审。</li></ol>
+<p>可选张总验证“任一人通过即结束本轮”，采购2验证数据归属。生产网站与真实账号完全不参与。</p>
+<h3>模拟文件</h3><div class="pc-scroll"><table class="pc-contract-list">
+<thead><tr><th scope="col">文件名</th><th scope="col">操作</th></tr></thead>
+<tbody>{% for name in samples %}
+<tr><td>{{ name }}</td><td><a class="pc-action" href="{{ url_for('sample', name=name) }}">下载文件</a></td></tr>
+{% else %}<tr><td colspan="2" class="pc-empty">暂无模拟文件。</td></tr>{% endfor %}</tbody></table></div>
+<p>初始已导入 01、02 总表。重新上传 02 不重复建待办；03 请最后使用。重置请双击测试包文件夹中的“重置测试数据.command”，现有测试数据会先归档。</p></section>
+<section class="pc-card"><h2>预置合同与当前进度</h2><div class="pc-scroll"><table class="pc-contract-list"><thead><tr><th>合同 / 供应商</th><th>状态</th><th>用途</th><th>操作</th></tr></thead><tbody>{% for c in contracts %}<tr><td><strong>{{ c.number }}</strong><small>{{ c.supplier }}</small></td><td><span class="pc-badge">{{ labels.get(c.state,c.state) }}</span></td><td>{{ scenarios.get(c.number,'自由测试合同') }}</td><td><a class="pc-action" href="{{ url_for('purchase_contracts.detail', ident=c.id) }}">查看合同 →</a>{% if c.state=='waiting_return' and (demo_actor.role=='admin' or demo_actor.id==c.owner) %}<form method="post" action="/demo/return/{{ c.id }}"><input type="hidden" name="csrf_token" value="{{ token }}"><button>模拟供应商回签</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="4" class="pc-empty">暂无可见合同。</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="pc-card"><h2>模拟邮箱 · 仅本机留档</h2><p>此处显示模拟 it 邮箱的发件和回复。sales1、sales2 等地址仅用于核对收件人规则，不会联系任何真实邮箱。</p><div class="pc-scroll"><table class="pc-contract-list">
+<thead><tr><th scope="col">邮件主题</th><th scope="col">时间</th><th scope="col">往来邮箱</th><th scope="col">附件</th></tr></thead>
+<tbody>{% for mail in messages %}
+<tr><td><strong>{{ mail.data.subject }}</strong><small>{{ '模拟发件' if mail.direction=='out' else '模拟收到供应商回复' }}</small></td>
+<td>{{ mail.data.at }}</td><td>{{ mail.data.to|join('；') if mail.direction=='out' else mail.data.sender }}</td>
+<td>{% for f in mail.files %}<div class="pc-file-row"><span class="pc-file-name">{{ f.name }}</span><a class="pc-action" href="{{ url_for('attachment', ident=f.id) }}" aria-label="下载{{ f.name }}">下载附件</a></div>{% else %}—{% endfor %}</td></tr>
+{% else %}<tr><td colspan="4" class="pc-empty">此账号暂无可见邮件。</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="pc-card"><h2>模拟钉钉提醒</h2><p>管理员查看全部；其他账号只显示 @ 自己的消息。</p><div class="pc-scroll"><table class="pc-contract-list">
+<thead><tr><th scope="col">提醒</th><th scope="col">时间</th><th scope="col">内容</th><th scope="col">操作</th></tr></thead>
+<tbody>{% for notice in notices %}
+{% set message, marker, destination = notice.markdown.rpartition('[打开采购合同工作台](') %}
+{% set has_target = marker and destination.endswith(')') and destination.startswith(request.host_url ~ 'purchase-contracts') %}
+<tr><td>{{ notice.title }}</td><td>{{ notice.at }}</td><td style="white-space:pre-wrap;overflow-wrap:anywhere">{{ message|trim if has_target else notice.markdown }}</td>
+<td>{% if has_target %}<a class="pc-action" href="{{ destination[:-1] }}">查看待办 →</a>{% else %}—{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="pc-empty">暂无提醒。</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}

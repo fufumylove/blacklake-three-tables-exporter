@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const {apply,duplicate}=require('./static/reuse.js');
+const source={id:'source',version:8,keycode:'A',name_zh:'杯子',name_en:'Cup',series_id:'1',capacity:'1180ml',dimensions:'10x27cm',materials_zh:'不锈钢',materials_en:'Steel',description_zh:'随行杯',description_en:'Travel cup',features_zh:'大容量',features_en:'Large capacity',color_zh:'绿',color_en:'Green',photos:[{name:'photo'}],status:'ready',notes:'内部备注'};
+const snapshot=JSON.stringify(source),draft=duplicate(source);
+assert.equal(draft.capacity,'1180ml');assert.equal(draft.description_en,'Travel cup');assert.equal(draft.series_id,'1');assert.equal(draft.keycode,'');assert.equal(draft.color_zh,'');assert.deepEqual(draft.photos,[]);assert.equal(draft.id,undefined);assert.equal(draft.version,undefined);assert.equal(draft.status,'draft');
+draft.features_zh='修改';assert.equal(JSON.stringify(source),snapshot);
+const target={...source,id:'target',keycode:'B',color_en:'Pink',capacity:'500ml',materials_en:'',description_en:'Own copy'};
+const filled=apply(target,source,['specs']);assert.equal(filled.capacity,'500ml');assert.equal(filled.materials_en,'Steel');assert.equal(filled.description_en,'Own copy');
+const replaced=apply(target,source,['specs','copy'],true);assert.equal(replaced.capacity,'1180ml');assert.equal(replaced.description_en,'Travel cup');assert.equal(replaced.id,'target');assert.equal(replaced.keycode,'B');assert.equal(replaced.color_en,'Pink');assert.deepEqual(replaced.photos,target.photos);
+assert.equal(apply(target,{capacity:''},['specs'],true).capacity,'500ml');assert.deepEqual(apply(target,source,[],true),target);
+console.log('Reuse: independent copy, field groups, fill/replace and identity/photo protection passed');

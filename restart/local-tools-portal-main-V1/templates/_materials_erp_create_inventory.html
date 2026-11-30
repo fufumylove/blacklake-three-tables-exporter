@@ -1,0 +1,22 @@
+{% from '_materials_erp_entry_fields.html' import choice, number %}
+{% from '_materials_erp_people_choice.html' import people_choice %}
+<form method="post" class="erp-create-form" data-has-submitted="{{ 1 if form_error else 0 }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="{{ view_kind }}">
+  <div class="erp-form-grid">
+    <label>单据编号<input name="doc_no" value="{{ values.get('doc_no','') }}" required></label>
+    {% if view_kind in ['生产领料','完工入库'] %}<label>生产任务{{ choice('task_id','生产任务',tasks,values.get('task_id',''),'task') }}</label>{% endif %}
+    {{ people_choice(people, values, fields=people_fields) }}
+  </div>
+  <p class="erp-create-hint" data-people-feedback>可选择本次业务的部门和经办人员。</p>
+  <p class="erp-create-hint">{% if view_kind=='采购入库' %}逐行选择对应的采购订单明细。{% elif view_kind=='销售出库' %}逐行选择对应的销售订单明细。{% elif view_kind in ['生产领料','完工入库'] %}选择本次单据对应的生产任务。{% endif %}填写商品、仓位与数量；空白行自动忽略，审核后更新库存。</p>
+  <div class="erp-create-scroll"><table class="admin-table"><thead><tr><th>商品</th><th>仓库 / 仓位</th><th>数量</th>{% if view_kind in ['采购入库','销售出库'] %}<th>{{ '采购' if view_kind=='采购入库' else '销售' }}来源</th>{% endif %}<th>操作</th></tr></thead>
+    <tbody id="inventory-entry-lines" data-max-lines="500">{% for row in entries %}<tr>
+      <td>{{ choice('product_id','商品',products,row.get('product_id','')) }}</td>
+      <td>{{ choice('location_id','仓位',locations,row.get('location_id',''),'location') }}</td>
+      <td>{{ number('quantity','数量',row.get('quantity','')) }}</td>
+      {% if view_kind=='采购入库' %}<td>{{ choice('purchase_line_id','采购明细',purchase_lines,row.get('purchase_line_id',''),'purchase') }}</td>{% elif view_kind=='销售出库' %}<td>{{ choice('sales_line_id','销售明细',sales_lines,row.get('sales_line_id',''),'sales') }}</td>{% endif %}
+      <td><button type="button" data-remove-line>移除</button></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="erp-create-footer"><button type="button" id="add-inventory-line">增加明细行</button><span>保存草稿后可继续编辑</span><button class="erp-primary">保存草稿</button></div>
+</form>

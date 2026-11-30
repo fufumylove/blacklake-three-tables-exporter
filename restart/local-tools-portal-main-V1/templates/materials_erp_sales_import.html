@@ -1,0 +1,14 @@
+{% extends "materials_erp_v2_base.html" %}
+{% set active_module = "sales" %}
+{% block title %}订单导入预览 - 物料 ERP{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('materials_erp_sales_v2') }}">返回销售订单</a></p><h1>订单导入预览</h1>
+<p>格式：{{ parsed.format }}；有效明细 {{ parsed['items']|length }} 行；错误 {{ parsed.errors|length }} 行。</p>
+{% if parsed.format == '采购计划' %}<p>按列名读取采购计划，计量单位按原文件保留；旧文件无计量单位列时使用“个”。分配采购员按商品明细保留。采购币种、采购单价不作为销售价格导入。销售币种、含税单价、税率沿用默认值：人民币、1、0%，请在审核前核对。</p>{% endif %}
+{% if result %}<p>已导入 {{ result.imported|length }} 张合同；失败 {{ result.failures|length }} 项。</p>{% elif batch.state == 'processing' %}<p>此批次正在处理或处理状态待核查，请勿重复提交。</p>{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label><input type="radio" name="mode" value="新增" checked>新增</label> <label><input type="radio" name="mode" value="覆盖新增">覆盖新增（仅未审核订单）</label> <button type="submit">确认导入</button></form>{% endif %}
+<p><a href="{{ url_for('materials_erp_sales_import_errors', token=token) }}">下载错误说明</a></p>
+<h2>合同检查</h2><p>新增模式会跳过已存在订单；覆盖新增模式会替换未审核订单，已审核订单会失败。提交时重新检查状态。</p><ul>{% for order_no, status in contracts.items() %}<li>{{ order_no }}：{{ status }}</li>{% endfor %}</ul>
+{% if result %}{% set failures = result.failures %}{% else %}{% set failures = parsed.errors %}{% endif %}
+{% if failures %}<h2>错误说明</h2><ul>{% for error in failures %}<li>第 {{ error.row }} 行，{{ error.order_no }}：{{ error.reason }}</li>{% endfor %}</ul>{% endif %}
+<div style="overflow:auto"><table class="admin-table"><thead><tr><th>行号</th><th>合同</th><th>客户</th><th>PO</th><th>商品编码</th><th>商品名称</th><th>采购员</th><th>数量</th><th>单位</th><th>交货日期</th></tr></thead><tbody>{% for line in parsed['items'] %}<tr><td>{{ line.source_row }}</td><td>{{ line.order_no }}</td><td>{{ line.customer_name }}</td><td>{{ line.po_number }}</td><td>{{ line.product_code }}</td><td>{{ line.product_name }}</td><td>{{ line.purchaser or '—' }}</td><td>{{ line.quantity }}</td><td>{{ line.unit }}</td><td>{{ line.delivery_on }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

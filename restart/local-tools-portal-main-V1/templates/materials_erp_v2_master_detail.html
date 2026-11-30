@@ -1,0 +1,34 @@
+{% extends "materials_erp_v2_base.html" %}
+{% set active_module='master' %}
+{% set detail_layout=true %}
+{% block title %}{{ item.code }} · {{ kinds[kind] }} - 物料 ERP{% endblock %}
+{% block content %}
+<p class="erp-detail-breadcrumb"><a href="{{ url_for('materials_erp_v2_master',kind=kind) }}">返回{{ kinds[kind] }}列表</a></p>
+<header class="erp-detail-heading"><h1>{{ kinds[kind] }} · {{ item.code }}</h1><span class="erp-status {{ 'approved' if item.active else 'draft' }}">{{ '启用' if item.active else '停用' }}</span><div class="erp-detail-actions">{% if can_write %}<button class="erp-primary" form="master-edit">保存资料</button>{% endif %}</div></header>
+{% if error %}<p role="alert" class="erp-notice erp-error">{{ error }}</p>{% endif %}
+{% if locked and can_write %}<p class="erp-notice">编码{% if kind=='product' %}和单位{% elif kind=='location' %}及所属仓库{% endif %}已锁定，保证原有单据关联。其他资料字段仍可维护。</p>{% endif %}
+<section class="erp-detail-section" data-summary-labels="编码|名称"><h2>资料信息</h2>
+{% if not can_write %}
+<dl class="erp-detail-fields erp-master-fields">
+<div><dt>编码</dt><dd>{{ item.code }}</dd></div><div><dt>名称</dt><dd>{{ item.name }}</dd></div>
+{% if kind=='product' %}<div><dt>保存单位</dt><dd>{{ item.unit or '未填写' }}</dd></div>{% endif %}
+{% for long_field in [false,true] %}{% for key,label,field_type,limit in master_fields.get(kind, []) if field_type!='department' and (field_type=='textarea' or key=='address')==long_field %}
+<div {% if field_type=='textarea' or key=='address' %}class="erp-master-long"{% endif %}><dt>{{ label }}</dt><dd>{{ field_text(item,key) or '未填写' }}</dd></div>
+{% endfor %}{% endfor %}
+{% if has_image %}<div><dt>商品图片</dt><dd><img alt="商品图片" style="max-width:100%;max-height:200px" src="{{ url_for('materials_erp_v2_master_detail',kind='product',identifier=item.id,image=1) }}"></dd></div>{% endif %}<div class="erp-master-long"><dt>备注</dt><dd>{{ item.details or '未填写' }}</dd></div></dl>
+{% else %}<form method="post" enctype="multipart/form-data" id="master-edit" data-has-submitted="{{ 1 if dirty else 0 }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="action" value="save"><fieldset {% if not can_write %}disabled{% endif %}><legend class="sr-only">资料信息</legend><div class="erp-form-grid erp-master-fields">
+{% if kind=='product' %}{% include '_materials_erp_product_fields.html' %}{% else %}<label>编码<input name="code" value="{{ values.code }}" required maxlength="160" {% if locked %}readonly{% endif %}></label><label>名称<input name="name" value="{{ values.name }}" required maxlength="160"></label>
+{% if kind=='product' %}{% include '_materials_erp_product_unit.html' %}{% elif kind=='location' %}<label>所属仓库<select data-erp-lookup name="warehouse_id" {% if locked %}disabled{% endif %} required>{% for w in warehouses if w.active or w.id==item.warehouse_id %}<option value="{{ w.id }}" {% if values.warehouse_id|string==w.id|string %}selected{% endif %}>{{ w.code }} · {{ w.name }}{% if not w.active %}（已停用）{% endif %}</option>{% endfor %}</select>{% if locked %}<input type="hidden" name="warehouse_id" value="{{ item.warehouse_id }}">{% endif %}</label>{% endif %}
+{% include '_materials_erp_master_fields.html' %}{% endif %}
+{% if kind!='product' %}<label class="erp-master-long">备注<textarea name="details" rows="4" maxlength="500">{{ values.details }}</textarea></label>{% endif %}</div></fieldset></form>{% endif %}</section>
+{% if relations %}<section class="erp-detail-section"><h2>关联资料</h2>
+{% if can_write %}<p class="erp-notice">以下为已保存的关联资料；修改选择后需先保存。</p>{% endif %}
+{% if kind=='product' %}<p class="erp-notice">商品保存单位：{{ item.unit }}。关联资料显示当前名称，资料改名不会替换商品已保存的单位。</p>{% endif %}
+<dl class="erp-detail-fields">{% for relation in relations %}<div><dt>{{ relation.label }}</dt><dd>{% if relation.available %}<a href="{{ url_for('materials_erp_v2_master_detail',kind=relation.kind,identifier=relation.id) }}">{{ relation.text }}</a>{% else %}{{ relation.text }}{% endif %}</dd></div>{% endfor %}</dl></section>
+{% elif not can_write and kind in ['department','employee'] %}<section class="erp-detail-section"><h2>关联资料</h2><p>{{ '无上级部门' if kind=='department' else '暂未指定所属部门' }}</p></section>{% endif %}
+{% if can_write and lifecycle %}<details><summary>{{ '停用' if item.active else '启用' }}资料</summary><p>停用后不能用于新的出入库；历史单据和记录保留。{{ blocked }}</p><p id="master-unsaved" class="erp-notice" {% if not dirty %}hidden{% endif %}>有未保存修改，请先保存资料再改变状态。</p><form method="post" id="master-state"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="action" value="{{ 'disable' if item.active else 'enable' }}"><label>操作原因<input name="reason" required maxlength="160" value="{{ request.form.get('reason','') if error else '' }}"></label><button {% if blocked or dirty %}disabled{% endif %}>{{ '停用资料' if item.active else '启用资料' }}</button></form></details>{% endif %}
+<details><summary>修改记录 · {{ history|length }} 条</summary><p>保留最近 100 次修改的前后值，完整记录在账套中保存。</p>
+{% for h in history %}<details><summary>{{ h.created_at }} · {{ '停用' if h.before.active and not h.after.active else '启用' if not h.before.active and h.after.active else '修改资料' }} · 操作人 {{ h.actor_id }}</summary>{% if h.reason %}<p>原因：{{ h.reason }}</p>{% endif %}<div class="erp-grid-scroll" role="region" tabindex="0" aria-label="资料修改记录，可横向滚动"><table class="admin-table"><tr><th>字段</th><th>修改前</th><th>修改后</th></tr>{% for key,label in [('code','编码'),('name','名称'),('unit','单位'),('unit_id','计量单位资料编号'),('warehouse_id','所属仓库编号'),('details','备注')] + field_labels.items()|list if h.before.get(key)!=h.after.get(key) %}<tr><td>{{ label }}</td><td>{{ field_text(h.before,key) if key in field_labels else h.before.get(key,'') }}</td><td>{{ field_text(h.after,key) if key in field_labels else h.after.get(key,'') }}</td></tr>{% endfor %}</table></div></details>{% else %}<p>暂无修改记录。</p>{% endfor %}
+</details>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_product_fields.js') }}"></script><script src="{{ url_for('static',filename='materials_erp_product_unit.js') }}"></script><script src="{{ url_for('static',filename='materials_erp_master.js') }}"></script>{% endblock %}

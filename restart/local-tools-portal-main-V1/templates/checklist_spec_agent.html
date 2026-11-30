@@ -1,0 +1,283 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">QUALITY DOCUMENT AGENT</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">当前模型</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-{{ 'ready' if checklist_spec_agent.ready else 'host' }}">{{ checklist_spec_agent.mode_label }}</span>
+            <span class="status-chip status-support">{{ checklist_spec_agent.provider_name }}</span>
+            <span class="status-chip status-ready">质检</span>
+          </div>
+          <div class="rule-list helper-spaced">
+            {% if checklist_spec_agent.ready %}
+            <p>当前模型：<strong>{{ checklist_spec_agent.model }}</strong>。生成时会按本目录历史 Checklist / Specification 文件风格保守填写。</p>
+            {% else %}
+            <p>当前还没接上可用模型，所以暂时不能生成文件。{{ checklist_spec_agent.reason }}</p>
+            {% endif %}
+            <p>生成结果是质检草稿，APN、HS Code、测试报告和组件重量仍要人工复核。</p>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large chat-zone" data-checklist-spec-agent>
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Checklist & Specification Drafting</p>
+            <h2>{{ tool.name }}</h2>
+            <p>把能确认的资料写清楚，缺资料的地方系统会保持空白、Pending 或 N/A。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="chat-helper-strip compact-strip">
+            <p class="panel-label">模板学习库</p>
+            <div class="stats-chip-row">
+              <span class="status-chip status-ready">已学习 {{ checklist_spec_agent.learning.learned_count }} 个模板</span>
+              <span class="status-chip status-support">新上传 {{ checklist_spec_agent.learning.uploaded_count }} 个</span>
+              <span class="status-chip status-host">{{ checklist_spec_agent.learning.last_built }}</span>
+            </div>
+            <form
+              class="tool-form compact-learning-form"
+              action="{{ checklist_spec_agent.learning.upload_route }}"
+              method="post"
+              enctype="multipart/form-data"
+            >
+              <div class="email-agent-grid">
+                <label class="field-block">
+                  <span class="field-label">模板类型</span>
+                  <select class="text-input" name="learning_category">
+                    {% for category in checklist_spec_agent.product_categories %}
+                    <option value="{{ category.value }}">{{ category.label }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+
+                <label class="field-block">
+                  <span class="field-label">新增模板</span>
+                  <span class="upload-surface">
+                    <span class="upload-title">上传 Checklist / Specification Excel</span>
+                    <span class="upload-tip">支持 .xlsx / .xlsm；上传后会立即重建学习库。</span>
+                    <input class="file-input" type="file" name="learning_templates" accept=".xlsx,.xlsm" multiple />
+                  </span>
+                </label>
+              </div>
+              <div class="chat-actions">
+                <button class="tool-button secondary-button" type="submit">上传并学习</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="chat-helper-strip compact-strip">
+            <p class="panel-label">填写提醒</p>
+            <div class="prompt-chips">
+              {% for prompt in checklist_spec_agent.starter_prompts %}
+              <span class="ghost-chip passive-chip">{{ prompt }}</span>
+              {% endfor %}
+            </div>
+          </section>
+
+          <form
+            class="tool-form"
+            action="{{ tool.run_route }}"
+            method="post"
+            enctype="multipart/form-data"
+            data-checklist-spec-form
+            data-start-route="{{ checklist_spec_agent.start_route }}"
+          >
+            <div class="email-agent-grid">
+              <label class="field-block">
+                <span class="field-label">输出文件</span>
+                <select class="text-input" name="output_mode">
+                  {% for mode in checklist_spec_agent.output_modes %}
+                  <option value="{{ mode.value }}">{{ mode.label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+
+              <label class="field-block">
+                <span class="field-label">产品类型</span>
+                <select class="text-input" name="product_category">
+                  {% for category in checklist_spec_agent.product_categories %}
+                  <option value="{{ category.value }}">{{ category.label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+            </div>
+
+            <label class="field-block">
+              <span class="field-label">产品资料</span>
+              <textarea class="text-area email-input" name="product_info" placeholder="例如：
+Keycode: 43742738
+Description: 960ML FRUIT CYLINDER
+Factory: ZHEJIANG HEYAO SCIENCE AND TECHNOLOGY CO.,LTD
+APN:
+HS Code:
+尺寸/重量/容量: 9.7*9.1*25.1cm,0.429kg,960ml
+材料: PP, Silicone, Stainless Steel
+测试: AS/NZS 8124.3, FDA
+警示语: HAND WASH ONLY. NOT SUITABLE FOR MICROWAVE OR DISHWASHER."></textarea>
+            </label>
+
+            <label class="field-block">
+              <span class="field-label">参考资料</span>
+              <span class="upload-surface">
+                <span class="upload-title">上传旧文件、买手 brief 或产品资料</span>
+                <span class="upload-tip">支持 Excel、PDF、Word、TXT、CSV；可以不上传，但产品资料里要尽量写清楚。</span>
+                <input class="file-input" type="file" name="source_files" accept=".xlsx,.xlsm,.pdf,.docx,.txt,.csv,.tsv,.md" multiple />
+              </span>
+            </label>
+
+            <label class="field-block">
+              <span class="field-label">产品/包装图片</span>
+              <span class="upload-surface">
+                <span class="upload-title">上传产品图、包装图、多个视角图</span>
+                <span class="upload-tip">Specification 会按上传顺序放入图片区域；推荐 JPG 或 PNG。</span>
+                <input class="file-input" type="file" name="product_images" accept=".png,.jpg,.jpeg,image/png,image/jpeg" multiple />
+              </span>
+            </label>
+
+            <label class="field-block">
+              <span class="field-label">补充要求</span>
+              <textarea class="text-area" name="extra_requirements" placeholder="例如：尽量参考 43742738 这类保温杯模板；测试报告未回的项目保持 Pending；不要补 APN。"></textarea>
+            </label>
+
+            <section class="chat-helper-strip">
+              <p class="panel-label">生成策略</p>
+              <div class="rule-list">
+                <p>1. 先抽取上传资料文字，再读取模板学习库和内部写作指南。</p>
+                <p>2. 系统会自动挑一份相近历史模板，只替换产品相关字段。</p>
+                <p>3. 没有证据的字段不会硬填，生成后请重点复核待确认内容。</p>
+              </div>
+            </section>
+
+            <div class="chat-actions">
+              <button class="tool-button" type="submit" data-checklist-spec-submit>{{ tool.button_label }}</button>
+            </div>
+          </form>
+
+          <section class="translation-progress-card" data-checklist-spec-progress hidden>
+            <div class="translation-progress-head">
+              <strong data-progress-title>等待开始</strong>
+              <span data-progress-percent>0%</span>
+            </div>
+            <div class="translation-progress-track">
+              <div class="translation-progress-fill" data-progress-fill></div>
+            </div>
+            <p class="translation-progress-text" data-progress-text>任务提交后，这里会显示当前处理阶段。</p>
+            <div class="chat-actions">
+              <button class="ghost-button" type="button" hidden data-checklist-spec-cancel>取消任务</button>
+              <a class="tool-link" href="#" hidden data-checklist-spec-download>重新下载生成文件</a>
+            </div>
+          </section>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看输入要求和输出结果</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+{% extends 'materials_erp_v2_base.html' %}
+{% set active_module='purchase' %}{% set detail_layout=true %}
+{% set editable=can_write and (not doc or doc.status=='未审核') %}
+{% block title %}{{ kinds[kind] }}{{ ' ' ~ doc.doc_no if doc else ' · 新增' }} - 物料 ERP{% endblock %}
+{% block content %}
+<header class="erp-detail-heading"><div><h1>{{ kinds[kind] }}{{ ' ' ~ doc.doc_no if doc else ' · 新增' }}</h1>{% if doc %}<span>{{ doc.status }}</span>{% endif %}</div>
+<div class="erp-actions">{% if editable and order %}<button form="payment-editor" class="erp-primary">保存{{ kinds[kind] }}</button>{% endif %}
+<a class="erp-button" href="{{ url_for('materials_erp_v2_payments',kind=kind) }}">返回列表</a></div></header>
+{% if issue %}<p role="alert" class="erp-error">{{ issue }}</p>{% endif %}
+{% if not order %}
+<section class="erp-detail-section"><h2>选择来源采购订单</h2><form method="get"><input type="hidden" name="kind" value="{{ kind }}"><label>采购订单<select name="order_id" data-erp-lookup required><option value="">请选择</option>{% for source in orders %}<option value="{{ source.id }}">{{ source.order_no }} · {{ source.supplier }} · {{ source.currency }}</option>{% endfor %}</select></label><button>下一步</button></form></section>
+{% else %}
+<section class="erp-detail-section" {% if doc %}data-payment-order-id="{{ order.id }}"{% endif %}><h2>来源采购订单</h2><div class="erp-form-grid">
+<div>采购单号 <a href="{{ url_for('materials_erp_v2_purchase_detail',order_id=order.id) }}">{{ order.order_no }}</a></div><div>供应商 {{ doc.supplier if doc else order.supplier }}</div><div>币别 {{ doc.currency if doc else order.currency }}</div></div>
+<div class="erp-totals">订单金额 {{ summary.total }} · 已审核预付款 {{ summary.prepayment }} · 已审核付款 {{ summary.payment }} · 剩余应付 {{ summary.remaining }} {{ order.currency }}</div>
+<p class="erp-muted">审核后计入累计已付。预付款与付款合并扣减订单剩余应付。</p></section>
+<form method="post" id="payment-editor" data-has-submitted="{{ 1 if issue and request.form.get('action','保存')=='保存' else 0 }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% if doc %}<input type="hidden" name="revision" value="{{ values.get('revision',doc.revision) }}">{% else %}<input type="hidden" name="request_token" value="{{ values.request_token }}"><input type="hidden" name="source_revision" value="{{ values.source_revision }}">{% endif %}
+<section class="erp-detail-section"><h2>付款信息</h2><fieldset {% if not editable %}disabled{% endif %}><div class="erp-form-grid">
+<label>付款日期 *<input type="date" name="paid_on" required value="{{ values.get('paid_on','') }}"></label><label>付款金额 *<input type="number" name="amount" required step="0.01" min="0.01" max="999999999999.99" value="{{ values.get('amount','') }}"></label>
+{% for field,label in text_fields.items() %}<label>{{ label }}{% if field=='notes' %}<textarea name="{{ field }}" maxlength="500" rows="2">{{ values.get(field,'') }}</textarea>{% else %}<input name="{{ field }}" maxlength="500" value="{{ values.get(field,'') }}">{% endif %}</label>{% endfor %}
+</div></fieldset></section></form>
+{% if doc and doc.status!='已删除' %}<form method="post" class="erp-actions" id="payment-actions"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ doc.revision }}">
+{% if doc.status=='未审核' %}{% if can_approve %}<button name="action" value="审核">审核</button>{% endif %}{% if can_write %}<button name="action" value="删除" onclick="return confirm('确定删除这张未审核单据？')">删除草稿</button>{% endif %}
+{% elif can_reverse %}<button name="action" value="反审核">反审核</button>{% endif %}</form><p class="erp-muted" id="payment-unsaved" hidden>修改尚未保存，请先保存后再操作单据。</p>{% endif %}
+{% endif %}
+{% if doc %}<section class="erp-detail-section"><h2>操作记录</h2><div class="erp-grid-scroll"><table class="admin-table"><thead><tr><th>时间（UTC）</th><th>操作</th><th>操作人 ID</th></tr></thead><tbody>{% for event in events %}<tr><td>{{ event.created_at }}</td><td>{{ event.action }}</td><td>{{ event.actor_id }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_purchase_payment.js') }}" defer></script>{% endblock %}

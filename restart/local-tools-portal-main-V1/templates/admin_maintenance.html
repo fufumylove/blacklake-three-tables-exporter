@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>维护中心 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <style>
+      /* Keep incomplete labels readable without overlapping the donut caption. */
+      .admin-ops-page [data-maintenance-storage-donut] {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+      }
+      .admin-ops-page [data-maintenance-storage-donut] span {
+        max-width: 100px;
+        font-size: 14px;
+        line-height: 1.2;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+      .admin-ops-page [data-maintenance-storage-donut] small {
+        margin-top: 0;
+      }
+      .admin-ops-page [data-maintenance-storage-retry][hidden] {
+        display: none;
+      }
+    </style>
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='admin_maintenance.js') }}" defer></script>
+  </head>
+  <body class="admin-console-page admin-ops-page" data-maintenance-storage-url="{{ url_for('storage_status_api') }}">
+    <div class="ops-shell">
+      {% include "_admin_nav.html" %}
+
+      <section class="ops-hero">
+        <div class="ops-hero-title">
+          <div class="ops-brand-mark">
+            <img src="{{ url_for('static', filename='brand/orientgrow-symbol.png') }}" alt="ORIENTGROW" />
+          </div>
+          <div>
+            <h1>阿拉秀智能工作台维护中心</h1>
+            <p>把工具运行、文件归档、畅想同步、AI / 钉钉、部署检查和 runtime 数据放在同一个管理员视角里。最后刷新 {{ generated_at_label }}</p>
+          </div>
+        </div>
+        <div class="ops-live-cluster" aria-label="系统状态">
+          {% for item in live_status %}
+          <article class="ops-live-card ops-live-card-{{ item.tone }}">
+            <i data-lucide="{{ item.icon }}"></i>
+            <div>
+              <span>{{ item.label }}</span>
+              <strong{% if item.storage_key %} data-maintenance-storage-field="{{ item.storage_key }}"{% endif %}>{{ item.value }}</strong>
+              {% if item.detail %}
+              <small>{{ item.detail }}</small>
+              {% endif %}
+            </div>
+          </article>
+          {% endfor %}
+          <a class="ops-icon-button" href="{{ url_for('admin_maintenance') }}" title="刷新">
+            <i data-lucide="refresh-cw"></i>
+          </a>
+          <button class="ops-mode-toggle" type="button" data-ops-light-toggle aria-pressed="false" title="切换浅色模式">
+            <i data-lucide="sun"></i>
+            <span data-ops-light-label>Light</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="ops-kpi-grid" aria-label="关键指标">
+        {% for metric in metrics %}
+        {% if metric.route %}
+        <a class="ops-kpi ops-kpi-{{ metric.tone }}" href="{{ metric.route }}">
+        {% else %}
+        <article class="ops-kpi ops-kpi-{{ metric.tone }}">
+        {% endif %}
+          <div class="ops-kpi-top">
+            <span>{{ metric.label }}</span>
+            <i data-lucide="{{ metric.icon }}"></i>
+          </div>
+          <strong{% if metric.storage_key %} data-maintenance-storage-field="{{ metric.storage_key }}"{% endif %}>{{ metric.value }}</strong>
+          <small>{{ metric.detail }}</small>
+          {% if metric.subdetail %}
+          <em>{{ metric.subdetail }}</em>
+          {% endif %}
+        {% if metric.route %}
+        </a>
+        {% else %}
+        </article>
+        {% endif %}
+        {% endfor %}
+      </section>
+
+      <section class="ops-main-grid">
+        <article class="ops-panel ops-trend">
+          <div class="ops-panel-head">
+            <div>
+              <p>运行趋势</p>
+              <h2>近 30 天成功 / 失败变化</h2>
+            </div>
+            <details class="ops-trend-details">
+              <summary aria-label="查看不同部门近 30 天使用情况">
+                <i data-lucide="chevron-down"></i>
+                <span>部门 30 天</span>
+              </summary>
+              <div class="ops-trend-popover">
+                <div class="ops-trend-popover-head">
+                  <strong>不同部门近 30 天使用情况</strong>
+                  <small>按工具所属部门汇总，悬停柱子看当天成功 / 失败数。</small>
+                </div>
+                <div class="ops-department-trend-grid">
+                  {% for department in department_trend_rows %}
+                  <section class="ops-department-trend-card">
+                    <div class="ops-department-trend-head">
+                      <span class="ops-department-icon ops-department-{{ department.id }}"><i data-lucide="{{ department.icon }}"></i></span>
+                      <div>
+                        <strong>{{ department.name }}</strong>
+                        <small>{{ department.total_runs }} 次 · 成功 {{ department.success_runs }} / 失败 {{ department.failed_runs }} · {{ department.success_rate }}%</small>
+                      </div>
+                    </div>
+                    <div class="ops-mini-trend-chart" aria-label="{{ department.name }}近 30 天使用趋势">
+                      {% for item in department.days %}
+                      <div
+                        class="ops-mini-trend-day{% if item.total_runs == 0 %} is-empty{% endif %}"
+                        data-ops-tooltip="{{ item.title }}"
+                        aria-label="{{ item.title }}"
+                        tabindex="0"
+                      >
+                        <i class="ops-mini-trend-success" style="height: {{ item.success_height }}%"></i>
+                        {% if item.failed_runs %}
+                        <i class="ops-mini-trend-failed" style="height: {{ item.failed_height }}%"></i>
+                        {% endif %}
+                      </div>
+                      {% endfor %}
+                    </div>
+                  </section>
+                  {% endfor %}
+                </div>
+              </div>
+            </details>
+          </div>
+          <div class="ops-trend-chart" aria-label="近 30 天运行趋势">
+            {% for item in run_trend_rows %}
+            <div class="ops-trend-day" title="{{ item.title }}" data-ops-tooltip="{{ item.title }}" aria-label="{{ item.title }}" tabindex="0">
+              <div class="ops-trend-stack">
+                <i class="ops-trend-success" style="height: {{ item.success_height }}%"></i>
+                {% if item.failed_runs %}
+                <i class="ops-trend-failed" style="height: {{ item.failed_height }}%"></i>
+                {% endif %}
+              </div>
+              <small>{{ item.label }}</small>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="ops-trend-legend">
+            <span><i class="ops-dot ops-dot-ok"></i>成功</span>
+            <span><i class="ops-dot ops-dot-danger"></i>失败</span>
+            <span>0 值保留细线，方便看数据空档</span>
+          </div>
+        </article>
+
+        <article class="ops-panel ops-architecture">
+          <div class="ops-panel-head">
+            <div>
+              <p>系统架构拓扑</p>
+              <h2>Nginx 到 Runtime 的运行链路</h2>
+            </div>
+            <span>{{ architecture_status }}</span>
+          </div>
+          <div class="ops-flow" aria-label="架构流程图">
+            {% for node in architecture_nodes %}
+            <div class="ops-flow-node ops-flow-node-{{ node.tone }}">
+              <i data-lucide="{{ node.icon }}"></i>
+              <strong>{{ node.label }}</strong>
+              <small{% if node.storage_key %} data-maintenance-storage-field="{{ node.storage_key }}"{% endif %}>{{ node.detail }}</small>
+            </div>
+            {% endfor %}
+          </div>
+        </article>
+
+        <article class="ops-panel ops-heatmap" data-ops-heatmap>
+          <div class="ops-panel-head">
+            <div>
+              <p>工具热力图</p>
+              <h2>按部门看使用强度</h2>
+            </div>
+            <div class="ops-segment">
+              <button class="is-active" type="button" data-ops-heatmap-mode="runs">运行次数</button>
+              <button type="button" data-ops-heatmap-mode="recent">近 7 天</button>
+              <button type="button" data-ops-heatmap-mode="success">成功率</button>
+            </div>
+          </div>
+          <div class="ops-department-list">
+            {% for department in department_rows %}
+            <section class="ops-department-row">
+              <div class="ops-department-label">
+                <span class="ops-department-icon ops-department-{{ department.id }}"><i data-lucide="{{ department.icon }}"></i></span>
+                <div>
+                  <strong>{{ department.name }}</strong>
+                  <small>{{ department.total_runs }} 次运行 · 7 天 {{ department.last_7d_runs }} · 成功率 {{ department.success_rate }}%</small>
+                </div>
+              </div>
+              <div class="ops-bar-stack">
+                {% if department.top_tools %}
+                  {% for tool in department.top_tools %}
+                  <div
+                    class="ops-bar-line"
+                    data-ops-tooltip="{{ department.name }} · {{ tool.name }} · 运行 {{ tool.runs }} · 近 7 天 {{ tool.last_7d_runs }} · 成功率 {{ tool.success_rate }}%"
+                    aria-label="{{ department.name }} {{ tool.name }}，运行 {{ tool.runs }} 次，近 7 天 {{ tool.last_7d_runs }} 次，成功率 {{ tool.success_rate }}%"
+                    tabindex="0"
+                  >
+                    <span>{{ tool.name }}</span>
+                    <div class="ops-bar-track">
+                      <i
+                        data-ops-heatmap-bar
+                        data-runs-width="{{ tool.percent_runs }}"
+                        data-recent-width="{{ tool.percent_recent }}"
+                        data-success-width="{{ tool.percent_success }}"
+                        style="width: {{ tool.percent_runs }}%"
+                      ></i>
+                    </div>
+                    <strong
+                      data-ops-heatmap-value
+                      data-runs-value="{{ tool.runs }}"
+                      data-recent-value="{{ tool.last_7d_runs }}"
+                      data-success-value="{{ tool.success_rate }}%"
+                    >{{ tool.runs }}</strong>
+                  </div>
+                  {% endfor %}
+                {% else %}
+                  <p class="ops-muted-line">暂无运行记录</p>
+                {% endif %}
+              </div>
+            </section>
+            {% endfor %}
+          </div>
+        </article>
+
+        <article class="ops-panel ops-alerts">
+          <div class="ops-panel-head">
+            <div>
+              <p>告警与关注</p>
+              <h2>最近需要管理员看的事</h2>
+            </div>
+            <a href="{{ url_for('admin_usage') }}">查看全部</a>
+          </div>
+          <div class="ops-timeline">
+            {% for alert in alerts %}
+            <section class="ops-alert ops-alert-{{ alert.tone }}">
+              <time>{{ alert.time_label }}</time>
+              <span class="ops-alert-dot"><i data-lucide="{{ alert.icon }}"></i></span>
+              <div>
+                <strong>{{ alert.title }}</strong>
+                <p>{{ alert.detail }}</p>
+                <small>{{ alert.source }}</small>
+              </div>
+              {% if alert.badge %}
+              <mark>{{ alert.badge }}</mark>
+              {% endif %}
+              {% if alert.route %}
+              <a href="{{ alert.route }}">查看</a>
+              {% endif %}
+            </section>
+            {% endfor %}
+          </div>
+        </article>
+      </section>
+
+      <section class="ops-bottom-grid">
+        <article class="ops-panel ops-checklist">
+          <div class="ops-panel-head">
+            <div>
+              <p>部署检查清单</p>
+              <h2>上线前后的标准链路</h2>
+            </div>
+            <span>{{ deploy_updated_label }}</span>
+          </div>
+          <ol class="ops-deploy-list">
+            {% for item in deployment_steps %}
+            <li class="ops-deploy-step ops-deploy-step-{{ item.tone }}">
+              <i data-lucide="{{ item.icon }}"></i>
+              <div>
+                <strong>{{ item.label }}</strong>
+                <small>{{ item.detail }}</small>
+              </div>
+              <span>{{ item.status }}</span>
+            </li>
+            {% endfor %}
+          </ol>
+          <pre class="ops-terminal">{{ terminal_lines|join('\n') }}</pre>
+        </article>
+
+        <article class="ops-panel ops-storage-card" data-maintenance-storage-card aria-busy="true">
+          <div class="ops-panel-head">
+            <div>
+              <p>存储与数据占用</p>
+              <h2>Runtime 关键目录</h2>
+            </div>
+            <strong data-maintenance-storage-field="runtime_total_label">{{ storage_total_label }}</strong>
+          </div>
+          <div class="ops-donut" data-maintenance-storage-donut style="--ops-storage-used: {{ storage_used_percent }}%">
+            <span data-maintenance-storage-field="runtime_total_label">{{ storage_total_label }}</span>
+            <small>总占用</small>
+          </div>
+          <p data-maintenance-storage-status role="status">正在单独加载存储统计，其余信息可正常查看。</p>
+          <button class="ops-mode-toggle" type="button" data-maintenance-storage-retry hidden>重试存储统计</button>
+          <noscript><p>启用 JavaScript 可在此显示统计，也可<a href="{{ url_for('admin_storage') }}">打开存储空间</a>查看。</p></noscript>
+          <div class="ops-folder-list">
+            {% for folder in runtime_folders %}
+            <section data-maintenance-storage-folder="{{ folder.key }}">
+              <span><i data-lucide="folder"></i>{{ folder.label }}</span>
+              <strong data-folder-size>{{ folder.size_label }}</strong>
+              <small data-folder-status>{{ folder.growth_label }}</small>
+              <div class="ops-folder-meter"><i data-folder-meter style="width: {{ folder.percent }}%"></i></div>
+            </section>
+            {% endfor %}
+          </div>
+          <div class="ops-freshness-list">
+            {% for item in freshness_items %}
+            <section class="ops-freshness ops-freshness-{{ item.tone }}">
+              <span>{{ item.label }}</span>
+              <strong>{{ item.value }}</strong>
+              <small{% if item.storage_key %} data-maintenance-storage-field="{{ item.storage_key }}"{% endif %}>{{ item.detail }}</small>
+            </section>
+            {% endfor %}
+          </div>
+        </article>
+
+        <article class="ops-panel ops-recent-table">
+          <div class="ops-panel-head">
+            <div>
+              <p>最近运行记录</p>
+              <h2>工具执行流水</h2>
+            </div>
+            <a href="{{ url_for('admin_usage') }}">工具用量</a>
+          </div>
+          <div class="ops-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>工具名称</th>
+                  <th>部门</th>
+                  <th>结果</th>
+                  <th>耗时</th>
+                  <th>操作员</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for event in recent_runs %}
+                <tr>
+                  <td><span>{{ event.created_at|datetime_human }}</span><small>{{ event.age_label }}</small></td>
+                  <td>{{ event.display_tool_name }}</td>
+                  <td>{{ event.display_department_name }}</td>
+                  <td><span class="ops-result ops-result-{{ event.status_tone }}">{{ event.status_label }}</span></td>
+                  <td>{{ event.duration_label }}</td>
+                  <td>{{ event.actor_label }}</td>
+                </tr>
+                {% endfor %}
+                {% if not recent_runs %}
+                <tr>
+                  <td colspan="6">暂无运行记录。</td>
+                </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </div>
+  </body>
+</html>

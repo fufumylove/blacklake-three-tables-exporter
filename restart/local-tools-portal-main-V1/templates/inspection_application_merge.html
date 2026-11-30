@@ -1,0 +1,186 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260623-inspection-merge-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260623-inspection-merge-1') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">QUALITY WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">合并方式</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">多文件</span>
+            <span class="status-chip status-support">文件夹</span>
+            <span class="status-chip status-host">Excel 下载</span>
+          </div>
+          <div class="rule-list helper-spaced">
+            <p>按表头名称对齐列，保留第一份完整模板的主要格式。</p>
+            <p>无法读取的文件会写进“合并说明”，可处理的文件继续合并。</p>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="shield-check"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Inspection Request Merge</p>
+            <h2>{{ tool.name }}</h2>
+            <p>把多份验货申请明细按列名对齐，合成一份 Excel 总表。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="workflow-card">
+            <div class="workflow-head">
+              <span class="workflow-step">Excel</span>
+              <div>
+                <h3>批量合并验货申请</h3>
+                <p>适合 `2026年6月10日柬埔寨验货申请.xlsx` 这类同模板表格，结果会按标题日期排序并在最后标明文件来源。</p>
+              </div>
+            </div>
+
+            <form
+              class="tool-form"
+              action="{{ tool.run_route }}"
+              method="post"
+              enctype="multipart/form-data"
+              data-download-progress-form
+              data-progress-requires-file="1"
+              data-progress-processing-title="正在合并验货申请"
+              data-progress-processing-text="服务器正在读取 Excel、对齐表头并生成合并结果，请保持页面打开。"
+              data-progress-upload-waiting-text="浏览器正在上传验货申请，上传完成后开始合并。"
+              data-progress-upload-complete-text="验货申请已上传，服务器正在读取工作簿。"
+              data-progress-success-text="合并后的 Excel 已开始下载："
+              data-progress-default-filename="验货申请合并.xlsx"
+              data-progress-fallback-suffix="-合并.xlsx"
+              data-progress-html-response="1"
+            >
+              <div class="split-upload-grid">
+                <label class="upload-surface">
+                  <span class="upload-title">选择多个 Excel</span>
+                  <span class="upload-tip">可一次多选 .xlsx / .xlsm 验货申请。</span>
+                  <input class="file-input" type="file" name="application_files" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple data-progress-file-input />
+                </label>
+                <label class="upload-surface">
+                  <span class="upload-title">选择文件夹</span>
+                  <span class="upload-tip">直接选择装着验货申请的文件夹。</span>
+                  <input class="file-input" type="file" name="application_files" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple webkitdirectory directory data-progress-file-input />
+                </label>
+              </div>
+              <button class="tool-button" type="submit" data-progress-submit><i class="button-icon" data-lucide="combine"></i><span>{{ tool.button_label }}</span></button>
+            </form>
+            <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+              <div class="download-progress-head">
+                <strong data-progress-title>等待开始</strong>
+                <span data-progress-percent>0%</span>
+              </div>
+              <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="download-progress-fill" data-progress-fill></div>
+              </div>
+              <p class="download-progress-text" data-progress-text>选择验货申请后开始合并。</p>
+              <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+            </section>
+          </section>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看处理规则</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

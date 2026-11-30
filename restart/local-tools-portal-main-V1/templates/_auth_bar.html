@@ -1,0 +1,38 @@
+<section class="auth-bar">
+  <div class="auth-bar__start">
+    <a class="auth-back-link" href="{{ url_for('index') }}">工作台首页</a>
+    <div class="auth-bar__identity">
+    {% if auth_user %}
+      <span class="auth-user-avatar">{{ (auth_user_name or auth_user.username or '用')[:1] }}</span>
+      <span class="auth-user-copy">
+        <strong>{{ auth_user_name }}</strong>
+        <small>{{ auth_user_job_title }}</small>
+      </span>
+    {% else %}
+      <span class="auth-user-avatar">登</span>
+      <span class="auth-user-copy">
+        <strong>当前未登录</strong>
+        <small>请先登录后使用工具站</small>
+      </span>
+    {% endif %}
+    </div>
+  </div>
+  <div class="auth-bar__actions">
+{% if ai_images_url %}    {% if auth_user and not auth_is_guest %}<a class="tool-link ghost-link" href="{{ ai_images_url }}">AI 工具 · 图片生成</a>{% endif %}{% endif %}
+    {% if auth_user %}
+    {% if not auth_is_guest %}
+    <a class="tool-link ghost-link" href="{{ url_for('account_workbench') }}">我的工作台</a>
+    <a class="tool-link ghost-link" href="{{ url_for('account_history') }}">我的记录</a>
+    {% endif %}
+    {% if auth_is_admin %}
+    <a class="tool-link ghost-link" href="{{ url_for('admin_users') }}">管理员后台</a>
+    {% endif %}
+    {% if not auth_is_guest %}<a class="tool-link ghost-link" href="{{ url_for('account_password') }}">修改密码</a>{% endif %}
+    <form action="{{ url_for('logout') }}" method="post">
+      <button class="tool-link ghost-link" type="submit">退出登录</button>
+    </form>
+    {% else %}
+    <a class="tool-link ghost-link" href="{{ url_for('login') }}">登录</a>
+    {% endif %}
+  </div>
+</section>

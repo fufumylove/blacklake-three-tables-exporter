@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="detail-card" aria-labelledby="feedback-title">
+        <h1 id="feedback-title">{{ title }}</h1>
+        <div data-tool-feedback role="{% if download_url %}status{% else %}alert{% endif %}">
+          {% for message in messages %}<p class="download-progress-text">{{ message }}</p>{% endfor %}
+        </div>
+        {% if download_url %}
+          <p>已生成的文件可以使用，请按以上提示检查未完成的项目。</p>
+          <a class="tool-link" href="{{ download_url }}" data-progress-auto-download>下载 {{ download_name }}</a>
+        {% endif %}
+        <p><a class="tool-link" href="{{ url_for('index') }}">返回工作台</a></p>
+      </section>
+    </main>
+  </body>
+</html>

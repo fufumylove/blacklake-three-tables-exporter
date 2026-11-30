@@ -1,0 +1,5 @@
+{% extends 'purchase_contract_base.html' %}
+{% block content %}
+<p><a class="pc-action" href="{{ url_for('purchase_contracts.contracts') }}">← 返回合同进度</a></p>
+<section class="pc-card"><h2>合同全流程</h2>{% include '_purchase_contract_progress.html' %}</section>
+{% endblock %}

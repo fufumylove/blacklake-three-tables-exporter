@@ -1,0 +1,13 @@
+<section class="erp-detail-section" aria-label="关联单据">
+  <h2>关联单据 <small>{{ related_documents|length }} 张</small></h2>
+  <p class="erp-detail-hint">仅展示当前可查看的关联单据。数量按本单关联明细、分单位汇总；未审核及已取消单据不代表已执行，已删除单据不列入此处。</p>
+  <div class="erp-grid-scroll erp-grid-compact" tabindex="0" role="region" aria-label="关联单据列表，可横向滚动">
+    <table class="admin-table"><thead><tr><th>单据类型</th><th>单据编号</th><th>当前状态</th><th>数量口径</th><th>关联数量</th></tr></thead><tbody>
+    {% for doc in related_documents %}<tr>
+      <td>{{ doc.kind }}</td><td><a href="{{ url_for(doc.endpoint, **doc.params) }}">{{ doc.number }}</a></td>
+      <td><span class="erp-status {{ 'approved' if doc.status == '已审核' else 'draft' }}">{{ doc.status }}</span></td>
+      <td>{{ doc.basis }}</td><td>{% for unit, quantity in doc.quantities %}<span>{{ quantity }} {{ unit }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</td>
+    </tr>{% else %}<tr><td colspan="5">暂无可查看的关联单据</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+</section>

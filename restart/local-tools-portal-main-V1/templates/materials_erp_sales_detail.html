@@ -1,0 +1,48 @@
+{% extends "materials_erp_v2_base.html" %}
+{% set active_module = "sales" %}
+{% set detail_layout = true %}
+{% from "_materials_erp_currency_choice.html" import currency_choice %}
+{% from "_materials_erp_people_choice.html" import people_choice %}
+{% block title %}{{ order.order_no }} · 销售订单 - 物料 ERP{% endblock %}
+{% macro input_value(key, fallback='') %}{{ submitted.get(key, fallback) if submitted is not none else fallback }}{% endmacro %}
+{% macro product_picker(rowkey) %}<input type="hidden" name="product_id:{{ rowkey }}" value="{{ input_value('product_id:'+rowkey) }}"><button type="button" data-choose-product aria-label="选择商品 {{ rowkey }}" title="按编码或名称选择商品">选商品</button>{% endmacro %}
+{% macro new_sales_row(rowkey) %}<tr data-new-order-row="{{ rowkey }}">{% for key,label in [('product_code','商品编码'),('product_name','商品名称'),('quantity','数量'),('unit','单位'),('delivery_on','交货日期'),('tax_price','含税单价'),('tax_rate','税率')] %}<td>{% if key=='product_code' %}<div class="erp-product-code">{% endif %}<input name="{{ key }}:{{ rowkey }}" aria-label="新增{{ label }} {{ rowkey }}" value="{{ input_value(key+':'+rowkey,'1' if key=='tax_price' else '0' if key=='tax_rate' else '') }}" {% if key=='product_code' %}placeholder="新增商品编码"{% elif key=='delivery_on' %}type="date"{% elif key in ['quantity','tax_price','tax_rate'] %}inputmode="decimal"{% endif %}>{% if key=='product_code' %}{{ product_picker(rowkey) }}</div>{% endif %}</td>{% endfor %}<td><button type="button" data-remove-order-row>移除</button></td></tr>{% endmacro %}
+{% set editable = can_write and order.status == '未审核' %}
+{% set show_editor = editable or (can_write and submitted) %}
+{% block content %}
+{% if error %}<div class="erp-notice erp-error" role="alert">保存失败：{{ error }}。填写内容已保留，尚未写入订单。请修改后重新保存；若提示版本变化，请另行核对最新订单后再录入。</div>{% endif %}
+<p class="erp-detail-breadcrumb"><a href="{{ url_for('materials_erp_sales_v2') }}">销售订单</a> / {{ order.order_no }}</p>
+<header class="erp-detail-heading"><h1>销售订单 <small>{{ order.order_no }}</small></h1><span class="erp-status {{ 'approved' if order.status == '已审核' else 'draft' }}">{{ order.status }}</span><div class="erp-detail-actions" aria-label="单据操作">
+{% if editable %}<button class="erp-primary" type="submit" form="sales-editor">保存订单</button>{% endif %}
+{% if (order.status == '未审核' and can_approve) or (order.status == '已审核' and can_reverse) %}<form data-sales-action method="post" action="{{ url_for('materials_erp_sales_approval',order_id=order.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="return_detail" value="1"><button name="action" value="{{ '审核' if order.status == '未审核' else '反审核' }}">{{ '审核整单' if order.status == '未审核' else '反审核整单' }}</button></form>{% endif %}
+{% if can_print %}<a class="erp-button" data-sales-saved-link target="_blank" rel="noopener" href="{{ url_for('materials_erp_v2_print',kind='sales',identifier=order.id) }}">打印预览</a>{% endif %}
+{% if order.status == '已审核' and can_ship %}<a class="erp-button" href="{{ url_for('materials_erp_v2_inventory_from_order',source_kind='sales',order_id=order.id) }}">生成销售出库单</a>{% endif %}
+</div></header>
+{% if show_editor %}
+<p id="sales-unsaved" class="erp-notice" {% if not error %}hidden{% endif %}>当前修改尚未保存。请先保存，再审核、打印或移入回收站。</p>
+<form method="post" id="sales-editor" data-order-row-editor data-max-lines="5000" data-has-submitted="{{ '1' if error else '0' }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="edit_details" value="1"><input type="hidden" name="revision" value="{{ input_value('revision',order.revision) }}">
+<fieldset {% if not editable %}disabled{% endif %}><section class="erp-detail-section erp-sales-basic" data-summary-labels="合同日期|客户名称|客户|PO Number"><h2>基本信息</h2><div class="erp-form-grid">
+{% for key,label in [('order_on','合同日期'),('customer_code','客户编码'),('customer_name','客户名称'),('po_number','PO Number')] %}<label>{{ label }}<input {% if key=='order_on' %}type="date"{% endif %} name="{{ key }}" value="{{ input_value(key,order[key]) }}" {% if key not in ['po_number','notes'] %}required{% endif %}></label>{% endfor %}
+{{ currency_choice(currencies, submitted if submitted is not none else {}, order.currency_id, order.currency, currency_snapshot) }}
+{{ people_choice(people, submitted if submitted is not none else {}, order, people_snapshots) }}
+</div><p class="erp-detail-hint" data-people-feedback role="status">选择业务员可带入所属部门；已保存单据保留当时的部门和业务员名称。</p><p class="erp-detail-hint" data-currency-feedback role="status">切换币别不会换算单价，请核对各行价格后保存。</p><label class="erp-wide-label">订单备注<textarea name="notes" rows="2" maxlength="2000">{{ input_value("notes",order.notes) }}</textarea></label></section>
+<section class="erp-detail-section erp-detail-lines"><h2>商品信息</h2><div class="erp-grid-scroll" tabindex="0" role="region" aria-label="编辑商品明细，可横向滚动"><table class="admin-table"><thead><tr><th>商品编码</th><th>商品名称</th><th>数量</th><th>单位</th><th>交货日期</th><th>含税单价</th><th>税率 %</th><th>删除</th></tr></thead><tbody data-order-lines>
+{% for l in editor_lines %}<tr data-saved-order-row>
+{% for key,label in [('product_code','商品编码'),('product_name','商品名称'),('quantity','数量'),('unit','单位'),('delivery_on','交货日期'),('tax_price','含税单价'),('tax_rate','税率')] %}<td>{% if loop.first %}<input type="hidden" name="line_id" value="{{ l.id }}"><div class="erp-product-code">{% endif %}<input name="{{ key }}:{{ l.id }}" aria-label="{{ label }} {{ l.id }}" value="{{ l[key] }}" {% if key=='delivery_on' %}type="date"{% elif key in ['quantity','tax_price','tax_rate'] %}inputmode="decimal"{% endif %} required>{% if loop.first %}{{ product_picker(l.id|string) }}</div>{% endif %}</td>{% endfor %}
+<td><input type="checkbox" name="remove" value="{{ l.id }}" aria-label="删除第 {{ loop.index }} 行" {% if l.removed %}checked{% endif %}></td></tr>{% endfor %}
+{% for rowkey in new_keys %}{{ new_sales_row(rowkey) }}{% endfor %}
+</tbody></table></div><div class="erp-line-controls"><button type="button" data-add-order-row>增加明细行</button><span data-order-row-count role="status"></span></div><template data-order-row-template>{{ new_sales_row('__KEY__') }}</template><div class="erp-totals"><strong>已保存含税金额：{{ total }} {{ order.currency }}</strong><span>共 {{ lines|length }} 条已保存明细 · 修改后保存更新金额</span></div><p class="erp-detail-hint">点击增加明细行补充商品；新增行可直接移除，已保存行勾选删除后统一保存。</p></section>
+{% if not editable %}<p>订单当前不可编辑。以上保留输入仅供核对。</p>{% endif %}</fieldset></form>
+{% if editable %}{% include '_materials_erp_sales_product_picker.html' %}{% endif %}
+{% else %}<section class="erp-panel erp-document-summary" aria-label="合同信息" data-summary-labels="合同日期|客户名称|客户|PO Number"><h2>基本信息</h2><dl>
+{% for label,value in [('客户',order.customer_name),('客户编码',order.customer_code),('PO Number',order.po_number),('合同日期',order.order_on),('币别',order.currency + (' · ' + currency_snapshot.name if currency_snapshot.get('name') else '') + ('（' + currency_snapshot.symbol + '）' if currency_snapshot.get('symbol') else '')),('合同含税金额',total|string + ' ' + order.currency)] %}<div><dt>{{ label }}</dt><dd>{{ value or '—' }}</dd></div>{% endfor %}
+{% for label,value in people_labels %}<div><dt>{{ label }}</dt><dd>{{ value or "—" }}</dd></div>{% endfor %}</dl>{% if order.notes %}<p class="erp-document-note">备注：{{ order.notes }}</p>{% endif %}</section>
+<section class="erp-panel erp-entry-panel" aria-label="商品及交付"><div class="erp-toolbar"><h2>商品及交付</h2><p>已出库数量以审核后的销售出库单为准。</p></div>
+<div class="erp-grid-scroll" tabindex="0" role="region" aria-label="销售商品明细，可横向滚动"><table class="admin-table"><thead><tr><th>商品编码</th><th>商品名称</th><th>交货日期</th><th class="numeric">订单数量</th><th>单位</th><th class="numeric">已出库</th><th class="numeric">待出库</th><th class="numeric">已安排生产</th><th class="numeric">含税单价</th><th class="numeric">税率 %</th><th class="numeric">含税金额</th>{% if order.status == '已审核' and can_produce %}<th>后续业务</th>{% endif %}</tr></thead><tbody>
+{% for l in lines %}<tr><td>{{ l.product_code }}</td><td>{{ l.product_name }}</td><td>{{ l.delivery_on }}</td><td class="numeric">{{ l.quantity }}</td><td>{{ l.unit }}</td><td class="numeric">{{ l.shipped }}</td><td class="numeric">{{ l.outstanding }}</td><td class="numeric">{{ l.planned }}</td><td class="numeric">{{ l.tax_price }}</td><td class="numeric">{{ l.tax_rate }}</td><td class="numeric">{{ l.gross_amount }}</td>{% if order.status == '已审核' and can_produce %}<td><a href="{{ url_for('materials_erp_v2_task_from_sales',line_id=l.id) }}">生成生产任务</a></td>{% endif %}</tr>{% endfor %}
+</tbody></table></div><div class="erp-totals"><strong>合计含税金额：{{ total }} {{ order.currency }}</strong><span>共 {{ lines|length }} 条商品明细</span></div></section>
+{% endif %}{% include '_materials_erp_related_documents.html' %}{% if editable %}<details><summary>删除订单草稿</summary><p>移入回收站后，订单会从业务列表隐藏。可以在回收站恢复，合同号和明细将保留。</p><form data-sales-action method="post" action="{{ url_for('materials_erp_sales_draft_state',order_id=order.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ order.revision }}"><button name="action" value="delete">移入回收站</button></form></details>{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_order_rows.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_sales_product_picker.js') }}" defer></script><script src="{{ url_for('static', filename='materials_erp_document_people.js') }}" defer></script><script src="{{ url_for('static', filename='materials_erp_purchase_currency.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_sales_edit.js') }}" defer></script>{% endblock %}

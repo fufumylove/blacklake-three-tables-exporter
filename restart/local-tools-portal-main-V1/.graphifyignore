@@ -1,0 +1,9 @@
+# Keep the default Graphify map focused on production code.
+tests/
+output/
+graphify-out/
+.playwright-cli/
+
+# Vendored/minified browser libraries add noise without documenting our architecture.
+static/vendor/
+static/lucide.min.js

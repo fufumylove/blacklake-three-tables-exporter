@@ -1,0 +1,72 @@
+{% extends 'materials_erp_v2_base.html' %}
+{% set active_module = grid.module %}
+{% set create_mode = can_write and (request.args.get('create') == '1' or form_error) %}
+{% set create_title = '新增' + (' BOM' if grid.kind=='bom' else '生产任务' if grid.kind=='task' else '采购订单' if grid.kind=='purchase' else grid.kind+'单') %}
+{% set list_url = url_for(request.endpoint, kind=request.args.get('kind'), view=request.args.get('view')) %}
+{% set list_layout = not create_mode %}
+{% block title %}{{ create_title if create_mode else grid.title }} - 物料 ERP{% endblock %}
+{% macro icon(name) %}<img class="ledger-icon" src="{{ url_for('static',filename='brand/q8-toolbar-icons/'+name+'.svg') }}" alt="">{% endmacro %}
+{% block content %}
+{% if create_mode %}
+<section class="erp-create-page{% if grid.kind=='purchase' %} erp-purchase-entry-page{% endif %}">
+  <header class="ledger-heading"><h1>{{ create_title }}</h1><div class="purchase-entry-actions">{% if grid.kind=='purchase' %}<button class="erp-primary" form="purchase-entry">保存</button><button form="purchase-entry" name="after_save" value="new">保存并新增</button>{% endif %}<a class="erp-button" href="{{ list_url }}">返回列表</a></div></header>
+  {% if form_error %}<p class="erp-notice erp-error" role="alert">保存未完成：{{ form_error }} 请修正后再次保存。</p>{% endif %}
+  {% include editor %}
+</section>
+{% else %}
+<section class="ledger-page" aria-label="{{ grid.title }}">
+  <header class="ledger-heading"><h1>{{ grid.title }}</h1><span>{{ grid.company or '物料 ERP' }}</span></header>
+  {% if grid.kind=='purchase' %}<p><a class="erp-button" href="{{ url_for('materials_erp_v2_purchase_plans') }}">采购计划单 · 选择计划转采购</a></p>{% endif %}
+  <div class="ledger-querybar">
+    <form method="get" id="ledger-query" class="ledger-query">
+      {% for k,v in request.args.items() if k not in ['q','status','task_status','date_from','date_to','page','page_size','kind'] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      {% if grid.module=='inventory' %}<input type="hidden" name="kind" value="{{ grid.kind }}">{% endif %}
+      <input name="q" value="{{ grid.q }}" maxlength="160" aria-label="搜索单据" placeholder="搜索单据编号 / 商品编码 / 商品名称">
+      <select name="status" aria-label="{{ '任务状态' if grid.kind=='task' else '审核状态' }}"><option value="">全部状态</option>{% for state in ['未审核','已审核']+(['已取消','已删除'] if grid.kind=='task' else []) %}<option {% if grid.status==state %}selected{% endif %}>{{ state }}</option>{% endfor %}</select>
+      <button type="submit">查询</button>
+      {% if grid.kind != 'bom' %}<button type="button" id="ledger-filter-toggle" aria-expanded="{{ 'true' if grid.date_from or grid.date_to else 'false' }}" aria-controls="ledger-advanced">{{ icon('ion-funnel-outline') }}展开过滤</button>{% endif %}
+      {% if grid.q or grid.status or grid.date_from or grid.date_to %}<a href="{{ grid.reset }}">清空条件</a>{% endif %}
+    </form>
+    <div class="ledger-create-actions">
+      {% if can_write %}<a class="erp-button ledger-new" href="{{ url_for(request.endpoint, kind=request.args.get('kind'), view=request.args.get('view'), create=1) }}" aria-label="{{ create_title }}">{{ icon('ion-document-outline') }}新增</a>{% if grid.kind=='purchase' %}<a class="erp-button" href="{{ url_for('materials_erp_v2_purchase_import') }}">引入</a>{% endif %}{% endif %}
+      <button type="button" id="ledger-export" {% if not grid.groups %}disabled{% endif %}>引出本页</button><a class="erp-button" href="{{ grid.refresh }}">刷新</a>
+    </div>
+  </div>
+  <div class="ledger-advanced" id="ledger-advanced" {% if not grid.date_from and not grid.date_to %}hidden{% endif %}>
+    <label>{{ '交货日期' if grid.kind=='task' else '单据日期' if grid.kind=='purchase' else '创建日期' }}起 <input type="date" name="date_from" form="ledger-query" value="{{ grid.date_from }}"></label><label>至 <input type="date" name="date_to" form="ledger-query" value="{{ grid.date_to }}"></label><button form="ledger-query">应用条件</button>
+  </div>
+  <div class="ledger-body">
+    {% if grid.kind == 'bom' %}<aside class="ledger-categories" aria-label="BOM成品分类"><h2>BOM 成品</h2><input id="ledger-category-search" aria-label="查找成品" placeholder="查找成品…"><nav><a href="{{ grid.all_category_url }}" {% if not grid.category %}aria-current="page"{% endif %}>全部</a>{% for cat in grid.categories %}<a href="{{ cat.url }}" {% if grid.category==cat.id|string %}aria-current="page"{% endif %} title="{{ cat.code }} {{ cat.name }}">{{ cat.code }} {{ cat.name }}</a>{% endfor %}</nav><p>按成品查看各版本 BOM</p></aside>{% endif %}
+    <section class="ledger-sheet">
+      <div class="ledger-actionbar" role="toolbar" aria-label="单据操作">
+        <span class="ledger-selection">已选中 <b id="ledger-selected-count">0</b> 张</span>
+        {% if can_approve %}<button type="button" data-ledger-action="approve" disabled>{{ icon('ion-paper-plane-outline') }}审核</button>{% endif %}
+        {% if can_reverse %}<button type="button" data-ledger-action="reverse" disabled>{{ icon('ion-arrow-redo-outline') }}反审核</button>{% endif %}
+        <a data-ledger-link="detail" aria-disabled="true">{{ icon('ant-design-folder-open-outlined') }}查看 / 编辑</a>
+        {% if can_print %}<a data-ledger-link="print" aria-disabled="true" target="_blank" rel="noopener">{{ icon('ion-print-outline') }}打印</a>{% endif %}
+        {% if grid.kind=='task' %}<button type="button" data-ledger-action="shortage" disabled>{{ icon('ion-grid-outline') }}查看缺料</button>{% endif %}
+        <span class="ledger-action-spacer"></span><span class="ledger-mode">按单据合并</span>
+        {% if grid.kind not in ['purchase','bom','task'] %}<a href="{{ url_for('materials_erp_v2_inventory',kind=grid.kind,trash=0 if request.args.get('trash')=='1' else 1) }}">{{ '有效单据' if request.args.get('trash')=='1' else '回收站' }}</a>{% endif %}
+      </div>
+      <div class="ledger-scroll" tabindex="0" role="region" aria-label="{{ grid.title }}明细，可横向滚动">
+        <table class="ledger-table" id="ledger-table"><thead><tr><th class="ledger-check"><span class="sr-only">选择单据</span></th><th class="ledger-rowno">序号</th>{% for col in grid.columns %}<th {% if col.numeric %}class="numeric"{% endif %}>{{ col.label }}</th>{% endfor %}</tr></thead>
+        {% set serial=namespace(value=grid.offset) %}
+        {% for group in grid.groups %}{% set head=group[0] %}<tbody class="ledger-document" data-document="{{ head.id }}">
+          {% for row in group %}{% set first=loop.first %}{% set serial.value=serial.value+1 %}<tr>
+            {% if first %}<td rowspan="{{ group|length }}" class="ledger-check"><input type="checkbox" class="ledger-select" aria-label="选择 {{ head.number }}" data-id="{{ head.id }}" data-status="{{ head.status }}" data-detail="{{ head.url }}" data-print="{{ head.print_url }}"></td>{% endif %}
+            <td class="ledger-rowno">{{ serial.value }}</td>
+            {% for col in grid.columns %}{% if first or not col.merged %}<td {% if col.merged %}rowspan="{{ group|length }}"{% endif %} class="{% if col.numeric %}numeric{% endif %} {% if col.key in ['status','receipt_status','issue_status'] %}ledger-state {{ 'is-approved' if row[col.key] in ['已审核','已入库','已领料'] else 'is-pending' }}{% endif %}">{% if col.link %}<a href="{{ row.url }}">{{ row.get(col.key,'') }}</a>{% elif col.numeric %}{{ row.display_numbers[col.key] }}{% else %}{{ row.get(col.key,'') }}{% endif %}</td>{% endif %}{% endfor %}
+          </tr>{% endfor %}
+        </tbody>{% else %}<tbody><tr><td class="ledger-empty" colspan="{{ grid.columns|length + 2 }}">{% if grid.q or grid.status or grid.category or grid.date_from or grid.date_to %}没有符合条件的单据，请调整查询条件。{% elif request.args.get('trash')=='1' %}回收站暂无单据，可点击「有效单据」返回。{% else %}暂无单据{% if can_write %}，点击右上方「新增」开始录入{% endif %}。{% endif %}</td></tr></tbody>{% endfor %}</table>
+      </div>
+      <div class="ledger-total"><span>合计</span>{% for total in grid.totals %}<span>{{ total.label }} <strong>{{ '{:,f}'.format(total.value) }}</strong> {{ total.unit }}</span>{% endfor %}{% if grid.kind=='bom' %}<span>{{ grid.order_count }} 个 BOM · {{ grid.line_count }} 条物料</span>{% endif %}</div>
+      <footer class="ledger-footer"><span>共 {{ grid.line_count }} 条（{{ grid.order_count }} 张）</span><nav aria-label="列表分页"><span>共 {{ grid.pages }} 页</span><a href="{{ grid.first }}" aria-label="第一页">{{ icon('ion-chevron-back-outline') }}首页</a><a href="{{ grid.previous }}">上一页</a><input type="number" name="page" form="ledger-query" value="{{ grid.page }}" min="1" max="{{ grid.pages }}" aria-label="页码"><button form="ledger-query">跳转</button><a href="{{ grid.next }}">下一页</a><a href="{{ grid.last }}">末页</a><select name="page_size" form="ledger-query" aria-label="每页单据数">{% for size in [50,100,200] %}<option value="{{ size }}" {% if grid.page_size==size %}selected{% endif %}>{{ size }} 张/页</option>{% endfor %}</select></nav></footer>
+    </section>
+  </div>
+  {% for group in grid.groups %}{% set row=group[0] %}<form id="ledger-approval-{{ row.id }}" method="post" action="{{ row.approval_url }}" hidden><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ row.get('revision',0) }}"><input type="hidden" name="{{ row.get('id_field','document_id') }}" value="{{ row.id }}"><button name="action" value="审核{{ row.get('action_suffix','') }}" data-submit="approve"></button><button name="action" value="反审核{{ row.get('action_suffix','') }}" data-submit="reverse"></button></form>{% endfor %}
+  {% if grid.kind=='task' %}<form id="ledger-shortage" method="post" action="{{ url_for('materials_erp_v2_shortage') }}" hidden><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="task_id"></form>{% endif %}
+
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_document_people.js') }}" defer></script>{% if grid.kind=='purchase' %}{% if create_mode %}<script src="{{ url_for('static',filename='materials_erp_purchase_entry.js') }}" defer></script>{% endif %}<script src="{{ url_for('static',filename='materials_erp_purchase_currency.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_purchase_supplier.js') }}" defer></script>{% endif %}<script src="{{ url_for('static',filename='materials_erp_list.js') }}" defer></script>{% if grid.kind != 'task' %}<script src="{{ url_for('static',filename='materials_erp_inventory.js') }}" defer></script>{% endif %}{% endblock %}

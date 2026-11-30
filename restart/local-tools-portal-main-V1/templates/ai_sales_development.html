@@ -1,0 +1,522 @@
+{% from "_tool_macros.html" import tool_directory_sidebar %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 外贸开发 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-2') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='ai_sales_development.css', v='20260721-ai-sales-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260902-tool-sidebar-2') }}" defer></script>
+    <script src="{{ url_for('static', filename='ai_sales_development.js', v='20260721-ai-sales-1') }}" defer></script>
+  </head>
+  {% set sales = ai_sales|default({}, true) %}
+  {% set permission_state = permissions|default({}, true) %}
+  {% set can_edit = permission_state.get('can_edit', permission_state.get('can_write', false)) %}
+  {% set can_admin = permission_state.get('can_admin', permission_state.get('is_admin', false)) %}
+  {% set feature_flags = ai_capabilities|default({}, true) %}
+  {% set current_view = view|default('overview', true) %}
+  <body class="asd-page tool-directory-docked-page" data-ai-sales-page data-view="{{ current_view }}" data-can-edit="{{ 'true' if can_edit else 'false' }}" data-can-admin="{{ 'true' if can_admin else 'false' }}">
+    {{ tool_directory_sidebar(tool, tool_nav_items, 'tool-app-directory-sidebar') }}
+    <div class="asd-workspace">
+      <aside class="asd-sidebar" aria-label="AI 外贸开发导航">
+        <div class="asd-brand">
+          <span class="asd-brand__mark" aria-hidden="true"><i data-lucide="radar"></i></span>
+          <span class="asd-brand__copy">
+            <strong>AI 外贸开发</strong>
+            <small>获客 · 询盘 · CRM</small>
+          </span>
+        </div>
+
+        <nav class="asd-nav" data-ai-sales-nav>
+          <a class="asd-nav__item{% if current_view == 'overview' %} is-active{% endif %}" href="{{ url_for('ai_sales_development.home') }}" data-ai-sales-nav-item="overview"{% if current_view == 'overview' %} aria-current="page"{% endif %}>
+            <i data-lucide="layout-dashboard"></i><span>概览</span>
+          </a>
+          <a class="asd-nav__item{% if current_view == 'campaigns' %} is-active{% endif %}" href="{{ url_for('ai_sales_development.campaigns') }}" data-ai-sales-nav-item="campaigns"{% if current_view == 'campaigns' %} aria-current="page"{% endif %}>
+            <i data-lucide="megaphone"></i><span>活动</span>
+          </a>
+          <a class="asd-nav__item{% if current_view in ['companies', 'company_detail'] %} is-active{% endif %}" href="{{ url_for('ai_sales_development.companies') }}" data-ai-sales-nav-item="companies"{% if current_view in ['companies', 'company_detail'] %} aria-current="page"{% endif %}>
+            <i data-lucide="building-2"></i><span>客户</span>
+          </a>
+          <a class="asd-nav__item{% if current_view == 'products' %} is-active{% endif %}" href="{{ url_for('ai_sales_development.products') }}" data-ai-sales-nav-item="products"{% if current_view == 'products' %} aria-current="page"{% endif %}>
+            <i data-lucide="package-check"></i><span>产品审核</span>
+          </a>
+          <a class="asd-nav__item{% if current_view == 'email_drafts' %} is-active{% endif %}" href="{{ url_for('ai_sales_development.email_drafts') }}" data-ai-sales-nav-item="email_drafts"{% if current_view == 'email_drafts' %} aria-current="page"{% endif %}>
+            <i data-lucide="mails"></i><span>邮件草稿</span>
+          </a>
+          <a class="asd-nav__item{% if current_view == 'queue' %} is-active{% endif %}" href="{{ url_for('ai_sales_development.queue') }}" data-ai-sales-nav-item="queue"{% if current_view == 'queue' %} aria-current="page"{% endif %}>
+            <i data-lucide="list-checks"></i><span>队列与异常</span>
+          </a>
+          <a class="asd-nav__item{% if current_view == 'crm' %} is-active{% endif %}" href="{{ url_for('ai_sales_development.crm') }}" data-ai-sales-nav-item="crm"{% if current_view == 'crm' %} aria-current="page"{% endif %}>
+            <i data-lucide="kanban-square"></i><span>询盘 CRM</span>
+          </a>
+          <a class="asd-nav__item{% if current_view == 'suppressions' %} is-active{% endif %}" href="{{ url_for('ai_sales_development.suppressions') }}" data-ai-sales-nav-item="suppressions"{% if current_view == 'suppressions' %} aria-current="page"{% endif %}>
+            <i data-lucide="shield-ban"></i><span>停止名单</span>
+          </a>
+          {% if can_admin %}
+          <a class="asd-nav__item{% if current_view == 'audit' %} is-active{% endif %}" href="{{ url_for('ai_sales_development.audit') }}" data-ai-sales-nav-item="audit"{% if current_view == 'audit' %} aria-current="page"{% endif %}>
+            <i data-lucide="scroll-text"></i><span>审计</span>
+          </a>
+          {% endif %}
+        </nav>
+
+        <section class="asd-sidebar__safety" data-ai-sales-safety-summary>
+          <span class="asd-status-dot is-off" aria-hidden="true"></span>
+          <div>
+            <strong>自动化保护中</strong>
+            <small>外部任务默认关闭</small>
+          </div>
+        </section>
+      </aside>
+
+      <div class="asd-main">
+        <section class="asd-auth-bar" aria-label="账号导航">
+          <div class="asd-auth-bar__identity">
+            <span class="asd-auth-bar__avatar">{{ (auth_user_name or auth_user.username or '用')[:1] if auth_user else '登' }}</span>
+            <span><strong>{{ auth_user_name if auth_user else '当前未登录' }}</strong><small>{{ auth_user_job_title if auth_user else '请先登录后使用工具站' }}</small></span>
+          </div>
+          <nav class="asd-auth-bar__links">
+            {% if not auth_is_guest %}<a href="{{ url_for('account_workbench') }}">我的工作台</a>
+            <a href="{{ url_for('account_history') }}">我的记录</a>
+            {% endif %}
+            {% if auth_is_admin %}<a href="{{ url_for('admin_users') }}">管理员后台</a>{% endif %}
+            {% if not auth_is_guest %}<a href="{{ url_for('account_password') }}">修改密码</a>{% endif %}
+            <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button type="submit">退出登录</button></form>
+          </nav>
+        </section>
+
+        <header class="asd-header">
+          <div class="asd-header__copy">
+            <p class="asd-eyebrow">ORIENT GROW SALES DEVELOPMENT</p>
+            <h1>
+              {% if current_view == 'campaigns' %}活动中心
+              {% elif current_view == 'companies' %}客户库
+              {% elif current_view == 'company_detail' %}客户详情
+              {% elif current_view == 'products' %}产品审核
+              {% elif current_view == 'email_drafts' %}邮件工作台
+              {% elif current_view == 'queue' %}发送队列与异常
+              {% elif current_view == 'crm' %}询盘 CRM
+              {% elif current_view == 'suppressions' %}全局停止名单
+              {% elif current_view == 'audit' %}操作审计
+              {% else %}业务概览{% endif %}
+            </h1>
+            <p>
+              {% if current_view == 'company_detail' %}企业画像、联系人、推荐与来源证据在同一页核对。
+              {% elif current_view == 'queue' %}优先处理结果未知、失败和积压任务；结果未知绝不自动重发。
+              {% elif current_view == 'overview' %}先处理异常和待办，再查看活动与触达数据。
+              {% else %}所有判断保留证据，所有自动动作受审批、评分和停止规则约束。{% endif %}
+            </p>
+          </div>
+          <div class="asd-header__actions">
+            <a class="asd-button is-secondary" href="{{ url_for('department_page', department_id=tool.department_id|default('sales', true)) }}"><i data-lucide="arrow-left"></i><span>返回{{ tool.department_name|default('业务', true) }}工具</span></a>
+            <a class="asd-button is-secondary" href="{{ url_for('index') }}"><i data-lucide="house"></i><span>工作台首页</span></a>
+          </div>
+        </header>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+          <section class="asd-flash-stack" role="status" aria-live="polite" aria-atomic="true" data-ai-sales-flashes>
+            {% for message in messages %}<div class="asd-flash"><i data-lucide="info"></i><span>{{ message }}</span></div>{% endfor %}
+          </section>
+          {% endif %}
+        {% endwith %}
+
+        <section class="asd-safety-banner" aria-label="自动化上线保护" data-ai-sales-safety-state>
+          <div class="asd-safety-banner__lead">
+            <i data-lucide="shield-check"></i>
+            <div><strong>安全试运行：所有外部自动化默认关闭</strong><span>当前页面可录入、审核和准备草稿；启用真实能力前仍需完成账号、DNS、额度与合规验收。</span></div>
+          </div>
+          <div class="asd-feature-state-list" aria-label="外部能力状态">
+            <span class="asd-feature-state{% if feature_flags.get('real_search_enabled', false) %} is-on{% endif %}" data-ai-sales-feature="real-search" data-state="{{ 'on' if feature_flags.get('real_search_enabled', false) else 'off' }}"><i data-lucide="search"></i>真实搜索：{{ '已开启' if feature_flags.get('real_search_enabled', false) else '关闭' }}</span>
+            <span class="asd-feature-state{% if feature_flags.get('mail_sending_enabled', false) %} is-on{% endif %}" data-ai-sales-feature="263-auto-send" data-state="{{ 'on' if feature_flags.get('mail_sending_enabled', false) else 'off' }}"><i data-lucide="send"></i>263 自动发送：{{ '已开启' if feature_flags.get('mail_sending_enabled', false) else '关闭' }}</span>
+            <span class="asd-feature-state{% if feature_flags.get('mail_receive_enabled', false) %} is-on{% endif %}" data-ai-sales-feature="263-mail-receive" data-state="{{ 'on' if feature_flags.get('mail_receive_enabled', false) else 'off' }}"><i data-lucide="inbox"></i>263 收信：{{ '已开启' if feature_flags.get('mail_receive_enabled', false) else '关闭' }}</span>
+            <span class="asd-feature-state{% if feature_flags.get('tracking_enabled', false) %} is-on{% endif %}" data-ai-sales-feature="tracking" data-state="{{ 'on' if feature_flags.get('tracking_enabled', false) else 'off' }}"><i data-lucide="mouse-pointer-click"></i>打开/点击追踪：{{ '已开启' if feature_flags.get('tracking_enabled', false) else '关闭' }}</span>
+            <span class="asd-feature-state{% if feature_flags.get('scheduler_enabled', false) %} is-on{% endif %}" data-ai-sales-feature="scheduler" data-state="{{ 'on' if feature_flags.get('scheduler_enabled', false) else 'off' }}"><i data-lucide="timer-off"></i>定时任务：{{ '已开启' if feature_flags.get('scheduler_enabled', false) else '关闭' }}</span>
+          </div>
+        </section>
+
+        {% if not can_edit %}
+        <section class="asd-readonly" data-ai-sales-readonly><i data-lucide="eye"></i><div><strong>当前为只读模式</strong><span>你可以查看客户、证据与业务进展，但不能修改或提交操作。</span></div></section>
+        {% endif %}
+
+        <main class="asd-content" data-ai-sales-view="{{ current_view }}">
+          {% if current_view == 'overview' %}
+            {% set stats = sales.get('stats', {}) or {} %}
+            {% set global_pause = sales.get('global_pause', {}) or {} %}
+            {% set pause_is_active = global_pause.get('global_paused', global_pause.get('is_paused', global_pause.get('paused', true))) %}
+            <section class="asd-priority-grid" aria-label="异常与待办">
+              <article class="asd-priority-card is-danger" data-ai-sales-priority="exceptions">
+                <span class="asd-priority-card__icon"><i data-lucide="triangle-alert"></i></span>
+                <div><span>需要处理的异常</span><strong>{{ stats.get('exception_count', stats.get('exceptions', 0)) }}</strong><small>结果未知、退信、认证或任务积压</small></div>
+                <a href="{{ url_for('ai_sales_development.queue') }}">立即查看<i data-lucide="arrow-right"></i></a>
+              </article>
+              <article class="asd-priority-card is-warning" data-ai-sales-priority="todos">
+                <span class="asd-priority-card__icon"><i data-lucide="list-todo"></i></span>
+                <div><span>超时与今日待办</span><strong>{{ stats.get('todo_count', stats.get('overdue_follow_ups', stats.get('due_followups', 0))) }}</strong><small>待审批活动、待审核产品、待跟进询盘</small></div>
+                <a href="{{ url_for('ai_sales_development.crm') }}">进入待办<i data-lucide="arrow-right"></i></a>
+              </article>
+              <article class="asd-priority-card{% if pause_is_active %} is-paused{% endif %}" data-ai-sales-priority="global-pause">
+                <span class="asd-priority-card__icon"><i data-lucide="circle-pause"></i></span>
+                <div><span>全局自动发送</span><strong>{{ '已暂停' if pause_is_active else '允许执行' }}</strong><small>{{ global_pause.get('pause_reason') or global_pause.get('reason') or '默认暂停，恢复前需核对异常和发送边界' }}</small></div>
+                <a href="{{ url_for('ai_sales_development.queue') }}">查看控制<i data-lucide="arrow-right"></i></a>
+              </article>
+            </section>
+
+            <section class="asd-metric-grid" aria-label="业务指标" data-ai-sales-stats>
+              {% set metric_items = [
+                ('今日搜索', stats.get('searched_today', stats.get('search_today', 0)), 'search'),
+                ('待审核活动', stats.get('campaigns_pending', stats.get('pending_campaigns', 0)), 'badge-check'),
+                ('待发送', stats.get('queued_messages', stats.get('pending_messages', 0)), 'clock-3'),
+                ('已发送', stats.get('sent_messages', stats.get('sent_today', 0)), 'send'),
+                ('真实回复', stats.get('replies', stats.get('reply_count', 0)), 'message-square-reply'),
+                ('有效询盘', stats.get('qualified_inquiries', stats.get('inquiry_count', 0)), 'handshake'),
+                ('70 分以上客户', stats.get('qualified_companies', stats.get('high_score_companies', 0)), 'target'),
+                ('API 用量', stats.get('provider_usage', stats.get('api_usage', 0)), 'gauge')
+              ] %}
+              {% for label, value, icon in metric_items %}
+              <article class="asd-metric" data-ai-sales-metric="{{ loop.index }}"><span><i data-lucide="{{ icon }}"></i>{{ label }}</span><strong>{{ value }}</strong></article>
+              {% endfor %}
+            </section>
+
+            <section class="asd-two-column">
+              <article class="asd-panel" data-ai-sales-recent-campaigns>
+                <div class="asd-panel__head"><div><p class="asd-eyebrow">CAMPAIGNS</p><h2>最近活动</h2></div><a class="asd-text-link" href="{{ url_for('ai_sales_development.campaigns') }}">查看全部<i data-lucide="arrow-right"></i></a></div>
+                <div class="asd-list">
+                  {% for campaign in sales.get('recent_campaigns', []) %}
+                  <a class="asd-list-row" href="{{ url_for('ai_sales_development.campaigns') }}#campaign-{{ campaign.get('id') }}" data-ai-sales-campaign-row="{{ campaign.get('id') }}">
+                    <span class="asd-list-row__main"><strong>{{ campaign.get('name') or '未命名活动' }}</strong><small>{{ campaign.get('country_name') or campaign.get('country_code') or campaign.get('country') or campaign.get('target_country') or '国家待补充' }} · {{ campaign.get('target_customer_type') or campaign.get('customer_type') or campaign.get('target_industry') or '客户类型待补充' }}</small></span>
+                    <span class="asd-badge" data-status="{{ campaign.get('status', 'draft') }}">{{ campaign.get('status_label') or campaign.get('status') or '草稿' }}</span>
+                  </a>
+                  {% else %}
+                  <div class="asd-empty"><i data-lucide="megaphone"></i><strong>还没有活动</strong><span>先建立一个国家试点活动，再补充客户与产品。</span></div>
+                  {% endfor %}
+                </div>
+              </article>
+
+              <article class="asd-panel" data-ai-sales-recent-audit>
+                <div class="asd-panel__head"><div><p class="asd-eyebrow">TRACEABILITY</p><h2>最近审计</h2></div>{% if can_admin %}<a class="asd-text-link" href="{{ url_for('ai_sales_development.audit') }}">完整审计<i data-lucide="arrow-right"></i></a>{% endif %}</div>
+                <ol class="asd-timeline">
+                  {% for event in sales.get('recent_audit', []) %}
+                  <li data-ai-sales-audit-row="{{ event.get('id') }}"><span class="asd-timeline__dot"></span><div><strong>{{ event.get('action_label') or event.get('action') or '业务操作' }}</strong><p>{{ event.get('summary') or event.get('detail') or event.get('details_json') or '已记录可审计操作' }}</p><small>{{ event.get('actor_name') or event.get('user_name') or ('用户 #' ~ event.get('actor_user_id') if event.get('actor_user_id') else '系统') }} · {{ event.get('created_at') or event.get('occurred_at') or '时间待记录' }}</small></div></li>
+                  {% else %}
+                  <li class="asd-timeline__empty">暂无审计记录。</li>
+                  {% endfor %}
+                </ol>
+              </article>
+            </section>
+
+          {% elif current_view == 'campaigns' %}
+            {% set campaigns = sales.get('campaigns', []) %}
+            <section class="asd-view-toolbar">
+              <label class="asd-search"><i data-lucide="search"></i><input type="search" placeholder="搜索活动、国家或负责人" data-ai-sales-filter="campaigns" autocomplete="off" /></label>
+              <span class="asd-count"><strong data-ai-sales-filter-count>{{ campaigns|length }}</strong> 个活动</span>
+              {% if can_edit %}<button class="asd-button" type="button" data-ai-sales-dialog-open="campaign-create"><i data-lucide="plus"></i><span>新建活动</span></button>{% endif %}
+            </section>
+
+            {% if can_edit %}
+            <details class="asd-create-panel" id="campaign-create" data-ai-sales-disclosure="campaign-create">
+              <summary><span><i data-lucide="plus-circle"></i><strong>创建单一国家试点活动</strong></span><small>真实搜索、自动发送与定时任务仍保持关闭</small></summary>
+              <form class="asd-form" action="{{ url_for('ai_sales_development.create_campaign') }}" method="post" data-ai-sales-form="create-campaign">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                <label><span>活动名称 *</span><input type="text" name="name" maxlength="120" required placeholder="例如：德国礼品进口商试点" /></label>
+                <label><span>国家代码 *</span><input type="text" name="country_code" maxlength="3" pattern="[A-Za-z]{2,3}" required placeholder="例如 DE" /></label>
+                <label><span>国家名称</span><input type="text" name="country_name" maxlength="120" placeholder="例如 德国" /></label>
+                <label><span>目标行业</span><input type="text" name="target_industry" maxlength="160" placeholder="例如：礼品进口与分销" /></label>
+                <label><span>客户类型 *</span><input type="text" name="target_customer_type" maxlength="200" required placeholder="例如：进口商、批发商" /></label>
+                <label><span>产品方向 *</span><input type="text" name="product_direction" maxlength="300" required placeholder="只能使用已审核产品" /></label>
+                <label><span>邮件语言</span><select name="language"><option value="en">英文</option><option value="zh">中文</option><option value="local">目标国语言</option></select></label>
+                <label><span>搜索深度</span><select name="search_depth"><option value="deep" selected>深度（默认）</option><option value="standard">标准</option><option value="quick">快速</option></select></label>
+                <label><span>最低发送评分</span><input type="number" name="score_threshold" min="70" max="100" value="70" required /></label>
+                <label><span>每日额度</span><input type="number" name="daily_limit" min="1" max="50" value="10" required /></label>
+                <label><span>负责人</span><select name="owner_user_id"><option value="">待分配</option>{% for user in users|default([], true) %}<option value="{{ user.get('id') }}">{{ user.get('display_name') or user.get('name') or user.get('username') }}</option>{% endfor %}</select></label>
+                <label><span>合规确认</span><select name="compliance_status"><option value="unconfirmed">未确认</option><option value="allowed">允许</option><option value="prohibited">禁止</option></select></label>
+                <label class="asd-check-field"><input type="checkbox" name="sender_identity_ready" value="1" /><span>真实发件身份已就绪</span></label>
+                <label class="asd-check-field"><input type="checkbox" name="budget_available" value="1" /><span>活动预算已确认</span></label>
+                <div class="asd-form__actions is-wide"><span>创建后状态为“草稿”，提交与管理员批准是两个独立步骤。</span><button class="asd-button" type="submit"><i data-lucide="save"></i>保存草稿</button></div>
+              </form>
+            </details>
+            {% endif %}
+
+            <section class="asd-card-list" data-ai-sales-filter-target="campaigns">
+              {% for campaign in campaigns %}
+              <article class="asd-campaign-card" id="campaign-{{ campaign.get('id') }}" data-ai-sales-filter-item data-search="{{ campaign.get('name','') }} {{ campaign.get('country_code','') }} {{ campaign.get('country_name','') }} {{ campaign.get('target_customer_type','') }} {{ campaign.get('owner_user_id','') }} {{ campaign.get('status','') }}" data-ai-sales-campaign="{{ campaign.get('id') }}">
+                <div class="asd-campaign-card__head">
+                  <div><span class="asd-badge" data-status="{{ campaign.get('status', 'draft') }}">{{ campaign.get('status_label') or campaign.get('status') or '草稿' }}</span><h2>{{ campaign.get('name') or '未命名活动' }}</h2><p>{{ campaign.get('country_name') or campaign.get('country_code') or '国家待补充' }} · {{ campaign.get('target_industry') or campaign.get('target_customer_type') or '目标客户待补充' }}</p></div>
+                  <dl class="asd-score-summary"><div><dt>门槛</dt><dd>{{ campaign.get('score_threshold', 70) }} 分</dd></div><div><dt>日额度</dt><dd>{{ campaign.get('daily_limit', 10) }} 封</dd></div><div><dt>合规</dt><dd>{{ campaign.get('compliance_status') or 'unconfirmed' }}</dd></div><div><dt>负责人</dt><dd>{{ campaign.get('owner_name') or ('#' ~ campaign.get('owner_user_id') if campaign.get('owner_user_id') else '待分配') }}</dd></div></dl>
+                </div>
+                <div class="asd-campaign-card__meta"><span><i data-lucide="search"></i>{{ campaign.get('search_depth_label') or campaign.get('search_depth') or '深度搜索' }}</span><span><i data-lucide="languages"></i>{{ campaign.get('language_label') or campaign.get('language') or '英文' }}</span><span><i data-lucide="package-check"></i>{{ campaign.get('product_direction') or '产品方向待补充' }}</span><span><i data-lucide="calendar-clock"></i>{{ campaign.get('send_window') or '发送窗口待设置' }}</span></div>
+                <div class="asd-campaign-card__actions">
+                  {% if can_edit and campaign.get('status', 'draft') in ['draft', '草稿'] %}
+                  <form action="{{ url_for('ai_sales_development.submit_campaign', campaign_id=campaign.get('id')) }}" method="post" data-ai-sales-form="submit-campaign"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="revision" value="{{ campaign.get('revision') }}" /><button class="asd-button is-secondary" type="submit"><i data-lucide="send-horizontal"></i>提交审批</button></form>
+                  {% endif %}
+                  {% if can_admin and campaign.get('status') in ['pending', 'pending_approval', '待审批'] %}
+                  <form action="{{ url_for('ai_sales_development.approve_campaign', campaign_id=campaign.get('id')) }}" method="post" data-ai-sales-form="approve-campaign" data-confirm="批准后活动仍不会自动搜索或发信，需另行启用外部能力。确定批准吗？"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="revision" value="{{ campaign.get('revision') }}" /><button class="asd-button" type="submit"><i data-lucide="badge-check"></i>管理员批准</button></form>
+                  {% endif %}
+                  {% if can_edit and campaign.get('status') in ['approved', 'running', '已批准', '运行中'] %}
+                  <form action="{{ url_for('ai_sales_development.pause_campaign', campaign_id=campaign.get('id')) }}" method="post" data-ai-sales-form="pause-campaign"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="revision" value="{{ campaign.get('revision') }}" /><input type="hidden" name="reason" value="人工从活动中心暂停" /><button class="asd-button is-danger" type="submit"><i data-lucide="pause"></i>暂停活动</button></form>
+                  {% elif can_edit and campaign.get('status') in ['paused', '已暂停'] %}
+                  <form action="{{ url_for('ai_sales_development.resume_campaign', campaign_id=campaign.get('id')) }}" method="post" data-ai-sales-form="resume-campaign" data-confirm="恢复活动不会绕过全局暂停、评分门槛和停止名单。确定恢复吗？"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="revision" value="{{ campaign.get('revision') }}" /><button class="asd-button is-secondary" type="submit"><i data-lucide="play"></i>恢复活动</button></form>
+                  {% endif %}
+                  {% if can_edit %}<button class="asd-button is-quiet" type="button" data-ai-sales-disclosure-toggle="campaign-edit-{{ campaign.get('id') }}"><i data-lucide="pencil"></i>编辑边界</button>{% endif %}
+                </div>
+                {% if can_edit %}
+                <details class="asd-inline-editor" id="campaign-edit-{{ campaign.get('id') }}">
+                  <summary>编辑活动边界</summary>
+                  <form class="asd-form" action="{{ url_for('ai_sales_development.update_campaign', campaign_id=campaign.get('id')) }}" method="post" data-ai-sales-form="update-campaign">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                    <input type="hidden" name="revision" value="{{ campaign.get('revision') }}" />
+                    <label><span>活动名称</span><input type="text" name="name" value="{{ campaign.get('name','') }}" maxlength="120" required /></label>
+                    <label><span>国家代码</span><input type="text" name="country_code" value="{{ campaign.get('country_code','') }}" maxlength="3" pattern="[A-Za-z]{2,3}" required /></label>
+                    <label><span>国家名称</span><input type="text" name="country_name" value="{{ campaign.get('country_name','') }}" maxlength="120" /></label>
+                    <label><span>客户类型</span><input type="text" name="target_customer_type" value="{{ campaign.get('target_customer_type','') }}" maxlength="200" required /></label>
+                    <label><span>目标行业</span><input type="text" name="target_industry" value="{{ campaign.get('target_industry','') }}" maxlength="160" /></label>
+                    <label><span>产品方向</span><input type="text" name="product_direction" value="{{ campaign.get('product_direction','') }}" maxlength="300" required /></label>
+                    <label><span>邮件语言</span><select name="language"><option value="en" {% if campaign.get('language','en') == 'en' %}selected{% endif %}>英文</option><option value="zh" {% if campaign.get('language') == 'zh' %}selected{% endif %}>中文</option><option value="local" {% if campaign.get('language') == 'local' %}selected{% endif %}>目标国语言</option></select></label>
+                    <label><span>搜索深度</span><select name="search_depth"><option value="deep" {% if campaign.get('search_depth','deep') == 'deep' %}selected{% endif %}>深度</option><option value="standard" {% if campaign.get('search_depth') == 'standard' %}selected{% endif %}>标准</option><option value="quick" {% if campaign.get('search_depth') == 'quick' %}selected{% endif %}>快速</option></select></label>
+                    <label><span>最低评分</span><input type="number" name="score_threshold" value="{{ campaign.get('score_threshold',70) }}" min="70" max="100" /></label>
+                    <label><span>每日额度</span><input type="number" name="daily_limit" value="{{ campaign.get('daily_limit',10) }}" min="1" max="50" /></label>
+                    <label><span>负责人</span><select name="owner_user_id"><option value="">待分配</option>{% for user in users|default([], true) %}<option value="{{ user.get('id') }}" {% if user.get('id') == campaign.get('owner_user_id') %}selected{% endif %}>{{ user.get('display_name') or user.get('name') or user.get('username') }}</option>{% endfor %}</select></label>
+                    <label><span>合规确认</span><select name="compliance_status"><option value="unconfirmed" {% if campaign.get('compliance_status','unconfirmed') == 'unconfirmed' %}selected{% endif %}>未确认</option><option value="allowed" {% if campaign.get('compliance_status') == 'allowed' %}selected{% endif %}>允许</option><option value="prohibited" {% if campaign.get('compliance_status') == 'prohibited' %}selected{% endif %}>禁止</option></select></label>
+                    <label class="asd-check-field"><input type="hidden" name="sender_identity_ready" value="0" /><input type="checkbox" name="sender_identity_ready" value="1" {% if campaign.get('sender_identity_ready') %}checked{% endif %} /><span>真实发件身份已就绪</span></label>
+                    <label class="asd-check-field"><input type="hidden" name="budget_available" value="0" /><input type="checkbox" name="budget_available" value="1" {% if campaign.get('budget_available') %}checked{% endif %} /><span>活动预算已确认</span></label>
+                    <div class="asd-form__actions is-wide"><span>国家、审批记录与历史版本不会在这里被覆盖。</span><button class="asd-button" type="submit"><i data-lucide="save"></i>保存修改</button></div>
+                  </form>
+                </details>
+                {% endif %}
+              </article>
+              {% else %}
+              <div class="asd-empty is-large"><i data-lucide="megaphone"></i><strong>还没有国家活动</strong><span>建议从 1 个国家、1 类客户、1–3 个已审核产品开始。</span></div>
+              {% endfor %}
+            </section>
+
+          {% elif current_view == 'companies' %}
+            {% set companies = sales.get('companies', []) %}
+            <section class="asd-view-toolbar">
+              <label class="asd-search"><i data-lucide="search"></i><input type="search" placeholder="搜索公司、域名、国家、行业或负责人" data-ai-sales-filter="companies" autocomplete="off" /></label>
+              <span class="asd-count"><strong data-ai-sales-filter-count>{{ companies|length }}</strong> 家企业</span>
+              {% if can_edit %}<button class="asd-button" type="button" data-ai-sales-dialog-open="company-create"><i data-lucide="building-2"></i><span>录入客户</span></button>{% endif %}
+            </section>
+
+            {% if can_edit %}
+            <details class="asd-create-panel" id="company-create" data-ai-sales-disclosure="company-create">
+              <summary><span><i data-lucide="plus-circle"></i><strong>人工录入候选企业</strong></span><small>以规范化域名去重，不因录入自动触发搜索</small></summary>
+              <form class="asd-form" action="{{ url_for('ai_sales_development.create_company') }}" method="post" data-ai-sales-form="create-company">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                <label><span>企业名称 *</span><input type="text" name="name" maxlength="200" required /></label>
+                <label><span>官网 *</span><input type="url" name="website" maxlength="1000" required placeholder="https://example.com" /></label>
+                <label><span>国家代码</span><input type="text" name="country_code" maxlength="3" pattern="[A-Za-z]{2,3}" placeholder="例如 DE" /></label>
+                <label><span>城市</span><input type="text" name="city" maxlength="120" /></label>
+                <label><span>行业</span><input type="text" name="industry" maxlength="180" /></label>
+                <label><span>企业类型</span><input type="text" name="company_type" maxlength="120" placeholder="进口商、批发商等" /></label>
+                <label><span>员工规模</span><input type="text" name="employee_range" maxlength="120" /></label>
+                <label><span>营收区间</span><input type="text" name="revenue_range" maxlength="120" /></label>
+                <label><span>来源活动</span><select name="campaign_id"><option value="">不绑定</option>{% for campaign in sales.get('campaigns', []) %}<option value="{{ campaign.get('id') }}">{{ campaign.get('name') }}</option>{% endfor %}</select></label>
+                <label><span>负责人</span><select name="assigned_user_id"><option value="">待分配</option>{% for user in users|default([], true) %}<option value="{{ user.get('id') }}">{{ user.get('display_name') or user.get('name') or user.get('username') }}</option>{% endfor %}</select></label>
+                <label class="is-wide"><span>公开业务摘要</span><textarea name="business_summary" rows="3" maxlength="4000"></textarea></label>
+                <label class="is-wide"><span>人工备注</span><textarea name="notes" rows="2" maxlength="4000"></textarea></label>
+                <div class="asd-form__actions is-wide"><span>公开信息是待核实数据；没有来源时不会显示为已确认事实。</span><button class="asd-button" type="submit"><i data-lucide="save"></i>保存企业</button></div>
+              </form>
+            </details>
+            {% endif %}
+
+            <section class="asd-table-panel">
+              <div class="asd-table-wrap" data-ai-sales-filter-target="companies">
+                <table class="asd-table" data-ai-sales-companies-table>
+                  <thead><tr><th>企业</th><th>国家 / 行业</th><th>评分</th><th>证据</th><th>联系人</th><th>CRM 阶段</th><th>负责人</th><th>操作</th></tr></thead>
+                  <tbody>
+                    {% for company in companies %}
+                    <tr data-ai-sales-filter-item data-search="{{ company.get('name','') }} {{ company.get('normalized_domain','') }} {{ company.get('country_code','') }} {{ company.get('industry','') }} {{ company.get('assigned_user_id','') }}" data-ai-sales-company="{{ company.get('id') }}">
+                      <td><a class="asd-company-link" href="{{ url_for('ai_sales_development.company_detail', company_id=company.get('id')) }}"><strong>{{ company.get('name') or '未命名企业' }}</strong><span>{{ company.get('normalized_domain') or '域名待补充' }}</span></a></td>
+                      <td><strong>{{ company.get('country_code') or '待核实' }}</strong><span class="asd-cell-note">{{ company.get('industry') or '行业待核实' }}</span></td>
+                      <td><span class="asd-score{% if company.get('score', 0)|int >= 85 %} is-high{% elif company.get('score', 0)|int >= 70 %} is-qualified{% else %} is-low{% endif %}">{{ company.get('score') if company.get('score') is not none else '—' }}</span><span class="asd-cell-note">{{ company.get('score_label') or '评分待完成' }}</span></td>
+                      <td>{{ company.get('evidence_count', 0) }} 条<span class="asd-cell-note">{{ company.get('evidence_level') or '来源待补充' }}</span></td>
+                      <td>{{ company.get('contact_count', 0) }}<span class="asd-cell-note">{{ company.get('verified_email_count', 0) }} 个已验证邮箱</span></td>
+                      <td><span class="asd-badge" data-status="{{ company.get('crm_stage','new') }}">{{ company.get('crm_stage_label') or company.get('crm_stage') or '新客户' }}</span></td>
+                      <td>{{ company.get('owner_name') or ('#' ~ company.get('assigned_user_id') if company.get('assigned_user_id') else '待分配') }}</td>
+                      <td><a class="asd-button is-quiet is-small" href="{{ url_for('ai_sales_development.company_detail', company_id=company.get('id')) }}"><i data-lucide="panel-right-open"></i>详情与证据</a></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8"><div class="asd-empty"><i data-lucide="building-2"></i><strong>客户库还是空的</strong><span>可先人工录入候选企业；真实搜索保持关闭。</span></div></td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+          {% elif current_view == 'company_detail' %}
+            {% set company = sales.get('company', {}) or {} %}
+            {% set evidence_items = sales.get('evidence', []) %}
+            {% set contacts = sales.get('contacts', []) %}
+            {% set recommendations = sales.get('recommendations', []) %}
+            {% set drafts = sales.get('drafts', []) %}
+            {% set activities = sales.get('crm_activities', []) %}
+            {% set campaigns = sales.get('campaigns', []) %}
+            <div class="asd-detail-toolbar"><a class="asd-text-link" href="{{ url_for('ai_sales_development.companies') }}"><i data-lucide="arrow-left"></i>返回客户库</a><span class="asd-badge" data-status="{{ company.get('crm_stage','new') }}">{{ company.get('crm_stage_label') or company.get('crm_stage') or '新客户' }}</span></div>
+            <section class="asd-company-hero" data-ai-sales-company-detail="{{ company.get('id') }}">
+              <div><p class="asd-eyebrow">{{ company.get('normalized_domain') or 'DOMAIN PENDING' }}</p><h2>{{ company.get('name') or '未命名企业' }}</h2><p>{{ company.get('country_code') or '国家待核实' }} · {{ company.get('city') or '城市待核实' }} · {{ company.get('industry') or '行业待核实' }}</p></div>
+              <div class="asd-company-score"><span>综合评分</span><strong>{{ company.get('score') if company.get('score') is not none else '—' }}</strong><small>{{ company.get('score_label') or '需要证据后评分' }}{% if company.get('score_threshold') %} · 门槛 {{ company.get('score_threshold') }}{% endif %}</small>{% if company.get('score_campaign_name') %}<small>{{ company.get('score_campaign_name') }}</small>{% endif %}</div>
+              {% if can_edit %}<button class="asd-button" type="button" data-ai-sales-dialog-open="company-analysis"><i data-lucide="sparkles"></i>生成画像与四封草稿</button>{% endif %}
+            </section>
+
+            {% if can_edit %}
+            <details class="asd-create-panel" id="company-analysis" data-ai-sales-disclosure="company-analysis">
+              <summary><span><i data-lucide="sparkles"></i><strong>选择活动与联系人后生成结构化结果</strong></span><small>DeepSeek 不可用时可明确选择本地安全草稿 fallback</small></summary>
+              <form class="asd-form" action="{{ url_for('ai_sales_development.analyze_company', company_id=company.get('id')) }}" method="post" data-ai-sales-form="analyze-company">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                <input type="hidden" name="company_revision" value="{{ company.get('revision') }}" />
+                <label><span>所属活动 *</span><select name="campaign_id" required><option value="">请选择</option>{% for campaign in campaigns %}<option value="{{ campaign.get('id') }}">{{ campaign.get('name') }} · {{ campaign.get('country_code') }}</option>{% endfor %}</select></label>
+                <label><span>主要联系人 *</span><select name="contact_id" required><option value="">请选择</option>{% for contact in contacts %}<option value="{{ contact.get('id') }}">{{ contact.get('name') or '公共邮箱' }} · {{ contact.get('email') }}</option>{% endfor %}</select></label>
+                <label class="asd-check-field"><input type="checkbox" name="use_ai" value="1" {% if feature_flags.get('ready', false) %}checked{% endif %} {% if not feature_flags.get('ready', false) %}disabled{% endif %} /><span>使用 {{ feature_flags.get('provider') or 'DeepSeek' }} 结构化分析</span></label>
+                <label class="asd-check-field"><input type="checkbox" name="use_local_fallback" value="1" checked /><span>AI 不可用时生成本地安全草稿</span></label>
+                <div class="asd-form__actions is-wide"><span>{{ feature_flags.get('reason') or '所有结果仍为人工待审草稿；不会搜索或发送。' }}</span><button class="asd-button" type="submit" {% if not campaigns or not contacts %}disabled title="请先关联活动并新增联系人"{% endif %}><i data-lucide="wand-sparkles"></i>生成结构化画像</button></div>
+              </form>
+            </details>
+            {% endif %}
+
+            <div class="asd-detail-layout">
+              <div class="asd-detail-main">
+                <section class="asd-panel" data-ai-sales-profile>
+                  <div class="asd-panel__head"><div><p class="asd-eyebrow">PROFILE</p><h2>企业画像</h2></div><span class="asd-source-legend"><b class="is-source"></b>数据源事实 <b class="is-inference"></b>AI 推断 <b class="is-human"></b>人工确认</span></div>
+                  <dl class="asd-profile-grid">
+                    <div><dt>主营业务</dt><dd>{{ company.get('business_summary') or company.get('description') or '待补充' }}</dd></div>
+                    <div><dt>结构化画像</dt><dd>{{ company.get('profile_summary') or '待生成' }}</dd></div>
+                    <div><dt>企业类型</dt><dd>{{ company.get('company_type') or '待补充' }}</dd></div>
+                    <div><dt>规模</dt><dd>{{ company.get('employee_range') or company.get('company_size') or '待核实' }}</dd></div>
+                    <div><dt>AI 推断置信度</dt><dd><span class="asd-inference-chip">AI 推断</span>{{ company.get('profile_confidence') if company.get('profile_confidence') is not none else '尚未判断' }}</dd></div>
+                    <div><dt>最近核实</dt><dd>{{ company.get('researched_at') or company.get('updated_at') or '尚未核实' }}</dd></div>
+                  </dl>
+                  {% if company.get('score_reasons') %}<div class="asd-reason-list" data-ai-sales-score-reasons>{% for reason in company.get('score_reasons', []) %}<button type="button" data-ai-sales-evidence-focus="{{ reason.get('evidence_id') }}"><span>{{ reason.get('dimension') or '评分理由' }}</span><strong>{{ reason.get('score') or reason.get('points') or 0 }} 分</strong><small>{{ reason.get('reason') or reason.get('summary') }}</small></button>{% endfor %}</div>{% endif %}
+                </section>
+
+                <section class="asd-panel" data-ai-sales-contacts>
+                  <div class="asd-panel__head"><div><p class="asd-eyebrow">CONTACTS</p><h2>联系人</h2></div><span class="asd-count">{{ contacts|length }} 人</span></div>
+                  <div class="asd-compact-list">
+                    {% for contact in contacts %}
+                    <article data-ai-sales-contact="{{ contact.get('id') }}"><div><strong>{{ contact.get('name') or '公共业务邮箱' }}</strong><span>{{ contact.get('title') or contact.get('department') or '职位待核实' }}</span></div><div><span>{{ contact.get('email') or '邮箱待补充' }}</span><small>{{ contact.get('verification_label') or contact.get('verification_status') or '未验证' }}</small></div><span class="asd-badge" data-status="{{ contact.get('contact_type','unknown') }}">{{ contact.get('contact_type_label') or ('实名联系人' if contact.get('contact_type') == 'named' else '公共邮箱') }}</span></article>
+                    {% else %}<div class="asd-empty"><strong>暂无联系人</strong><span>优先录入采购或决策人，找不到时再使用公共业务邮箱。</span></div>{% endfor %}
+                  </div>
+                  {% if can_edit %}
+                  <details class="asd-inline-editor"><summary>新增或更新联系人</summary><form class="asd-form is-compact" action="{{ url_for('ai_sales_development.upsert_contact', company_id=company.get('id')) }}" method="post" data-ai-sales-form="upsert-contact"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><label><span>姓名</span><input type="text" name="name" maxlength="120" /></label><label><span>职位</span><input type="text" name="title" maxlength="160" /></label><label><span>部门</span><input type="text" name="department" maxlength="160" /></label><label><span>联系人类型</span><select name="contact_type"><option value="named">实名联系人</option><option value="public_business">公共业务邮箱</option></select></label><label><span>邮箱 *</span><input type="email" name="email" maxlength="254" required /></label><label><span>验证状态</span><select name="verification_status"><option value="unverified">未验证</option><option value="valid">有效</option><option value="catch_all">Catch-all</option><option value="risky">风险邮箱</option><option value="invalid">无效</option></select></label><label><span>来源 URL</span><input type="url" name="source_url" maxlength="1000" /></label><label><span>电话</span><input type="text" name="phone" maxlength="80" /></label><label class="asd-check-field"><input type="checkbox" name="is_primary" value="1" /><span>设为主要联系人</span></label><div class="asd-form__actions is-wide"><span>低可信或无效邮箱会被硬拦截。</span><button class="asd-button" type="submit">保存联系人</button></div></form></details>
+                  {% endif %}
+                </section>
+
+                <section class="asd-panel" data-ai-sales-recommendations>
+                  <div class="asd-panel__head"><div><p class="asd-eyebrow">PRODUCT MATCH</p><h2>产品推荐</h2></div><span class="asd-lock-note"><i data-lucide="lock-keyhole"></i>仅已审核产品</span></div>
+                  <div class="asd-recommendation-grid">
+                    {% for item in recommendations %}
+                    <article data-ai-sales-recommendation="{{ item.get('id') }}"><div class="asd-recommendation-grid__head"><span class="asd-badge" data-status="{{ item.get('status','suggested') }}">{{ item.get('status_label') or item.get('status') or '待人工确认' }}</span><strong>{{ item.get('name_zh') or item.get('name_en') or item.get('product_code') or '产品待补充' }}</strong></div><p>{{ item.get('reason') or '匹配理由待生成' }}</p><dl><div><dt>证据</dt><dd>{{ item.get('evidence_ids_json') or '待绑定' }}</dd></div><div><dt>缺失信息</dt><dd>{{ item.get('missing_information') or '无' }}</dd></div><div><dt>置信度</dt><dd>{{ item.get('confidence') if item.get('confidence') is not none else '待评估' }}</dd></div><div><dt>价格</dt><dd class="asd-manual-only">仅限人工填写</dd></div></dl></article>
+                    {% else %}<div class="asd-empty"><i data-lucide="package-x"></i><strong>暂无可用推荐</strong><span>没有已审核产品时，系统不会拼凑产品或进入发送队列。</span></div>{% endfor %}
+                  </div>
+                </section>
+
+                <section class="asd-panel" data-ai-sales-company-drafts>
+                  <div class="asd-panel__head"><div><p class="asd-eyebrow">0 / 3 / 7 / 14</p><h2>邮件序列</h2></div><a class="asd-text-link" href="{{ url_for('ai_sales_development.email_drafts') }}">邮件工作台<i data-lucide="arrow-right"></i></a></div>
+                  <div class="asd-sequence-strip">
+                    {% for day in [0, 3, 7, 14] %}
+                    {% set draft = drafts|selectattr('sequence_day', 'equalto', day)|first %}
+                    <article data-ai-sales-sequence-day="{{ day }}"><span>第 {{ day }} 天</span><strong>{{ draft.get('subject') if draft else ('首封开发信' if day == 0 else '跟进邮件') }}</strong><small>{{ draft.get('status_label') if draft else '尚未生成草稿' }}</small></article>
+                    {% endfor %}
+                  </div>
+                </section>
+
+                <section class="asd-panel" data-ai-sales-crm-activities>
+                  <div class="asd-panel__head"><div><p class="asd-eyebrow">CRM TIMELINE</p><h2>跟进记录</h2></div><span class="asd-count">{{ activities|length }} 条</span></div>
+                  <ol class="asd-timeline">
+                    {% for activity in activities %}<li data-ai-sales-crm-activity="{{ activity.get('id') }}"><span class="asd-timeline__dot"></span><div><strong>{{ activity.get('activity_type_label') or activity.get('activity_type') or '跟进记录' }}</strong><p>{{ activity.get('content') or activity.get('note') or '无补充说明' }}</p><small>{{ activity.get('actor_name') or activity.get('owner_name') or '未记录' }} · {{ activity.get('created_at') or '时间待记录' }}{% if activity.get('next_action_at') %} · 下次行动 {{ activity.get('next_action_at') }}{% endif %}</small></div></li>{% else %}<li class="asd-timeline__empty">暂无跟进记录。</li>{% endfor %}
+                  </ol>
+                  {% if can_edit %}
+                  {% set detail_crm_stages = [('new','新客户'),('contacted','已触达'),('engaged','已互动'),('replied','已回复'),('qualified_inquiry','有效询盘'),('quoting','报价中'),('sample_negotiation','样品/谈判'),('won','已成交'),('on_hold','暂缓'),('invalid_rejected','无效/拒绝')] %}
+                  <details class="asd-inline-editor"><summary>新增跟进记录</summary><form class="asd-form is-compact" action="{{ url_for('ai_sales_development.add_crm_activity', company_id=company.get('id')) }}" method="post" data-ai-sales-form="add-crm-activity">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                    <input type="hidden" name="from_stage" value="{{ company.get('crm_stage','new') }}" />
+                    <label><span>移动阶段</span><select name="to_stage">{% for stage_value, stage_label in detail_crm_stages %}<option value="{{ stage_value }}" {% if company.get('crm_stage','new') == stage_value %}selected{% endif %}>{{ stage_label }}</option>{% endfor %}</select></label>
+                    <label><span>类型</span><select name="activity_type"><option value="note">备注</option><option value="follow_up">跟进</option><option value="reply">客户回复</option><option value="stage_change">阶段变更</option><option value="assignment">分配负责人</option></select></label>
+                    <label class="is-wide"><span>内容 *</span><textarea name="note" rows="3" maxlength="5000" required></textarea></label>
+                    <label><span>所属活动</span><select name="campaign_id"><option value="">不绑定</option>{% for campaign in campaigns %}<option value="{{ campaign.get('id') }}">{{ campaign.get('name') }}</option>{% endfor %}</select></label>
+                    <label><span>下次行动时间</span><input type="datetime-local" name="next_action_at" /></label>
+                    <label><span>负责人</span><select name="assigned_to_user_id"><option value="">保持当前</option>{% for user in users|default([], true) %}<option value="{{ user.get('id') }}">{{ user.get('display_name') or user.get('name') or user.get('username') }}</option>{% endfor %}</select></label>
+                    <div class="asd-form__actions is-wide"><span>AI 只提供建议，不自动发送含价格或承诺的回复。</span><button class="asd-button" type="submit">保存跟进</button></div>
+                  </form></details>
+                  {% endif %}
+                </section>
+              </div>
+
+              <aside class="asd-evidence-panel" aria-label="客户来源证据" data-ai-sales-evidence-panel>
+                <div class="asd-evidence-panel__head"><div><p class="asd-eyebrow">EVIDENCE</p><h2>证据面板</h2></div><span>{{ evidence_items|length }} 条</span></div>
+                <p class="asd-evidence-panel__intro">评分、产品匹配和 AI 推断必须能回到来源；网页内容仅作为不可信数据。</p>
+                <div class="asd-evidence-list">
+                  {% for evidence in evidence_items %}
+                  <article id="evidence-{{ evidence.get('id') }}" data-evidence-id="{{ evidence.get('id') }}" data-evidence-kind="{{ evidence.get('fact_kind','source_fact') }}">
+                    <div class="asd-evidence-list__meta"><span class="asd-badge" data-status="{{ evidence.get('fact_kind','source_fact') }}">{{ 'AI 推断' if evidence.get('fact_kind') == 'ai_inference' else ('人工确认' if evidence.get('fact_kind') == 'human_confirmed' else '来源事实') }}</span><small>可信度 {{ evidence.get('credibility') or '待评估' }}</small></div>
+                    <h3>{{ evidence.get('title') or evidence.get('source_title') or '未命名来源' }}</h3>
+                    <p>{{ evidence.get('excerpt') or evidence.get('fact') or evidence.get('summary') or '暂无证据摘要' }}</p>
+                    <dl><div><dt>支持字段</dt><dd>{{ evidence.get('supported_field') or evidence.get('field_name') or '未绑定' }}</dd></div><div><dt>观察时间</dt><dd>{{ evidence.get('observed_at') or evidence.get('created_at') or '未记录' }}</dd></div></dl>
+                    {% if evidence.get('source_url') %}<a href="{{ evidence.get('source_url') }}" target="_blank" rel="noopener noreferrer nofollow"><i data-lucide="external-link"></i>打开公开来源</a>{% endif %}
+                  </article>
+                  {% else %}<div class="asd-empty"><i data-lucide="search-x"></i><strong>还没有来源证据</strong><span>没有证据时，重要判断不得显示为已确认事实。</span></div>{% endfor %}
+                </div>
+                {% if can_edit %}
+                <details class="asd-inline-editor"><summary>人工添加来源证据</summary><form class="asd-form is-single" action="{{ url_for('ai_sales_development.add_evidence', company_id=company.get('id')) }}" method="post" data-ai-sales-form="add-evidence"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><label><span>来源 URL *</span><input type="url" name="source_url" maxlength="2000" required placeholder="仅公开 HTTP/HTTPS 页面" /></label><label><span>页面标题</span><input type="text" name="title" maxlength="500" /></label><label><span>支持字段 *</span><input type="text" name="supported_field" maxlength="240" required /></label><label><span>证据摘要 *</span><textarea name="excerpt" rows="4" maxlength="5000" required></textarea></label><label><span>证据类型</span><select name="fact_kind"><option value="source_fact">来源事实</option><option value="ai_inference">AI 推断</option><option value="human_confirmed">人工确认</option></select></label><label><span>来源类型</span><select name="source_kind"><option value="manual">人工录入</option><option value="company_website">企业官网</option><option value="provider">数据提供商</option><option value="public_web">公开网页</option><option value="authoritative">权威来源</option></select></label><label><span>可信度</span><select name="credibility"><option value="high">高</option><option value="medium" selected>中</option><option value="low">低</option></select></label><label><span>观察时间</span><input type="datetime-local" name="observed_at" /></label><label class="asd-check-field"><input type="checkbox" name="has_conflict" value="1" /><span>与现有证据存在冲突</span></label><button class="asd-button" type="submit">保存证据</button></form></details>
+                {% endif %}
+              </aside>
+            </div>
+
+          {% elif current_view == 'products' %}
+            {% set products = sales.get('products', []) %}
+            <section class="asd-view-toolbar"><label class="asd-search"><i data-lucide="search"></i><input type="search" placeholder="搜索产品、编号、类别或状态" data-ai-sales-filter="products" autocomplete="off" /></label><span class="asd-count"><strong data-ai-sales-filter-count>{{ products|length }}</strong> 个产品方向</span>{% if can_edit %}<button class="asd-button" type="button" data-ai-sales-dialog-open="product-create"><i data-lucide="plus"></i><span>新增产品方向</span></button>{% endif %}</section>
+            <section class="asd-rule-note"><i data-lucide="shield-check"></i><div><strong>只有“已审核可推荐”的产品才能进入推荐和邮件</strong><span>AI 不得虚构规格、认证、MOQ、交期或价格；价格始终由业务员填写。</span></div></section>
+            {% if can_edit %}<details class="asd-create-panel" id="product-create" data-ai-sales-disclosure="product-create"><summary><span><i data-lucide="package-plus"></i><strong>新增产品方向</strong></span><small>业务员保存后进入待审核状态</small></summary><form class="asd-form" action="{{ url_for('ai_sales_development.upsert_product') }}" method="post" data-ai-sales-form="upsert-product"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="review_status" value="pending_review" /><label><span>内部编号 *</span><input type="text" name="product_code" maxlength="120" required /></label><label><span>中文名</span><input type="text" name="name_zh" maxlength="240" /></label><label><span>英文名</span><input type="text" name="name_en" maxlength="240" /></label><label><span>类别</span><input type="text" name="category" maxlength="240" /></label><label><span>关键词</span><input type="text" name="keywords" maxlength="1000" placeholder="逗号分隔" /></label><label><span>排除词</span><input type="text" name="exclude_words" maxlength="1000" placeholder="逗号分隔" /></label><label><span>目标行业</span><input type="text" name="target_industries" maxlength="1000" placeholder="逗号分隔" /></label><label><span>客户类型</span><input type="text" name="customer_types" maxlength="1000" placeholder="逗号分隔" /></label><label class="is-wide"><span>应用场景</span><input type="text" name="use_cases" maxlength="1000" placeholder="逗号分隔" /></label><label class="is-wide"><span>真实规格</span><textarea name="specs" rows="3" maxlength="4000"></textarea></label><label><span>MOQ</span><input type="text" name="moq" maxlength="500" /></label><label><span>交期范围</span><input type="text" name="lead_time" maxlength="500" /></label><label><span>认证</span><input type="text" name="certifications" maxlength="1000" /></label><label><span>可销售国家</span><input type="text" name="sales_countries" maxlength="1000" placeholder="逗号分隔" /></label><label class="is-wide"><span>人工审核说明</span><textarea name="description" rows="3" maxlength="6000" placeholder="不得写入未经确认的价格或商业承诺"></textarea></label><div class="asd-form__actions is-wide"><span>请先补齐真实资料，再提交管理员审核；价格不属于 AI 产品画像字段。</span><button class="asd-button" type="submit">保存并提交审核</button></div></form></details>{% endif %}
+            <section class="asd-product-grid" data-ai-sales-filter-target="products">
+              {% for product in products %}<article class="asd-product-card" data-ai-sales-filter-item data-search="{{ product.get('product_code','') }} {{ product.get('name_zh','') }} {{ product.get('name_en','') }} {{ product.get('category','') }} {{ product.get('review_status','') }}" data-ai-sales-product="{{ product.get('id') }}"><div class="asd-product-card__head"><span class="asd-badge" data-status="{{ product.get('review_status','draft') }}">{{ product.get('review_status_label') or product.get('review_status') or '草稿' }}</span><span>{{ product.get('product_code') or '编号待补充' }}</span></div><h2>{{ product.get('name_zh') or product.get('name_en') or '未命名产品' }}</h2><p>{{ product.get('name_en') or product.get('category') or '英文名待补充' }}</p><dl><div><dt>应用</dt><dd>{{ product.get('use_cases_json') or '待补充' }}</dd></div><div><dt>MOQ</dt><dd>{{ product.get('moq') or '待人工填写' }}</dd></div><div><dt>交期</dt><dd>{{ product.get('lead_time') or '待人工填写' }}</dd></div><div><dt>价格</dt><dd class="asd-manual-only">禁止 AI 编造</dd></div></dl>{% if can_admin %}<div class="asd-product-card__actions"><form action="{{ url_for('ai_sales_development.review_product', product_id=product.get('id')) }}" method="post" data-ai-sales-form="approve-product"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="revision" value="{{ product.get('revision') }}" /><input type="hidden" name="review_status" value="approved" /><button class="asd-button" type="submit"><i data-lucide="badge-check"></i>审核通过</button></form><form action="{{ url_for('ai_sales_development.review_product', product_id=product.get('id')) }}" method="post" data-ai-sales-form="return-product"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="revision" value="{{ product.get('revision') }}" /><input type="hidden" name="review_status" value="draft" /><button class="asd-button is-danger" type="submit"><i data-lucide="undo-2"></i>退回草稿</button></form></div>{% endif %}</article>{% else %}<div class="asd-empty is-large"><i data-lucide="package-x"></i><strong>还没有产品方向</strong><span>产品资料可以逐步补齐，但未审核产品绝不会进入邮件。</span></div>{% endfor %}
+            </section>
+
+          {% elif current_view == 'email_drafts' %}
+            {% set drafts = sales.get('drafts', []) %}
+            <section class="asd-sequence-policy" data-ai-sales-sequence-policy><article><strong>第 0 天</strong><span>有证据支持的首次介绍</span></article><i data-lucide="arrow-right"></i><article><strong>第 3 天</strong><span>简短提醒与新价值点</span></article><i data-lucide="arrow-right"></i><article><strong>第 7 天</strong><span>案例、规格或资料选择</span></article><i data-lucide="arrow-right"></i><article><strong>第 14 天</strong><span>礼貌收尾与明确退订</span></article></section>
+            <section class="asd-rule-note is-warning"><i data-lucide="hand"></i><div><strong>任何回复、退信、退订、投诉或人工停止都会取消未来邮件</strong><span>保存和加入队列不等于自动发送；263 自动发送与定时任务当前默认关闭。</span></div></section>
+            <section class="asd-view-toolbar"><label class="asd-search"><i data-lucide="search"></i><input type="search" placeholder="搜索公司、收件人、主题或状态" data-ai-sales-filter="drafts" autocomplete="off" /></label><span class="asd-count"><strong data-ai-sales-filter-count>{{ drafts|length }}</strong> 封草稿</span></section>
+            <section class="asd-draft-list" data-ai-sales-filter-target="drafts">
+              {% for draft in drafts %}<article class="asd-draft-card" data-ai-sales-filter-item data-search="{{ draft.get('company_name','') }} {{ draft.get('contact_email','') }} {{ draft.get('subject','') }} {{ draft.get('status','') }}" data-ai-sales-draft="{{ draft.get('id') }}"><header><div><span class="asd-sequence-day">第 {{ draft.get('sequence_day', draft.get('day_offset', 0)) }} 天</span><span class="asd-badge" data-status="{{ draft.get('status','draft') }}">{{ draft.get('status_label') or draft.get('status') or '草稿' }}</span></div><small>{{ draft.get('company_name') or ('企业 #' ~ draft.get('company_id')) }} · {{ draft.get('contact_email') or ('联系人 #' ~ draft.get('contact_id')) }}</small></header>{% if can_edit %}<form action="{{ url_for('ai_sales_development.save_email_draft', draft_id=draft.get('id')) }}" method="post" data-ai-sales-form="save-email-draft"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="revision" value="{{ draft.get('revision') }}" /><label><span>主题</span><input type="text" name="subject" value="{{ draft.get('subject','') }}" maxlength="240" required /></label><label><span>正文</span><textarea name="body" rows="10" maxlength="12000" required>{{ draft.get('body') or draft.get('body_text') or '' }}</textarea></label><label class="asd-lock-check"><input type="checkbox" name="human_locked" value="1" {% if draft.get('human_locked') or draft.get('locked_sections') or draft.get('locked_sections_json') not in [none, '', '[]'] %}checked{% endif %} /><span><strong>锁定人工修改</strong><small>保留当前人工正文，后续重新生成不得覆盖</small></span></label><div class="asd-draft-card__footer"><span><i data-lucide="shield-check"></i>{{ draft.get('compliance_label') or '待执行事实、承诺、退订与敏感词检查' }}</span><div><button class="asd-button is-secondary" type="submit"><i data-lucide="save"></i>保存草稿</button></div></div></form><form action="{{ url_for('ai_sales_development.queue_email_draft', draft_id=draft.get('id')) }}" method="post" data-ai-sales-form="queue-email-draft" data-confirm="263 自动发送与定时任务当前关闭，本次只会检查并提示，不会创建发送任务。确定继续吗？"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button class="asd-button" type="submit"><i data-lucide="list-checks"></i>检查入队条件（不发送）</button></form>{% else %}<div class="asd-draft-preview"><h2>{{ draft.get('subject') or '（无主题）' }}</h2><pre>{{ draft.get('body') or draft.get('body_text') or '暂无正文' }}</pre></div>{% endif %}</article>{% else %}<div class="asd-empty is-large"><i data-lucide="mail-question"></i><strong>还没有邮件草稿</strong><span>先为有证据且匹配已审核产品的客户生成 0/3/7/14 序列。</span></div>{% endfor %}
+            </section>
+
+          {% elif current_view == 'queue' %}
+            {% set messages = sales.get('messages', []) %}
+            {% set global_pause = sales.get('global_pause', {}) or {} %}
+            {% set pause_is_active = global_pause.get('global_paused', global_pause.get('is_paused', global_pause.get('paused', true))) %}
+            <section class="asd-control-panel{% if pause_is_active %} is-paused{% endif %}" data-ai-sales-global-pause data-state="{{ 'paused' if pause_is_active else 'running' }}"><div><span class="asd-control-panel__icon"><i data-lucide="{{ 'circle-pause' if pause_is_active else 'circle-play' }}"></i></span><div><p class="asd-eyebrow">EMERGENCY CONTROL</p><h2>全部自动发送：{{ '已暂停' if pause_is_active else '允许执行' }}</h2><p>{{ global_pause.get('pause_reason') or global_pause.get('reason') or '默认暂停；不删除任务与记录，恢复前必须处理异常。' }}</p></div></div>{% if can_admin %}<form action="{{ url_for('ai_sales_development.set_global_pause') }}" method="post" data-ai-sales-form="global-pause" data-confirm="这是全局自动发送控制。确定执行吗？"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="paused" value="{{ '0' if pause_is_active else '1' }}" />{% if pause_is_active %}<input type="hidden" name="confirm_resume" value="1" /><input type="text" name="reason" maxlength="300" required placeholder="填写恢复依据" /><button class="asd-button" type="submit"><i data-lucide="play"></i>解除全局暂停</button>{% else %}<input type="text" name="reason" maxlength="300" required placeholder="填写暂停原因" /><button class="asd-button is-danger" type="submit"><i data-lucide="octagon-pause"></i>紧急停止全部</button>{% endif %}</form>{% endif %}</section>
+            <section class="asd-view-toolbar"><label class="asd-search"><i data-lucide="search"></i><input type="search" placeholder="搜索活动、公司、收件人或错误" data-ai-sales-filter="queue" autocomplete="off" /></label><span class="asd-count"><strong data-ai-sales-filter-count>{{ messages|length }}</strong> 条任务</span><span class="asd-unknown-note"><i data-lucide="circle-help"></i>结果未知不自动重发</span></section>
+            <section class="asd-table-panel"><div class="asd-table-wrap" data-ai-sales-filter-target="queue"><table class="asd-table" data-ai-sales-queue-table><thead><tr><th>计划时间</th><th>活动 / 企业</th><th>联系人</th><th>草稿</th><th>状态</th><th>Message-ID / 幂等键</th><th>失败或停止原因</th></tr></thead><tbody>{% for message in messages %}<tr class="{% if message.get('state') in ['send_unknown','failed'] %}is-exception{% endif %}" data-ai-sales-filter-item data-search="{{ message.get('campaign_id','') }} {{ message.get('company_id','') }} {{ message.get('contact_id','') }} {{ message.get('state','') }} {{ message.get('last_error_message','') }}" data-ai-sales-message="{{ message.get('id') }}"><td>{{ message.get('scheduled_at') or '待排期' }}</td><td><strong>活动 #{{ message.get('campaign_id') or '—' }}</strong><span class="asd-cell-note">企业 #{{ message.get('company_id') or '—' }}</span></td><td>联系人 #{{ message.get('contact_id') or '—' }}</td><td>草稿 #{{ message.get('draft_id') or '—' }}<span class="asd-cell-note">版本 {{ message.get('draft_version') or '—' }}</span></td><td><span class="asd-badge" data-status="{{ message.get('state','queued') }}">{{ message.get('state_label') or message.get('state') or '待发送' }}</span></td><td><span class="asd-mono">{{ message.get('provider_message_id') or message.get('idempotency_key') or '发送后记录' }}</span></td><td>{{ message.get('last_error_message') or message.get('last_error_code') or '—' }}</td></tr>{% else %}<tr><td colspan="7"><div class="asd-empty"><i data-lucide="list-checks"></i><strong>队列为空</strong><span>当前没有待发、失败或结果未知的任务。</span></div></td></tr>{% endfor %}</tbody></table></div></section>
+
+          {% elif current_view == 'crm' %}
+            {% set companies = sales.get('companies', []) %}
+            {% set activities = sales.get('activities', []) %}
+            {% set crm_stages = [('new','new','新客户'),('contacted','contacted','已触达'),('engaged','engaged','已互动'),('replied','replied','已回复'),('qualified','qualified_inquiry','有效询盘'),('quoting','quoting','报价中'),('negotiating','sample_negotiation','样品/谈判'),('won','won','已成交'),('on_hold','on_hold','暂缓'),('invalid','invalid_rejected','无效/拒绝')] %}
+            <section class="asd-view-toolbar"><label class="asd-search"><i data-lucide="search"></i><input type="search" placeholder="搜索客户、负责人、阶段或下一步" data-ai-sales-filter="crm" autocomplete="off" /></label><span class="asd-count"><strong data-ai-sales-filter-count>{{ companies|length }}</strong> 家客户</span><span class="asd-unknown-note"><i data-lucide="bell-ring"></i>回复后先停止序列，再创建待办</span></section>
+            <section class="asd-kanban" data-ai-sales-filter-target="crm" data-ai-sales-crm-board>
+              {% for stage_key, stage_value, stage_label in crm_stages %}<section class="asd-kanban__lane" data-ai-sales-crm-stage="{{ stage_value }}"><header><strong>{{ stage_label }}</strong><span>{{ companies|selectattr('crm_stage','equalto',stage_value)|list|length }}</span></header><div>{% for company in companies if company.get('crm_stage','new') == stage_value %}<article data-ai-sales-filter-item data-search="{{ company.get('name','') }} {{ company.get('assigned_user_id','') }} {{ stage_label }} {{ company.get('next_action_at','') }}" data-ai-sales-crm-card="{{ company.get('id') }}"><a href="{{ url_for('ai_sales_development.company_detail', company_id=company.get('id')) }}"><strong>{{ company.get('name') or '未命名企业' }}</strong><span>{{ company.get('country_code') or company.get('country') or '国家待核实' }} · {{ company.get('score') if company.get('score') is not none else '—' }} 分</span></a><dl><div><dt>负责人</dt><dd>{{ company.get('owner_name') or ('#' ~ company.get('assigned_user_id') if company.get('assigned_user_id') else '待分配') }}</dd></div><div><dt>下次行动</dt><dd>{{ company.get('next_action_at') or '待安排' }}</dd></div></dl>{% if company.get('is_overdue') %}<span class="asd-overdue"><i data-lucide="alarm-clock"></i>跟进已超时</span>{% endif %}{% if can_edit %}<details class="asd-inline-editor"><summary>记录跟进</summary><form class="asd-form is-single" action="{{ url_for('ai_sales_development.add_crm_activity', company_id=company.get('id')) }}" method="post" data-ai-sales-form="crm-quick-update"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="activity_type" value="stage_change" /><input type="hidden" name="from_stage" value="{{ stage_value }}" /><label><span>移动阶段</span><select name="to_stage">{% for option_key, option_value, option_label in crm_stages %}<option value="{{ option_value }}" {% if option_value == stage_value %}selected{% endif %}>{{ option_label }}</option>{% endfor %}</select></label><label><span>跟进内容 *</span><textarea name="note" rows="3" maxlength="5000" required></textarea></label><label><span>下次行动</span><input type="datetime-local" name="next_action_at" /></label><label><span>负责人</span><select name="assigned_to_user_id"><option value="">保持当前</option>{% for user in users|default([], true) %}<option value="{{ user.get('id') }}">{{ user.get('display_name') or user.get('username') }}</option>{% endfor %}</select></label><button class="asd-button is-small" type="submit">保存</button></form></details>{% endif %}</article>{% endfor %}</div></section>{% endfor %}
+            </section>
+            <section class="asd-panel" data-ai-sales-crm-feed><div class="asd-panel__head"><div><p class="asd-eyebrow">RECENT ACTIVITY</p><h2>最近 CRM 动态</h2></div><span class="asd-count">{{ activities|length }} 条</span></div><ol class="asd-timeline">{% for activity in activities %}<li><span class="asd-timeline__dot"></span><div><strong>{{ activity.get('company_name') or '未关联企业' }} · {{ activity.get('activity_type_label') or activity.get('activity_type') or '跟进' }}</strong><p>{{ activity.get('content') or activity.get('note') or '无补充说明' }}</p><small>{{ activity.get('actor_name') or '未记录' }} · {{ activity.get('created_at') or '时间待记录' }}</small></div></li>{% else %}<li class="asd-timeline__empty">暂无 CRM 动态。</li>{% endfor %}</ol></section>
+
+          {% elif current_view == 'suppressions' %}
+            {% set suppressions = sales.get('suppressions', []) %}
+            <section class="asd-rule-note is-danger"><i data-lucide="shield-ban"></i><div><strong>全局停止名单优先于活动、评分和队列</strong><span>退订、投诉与永久退信先写停止记录，再取消未来任务；退订默认永久有效。</span></div></section>
+            {% if can_edit %}<details class="asd-create-panel" open><summary><span><i data-lucide="circle-slash-2"></i><strong>新增停止对象</strong></span><small>邮箱或域名任一命中即阻止发送</small></summary><form class="asd-form" action="{{ url_for('ai_sales_development.add_suppression') }}" method="post" data-ai-sales-form="add-suppression"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><label><span>对象类型</span><select name="scope_type"><option value="email">邮箱</option><option value="domain">域名</option></select></label><label><span>对象值 *</span><input type="text" name="value" maxlength="500" required /></label><label><span>原因 *</span><select name="reason"><option value="unsubscribe">退订</option><option value="complaint">投诉</option><option value="hard_bounce">永久退信</option><option value="existing_customer">现有客户</option><option value="competitor">竞争对手</option><option value="manual">人工停止</option></select></label><label><span>备注</span><input type="text" name="note" maxlength="500" /></label><div class="asd-form__actions is-wide"><span>停用停止记录需要管理员权限并保留审计。</span><button class="asd-button is-danger" type="submit"><i data-lucide="shield-ban"></i>加入停止名单</button></div></form></details>{% endif %}
+            <section class="asd-view-toolbar"><label class="asd-search"><i data-lucide="search"></i><input type="search" placeholder="搜索邮箱、域名、企业或原因" data-ai-sales-filter="suppressions" autocomplete="off" /></label><span class="asd-count"><strong data-ai-sales-filter-count>{{ suppressions|length }}</strong> 条停止记录</span></section>
+            <section class="asd-table-panel"><div class="asd-table-wrap" data-ai-sales-filter-target="suppressions"><table class="asd-table" data-ai-sales-suppressions-table><thead><tr><th>类型</th><th>停止对象</th><th>原因</th><th>状态</th><th>来源 / 操作人</th><th>创建时间</th><th>操作</th></tr></thead><tbody>{% for item in suppressions %}<tr data-ai-sales-filter-item data-search="{{ item.get('scope_type_label','') }} {{ item.get('scope_value','') }} {{ item.get('value','') }} {{ item.get('reason_label','') }} {{ item.get('actor_name','') }}" data-ai-sales-suppression="{{ item.get('id') }}"><td>{{ item.get('scope_type_label') or item.get('scope_type') or '未分类' }}</td><td><strong>{{ item.get('scope_value') or item.get('value') or '—' }}</strong></td><td>{{ item.get('reason_label') or item.get('reason') or '人工停止' }}</td><td><span class="asd-badge" data-status="{{ 'active' if item.get('is_active', true) else 'inactive' }}">{{ '生效中' if item.get('is_active', true) else '已停用' }}</span></td><td>{{ item.get('actor_name') or ('用户 #' ~ item.get('actor_user_id') if item.get('actor_user_id') else item.get('source') or '系统') }}</td><td>{{ item.get('created_at') or '未记录' }}</td><td>{% if can_admin and item.get('is_active', true) %}<form action="{{ url_for('ai_sales_development.deactivate_suppression', suppression_id=item.get('id')) }}" method="post" data-ai-sales-form="deactivate-suppression" data-confirm="停用后该对象可能重新具备入队资格；历史退订/投诉仍应谨慎处理。确定停用吗？"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><input type="hidden" name="reason" value="管理员人工停用并保留审计" /><button class="asd-button is-quiet is-small" type="submit">管理员停用</button></form>{% else %}—{% endif %}</td></tr>{% else %}<tr><td colspan="7"><div class="asd-empty"><i data-lucide="shield-check"></i><strong>暂无停止记录</strong><span>收到退订、投诉或永久退信后应立即写入。</span></div></td></tr>{% endfor %}</tbody></table></div></section>
+
+          {% elif current_view == 'audit' %}
+            {% set events = sales.get('events', []) %}
+            {% if can_admin %}
+            <section class="asd-view-toolbar"><label class="asd-search"><i data-lucide="search"></i><input type="search" placeholder="搜索操作、对象、操作者或详情" data-ai-sales-filter="audit" autocomplete="off" /></label><span class="asd-count"><strong data-ai-sales-filter-count>{{ events|length }}</strong> 条审计事件</span><span class="asd-unknown-note"><i data-lucide="lock-keyhole"></i>审计记录只读</span></section>
+            <section class="asd-table-panel"><div class="asd-table-wrap" data-ai-sales-filter-target="audit"><table class="asd-table" data-ai-sales-audit-table><thead><tr><th>时间</th><th>操作者</th><th>操作</th><th>对象</th><th>结果</th><th>摘要</th></tr></thead><tbody>{% for event in events %}<tr data-ai-sales-filter-item data-search="{{ event.get('actor_name','') }} {{ event.get('actor_user_id','') }} {{ event.get('action_label','') }} {{ event.get('action','') }} {{ event.get('target_type','') }} {{ event.get('target_id','') }} {{ event.get('details_json','') }}" data-ai-sales-audit="{{ event.get('id') }}"><td>{{ event.get('created_at') or event.get('occurred_at') or '未记录' }}</td><td><strong>{{ event.get('actor_name') or event.get('user_name') or ('用户 #' ~ event.get('actor_user_id') if event.get('actor_user_id') else '系统') }}</strong></td><td>{{ event.get('action_label') or event.get('action') or '业务操作' }}</td><td>{{ event.get('entity_label') or event.get('target_type') or event.get('entity_type') or '未分类' }}{% if event.get('target_id') or event.get('entity_id') %}<span class="asd-cell-note">#{{ event.get('target_id') or event.get('entity_id') }}</span>{% endif %}</td><td><span class="asd-badge" data-status="{{ event.get('result','success') }}">{{ event.get('result_label') or event.get('result') or '已记录' }}</span></td><td>{{ event.get('summary') or event.get('detail') or event.get('details_json') or '—' }}</td></tr>{% else %}<tr><td colspan="6"><div class="asd-empty"><i data-lucide="scroll-text"></i><strong>暂无审计事件</strong><span>审批、配置、发送和人工修改会在这里形成记录。</span></div></td></tr>{% endfor %}</tbody></table></div></section>
+            {% else %}<section class="asd-empty is-large"><i data-lucide="lock-keyhole"></i><strong>仅管理员可查看完整审计</strong><span>如需核对操作记录，请联系管理员。</span></section>{% endif %}
+          {% endif %}
+        </main>
+
+        <footer class="asd-footer"><span>AI 只负责整理与建议；价格、商业承诺、活动批准和异常处理始终由人员掌控。</span><span>版本 V1 · 安全试运行</span></footer>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,190 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact">
+        <div class="hero-copy">
+          <p class="eyebrow">SALES AGENT</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel">
+          <p class="panel-label">当前模式</p>
+          <div class="detail-badge-row">
+            <span class="status-chip status-{{ 'ready' if sales_email_agent.ready else 'host' }}">{{ sales_email_agent.mode_label }}</span>
+            <span class="inline-note">专门用于起草客户邮件，不会自动发送邮件</span>
+          </div>
+          <p class="helper helper-spaced">
+            {% if sales_email_agent.ready %}
+            当前模型：<strong>{{ sales_email_agent.model }}</strong>。它会按外贸业务语境直接起草邮件草稿。
+            {% else %}
+            当前还没接上 AI 模型，所以只能先提供基础邮件模板。{{ sales_email_agent.reason }}
+            {% endif %}
+          </p>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tools %}
+            <a
+              class="sidebar-item{% if nav_tool.id == tool.id %} is-active{% endif %}"
+              href="{{ url_for('tool_page', tool_id=nav_tool.id) }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large chat-zone">
+          <div class="tool-heading">
+            <p class="tool-kicker">Export Sales Reply Desk</p>
+            <h2>{{ tool.name }}</h2>
+            <p>把客户来信贴进来，再补一句你想怎么回，它会按外贸业务员的语境帮你起草一封可以直接发给客户的邮件。登录账号后，历史草稿也能继续保留。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="chat-helper-strip">
+            <p class="panel-label">适合这类场景</p>
+            <div class="prompt-chips">
+              {% for prompt in sales_email_agent.starter_prompts %}
+              <span class="ghost-chip passive-chip">{{ prompt }}</span>
+              {% endfor %}
+            </div>
+          </section>
+
+          <form class="chat-form" action="{{ url_for('run_sales_email_agent') }}" method="post">
+            <label class="field-block">
+              <span class="field-label">客户原邮件</span>
+              <textarea class="text-area chat-input email-input" name="customer_email" placeholder="把客户发来的邮件内容直接粘贴到这里" required></textarea>
+            </label>
+
+            <label class="field-block">
+              <span class="field-label">你的补充要求</span>
+              <textarea class="text-area" name="reply_requirements" placeholder="例如：不要答应具体交期、先稳住客户、提醒对方确认数量、语气更柔和一点"></textarea>
+            </label>
+
+            <div class="email-agent-grid">
+              <label class="field-block">
+                <span class="field-label">输出语言</span>
+                <input class="text-input" type="text" name="preferred_language" value="英文" placeholder="例如：英文 / 中文 / 中英双语" />
+              </label>
+
+              <label class="field-block">
+                <span class="field-label">语气要求</span>
+                <input class="text-input" type="text" name="tone" value="专业、礼貌、清晰" placeholder="例如：坚定一些 / 更简短 / 更正式" />
+              </label>
+            </div>
+
+            <div class="chat-actions">
+              <button class="tool-button" type="submit">{{ tool.button_label }}</button>
+            </div>
+          </form>
+
+          <form class="chat-reset" action="{{ url_for('reset_sales_email_agent') }}" method="post">
+            <button class="tool-link ghost-link" type="submit">清空当前对话</button>
+          </form>
+
+          <div class="chat-transcript">
+            {% if sales_email_agent.messages %}
+              {% for message in sales_email_agent.messages %}
+              <article class="message-row message-{{ message.role }}">
+                <div class="message-meta">{{ '你' if message.role == 'user' else tool.name }}</div>
+                <div class="message-bubble message-bubble-{{ message.role }}">{{ message.content }}</div>
+              </article>
+              {% endfor %}
+            {% else %}
+            <div class="chat-empty">
+              <h3>还没有开始起草</h3>
+              <p>先贴客户来信，再补一句“我想怎么回”，它就会直接给你一版邮件草稿。</p>
+            </div>
+            {% endif %}
+          </div>
+
+          <section class="usage-card">
+            <p class="panel-label">使用说明</p>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

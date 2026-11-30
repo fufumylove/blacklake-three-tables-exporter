@@ -1,0 +1,7 @@
+<section class="erp-detail-section" id="purchase-payments"><h2>付款信息</h2>
+<div class="erp-totals">订单金额 {{ payments.total }} · 已审核预付款 {{ payments.prepayment }} · 已审核付款 {{ payments.payment }} · 累计已付 {{ payments.paid }} · 剩余应付 {{ payments.remaining }} {{ order.currency }}</div>
+<p class="erp-muted">未审核金额 {{ payments.pending }} {{ order.currency }}。审核后计入累计已付，预付款与付款合并扣减剩余应付。</p>
+{% if can_write and order.status!='已删除' %}<div class="erp-actions">{% for kind,label in [('payment','付款单'),('prepayment','预付款单')] %}<a class="erp-button" data-purchase-saved-link href="{{ url_for('materials_erp_v2_payment_create',kind=kind,order_id=order.id) }}">生成{{ label }}</a>{% endfor %}</div>{% endif %}
+<div class="erp-grid-scroll"><table class="admin-table"><thead><tr><th>单据编号</th><th>类型</th><th>付款日期</th><th>金额</th><th>付款账户</th><th>状态</th></tr></thead><tbody>
+{% for payment in payments.documents %}<tr><td><a href="{{ url_for('materials_erp_v2_payment_detail',doc_id=payment.id) }}">{{ payment.doc_no }}</a></td><td>{{ '预付款单' if payment.kind=='prepayment' else '付款单' }}</td><td>{{ payment.paid_on }}</td><td>{{ payment.amount }} {{ payment.currency }}</td><td>{{ payment.account or '—' }}</td><td>{{ payment.status }}</td></tr>{% else %}<tr><td colspan="6">暂无关联付款单据</td></tr>{% endfor %}
+</tbody></table></div></section>

@@ -1,0 +1,20 @@
+{% macro currency_choice(currencies, values, current_id='', current_value='人民币', snapshot={}) %}
+{% set selected = values.get('currency_id', current_id or '')|string %}
+{% set match = namespace(found=false, code=values.get('currency', current_value)) %}
+<label>货币资料
+  <select data-erp-lookup name="currency_id" data-purchase-currency>
+    <option value="">手工填写币别</option>
+    {% for currency in currencies %}
+    {% set historical = current_id and current_id|string == currency.id|string %}
+    {% set code = current_value if historical else currency.code %}
+    {% set name = snapshot.get('name', currency.name) if historical else currency.name %}
+    {% set symbol = snapshot.get('symbol', currency.symbol) if historical else currency.symbol %}
+    {% set is_selected = selected == currency.id|string %}
+    {% if is_selected %}{% set match.found = true %}{% set match.code = code %}{% endif %}
+    <option value="{{ currency.id }}" data-currency-code="{{ code }}" {% if is_selected %}selected{% endif %}>{{ code }} · {{ name }}{% if symbol %}（{{ symbol }}）{% endif %}</option>
+    {% endfor %}
+    {% if selected and not match.found %}<option value="{{ selected }}" selected data-unavailable>当前关联资料不可选 · {{ snapshot.get('name', match.code) }}</option>{% endif %}
+  </select>
+</label>
+<label>币别<input name="currency" value="{{ match.code }}" required maxlength="160" {% if selected %}readonly{% endif %}></label>
+{% endmacro %}

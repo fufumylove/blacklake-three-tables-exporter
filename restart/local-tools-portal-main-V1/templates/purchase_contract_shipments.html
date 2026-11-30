@@ -1,0 +1,66 @@
+{% extends 'purchase_contract_base.html' %}
+{% block content %}
+<section class="pc-card">
+  <div class="pc-section-heading"><h2>出运明细</h2><span>共 {{ shipments.count }} 条</span></div>
+  <p class="helper">{% if shipments.manager %}采购经理可查看全部采购员的出运明细，并维护所有明细的出运状态。{% elif shipments.readonly %}可查看全部采购员的出运明细，支持搜索和筛选；出运状态由对应采购员维护。{% else %}总表按“分配采购员”分配。已出运初始为空，可填写是或否，保存后再次上传总表会保留可对应明细的状态。{% endif %}</p>
+  {% if not shipments.mapped %}<p class="pc-alert">请管理员在“上传与配置”中将总表采购员名称关联到你的账号。</p>{% endif %}
+  <form method="get" class="pc-inline">
+    <input type="hidden" name="filters" value="{{ shipments.filters_json }}">
+    <input name="q" value="{{ shipments.query }}" placeholder="搜索供应商、合同、货号等" aria-label="搜索出运明细">
+    <label>已出运
+      <select name="status">
+        {% for value,label in [('all','全部'),('blank','空白'),('yes','是'),('no','否')] %}
+        <option value="{{ value }}" {% if shipments.status==value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">查询</button>
+  </form>
+  {% if shipments.filters %}<p class="pc-inline">已筛选 {{ shipments.filters|length }} 列 <a class="pc-action" href="{{ url_for('purchase_contracts.shipments',q=shipments.query,status=shipments.status) }}">清除列筛选</a></p>{% endif %}
+  <div class="pc-scroll pc-shipment-scroll" role="region" aria-label="出运明细表，可横向滚动" tabindex="0">
+    <table>
+      <thead><tr>{% for header in ['已出运'] + shipments.headers %}<th scope="col"><button type="button" class="pc-column-filter {{ 'is-filtered' if header in shipments.filters }}" data-column="{{ header }}" aria-label="筛选{{ header }}" aria-haspopup="dialog">{{ header }} <span aria-hidden="true">{{ '●' if header in shipments.filters else '▾' }}</span></button></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in shipments.rows %}
+        <tr>
+          <td>
+            {% if row.editable %}
+            <form method="post" action="{{ url_for('purchase_contracts.shipment_status',ident=row.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ pc_csrf }}">
+              <input type="hidden" name="revision" value="{{ row.revision }}">
+              <input type="hidden" name="q" value="{{ shipments.query }}">
+              <input type="hidden" name="status" value="{{ shipments.status }}">
+              <input type="hidden" name="filters" value="{{ shipments.filters_json }}">
+              <input type="hidden" name="page" value="{{ shipments.page }}">
+              <select name="shipped" aria-label="{{ row.body.get('产品编号','') }} 已出运">
+                {% for value,label in [('', '空白'),('yes','是'),('no','否')] %}
+                <option value="{{ value }}" {% if row.shipped==value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit">保存</button>
+            </form>
+            {% else %}{{ {'':'','yes':'是','no':'否'}[row.shipped] }}{% endif %}
+          </td>
+          {% for header in shipments.headers %}<td>{% if header=='采购合同' and row.contract_link %}<a class="pc-contract-title" href="{{ url_for('purchase_contracts.detail',ident=row.contract_link.contract_id) }}">{{ row.body.get(header,'') or '查看匹配合同' }}</a>{% else %}{{ row.body.get(header,'') }}{% endif %}</td>{% endfor %}
+        </tr>
+      {% else %}<tr><td colspan="{{ shipments.headers|length+1 }}" class="pc-empty">暂无符合条件的出运明细</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="pc-inline" aria-label="出运明细分页">
+    {% if shipments.page>1 %}<a class="pc-action" href="{{ url_for('purchase_contracts.shipments',q=shipments.query,status=shipments.status,page=shipments.page-1,filters=shipments.filters_json) }}">上一页</a>{% endif %}
+    <span>第 {{ shipments.page }} / {{ shipments.pages }} 页</span>
+    {% if shipments.page<shipments.pages %}<a class="pc-action" href="{{ url_for('purchase_contracts.shipments',q=shipments.query,status=shipments.status,page=shipments.page+1,filters=shipments.filters_json) }}">下一页</a>{% endif %}
+  </nav>
+</section>
+<dialog id="pc-filter-dialog" class="pc-card pc-filter-dialog" aria-labelledby="pc-filter-title" data-options-url="{{ url_for('purchase_contracts.shipment_filter_options') }}">
+  <h2 id="pc-filter-title"></h2>
+  <input id="pc-filter-search" type="search" placeholder="搜索选项" aria-label="搜索筛选选项">
+  <p id="pc-filter-message" role="status"></p>
+  <div class="pc-inline"><button type="button" id="pc-filter-all">全选搜索结果</button><button type="button" id="pc-filter-none" class="pc-secondary">取消选择搜索结果</button></div>
+  <div id="pc-filter-values" class="pc-filter-values"></div>
+  <div class="pc-inline"><button type="button" id="pc-filter-apply">确定</button><button type="button" id="pc-filter-reset" class="pc-secondary">清除此列筛选</button><button type="button" id="pc-filter-close" class="pc-secondary">取消</button></div>
+</dialog>
+<script id="pc-column-filters" type="application/json">{{ shipments.filters|tojson }}</script>
+<script src="{{ url_for('static',filename='purchase_contract_shipments.js') }}" defer></script>
+{% endblock %}

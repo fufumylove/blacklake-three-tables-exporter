@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>邮件详情 - {{ company_name }}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='mailbox.css', v='20261104-folders') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='mailbox.js', v='20261104-openai') }}" defer></script>
+  </head>
+  <body class="employee-page mailbox-page mail-app">
+    <div class="page-shell employee-shell">
+      {% include "_auth_bar.html" %}
+      {% with messages = get_flashed_messages() %}{% if messages %}<section class="flash-stack" role="status" aria-live="polite" aria-atomic="true">{% for flash_message in messages %}<div class="flash">{{ flash_message }}</div>{% endfor %}</section>{% endif %}{% endwith %}
+
+      {% include "_mailbox_workspace.html" %}
+
+    </div>
+  </body>
+</html>

@@ -1,0 +1,115 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - 生成结果</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">QUALITY WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool, current_label='生成结果', parent_route=inspection_spot_result.generate_route, parent_label='返回抽查报告填表') }}
+          <h1>抽查报告已生成<span>{{ inspection_spot_result.output_name }}</span></h1>
+          <p class="hero-text">Excel 已生成并开始下载。无法唯一确认验货员的报告只留空 Summary 的 I/J 列，其余报告和字段均已正常写入。</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">生成成功（有待补项）</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">报告 {{ inspection_spot_result.report_count }}</span>
+            <span class="status-chip status-host">留空 {{ inspection_spot_result.unresolved_auditors|length }} 行</span>
+            <span class="status-chip status-support">其余已完成</span>
+          </div>
+          <div class="detail-badge-row detail-badge-row-inline">
+            <a class="tool-link" href="{{ inspection_spot_result.download_route }}" data-progress-auto-download><i class="button-icon" data-lucide="download"></i><span>重新下载 Excel</span></a>
+            <a class="tool-link ghost-link" href="{{ inspection_spot_result.auditor_map_route }}"><i class="button-icon" data-lucide="table"></i><span>打开验货员编号维护</span></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <section class="workflow-card">
+            <div class="workflow-head">
+              <span class="workflow-step">部分待补</span>
+              <div>
+                <h3>{{ inspection_spot_result.unresolved_auditors|length }} 份报告的验货员需要人工确认</h3>
+                <p>这不是生成失败。系统没有删除这些报告，只把对应 Summary 行的 I/J 列留空；Excel 已自动下载。</p>
+              </div>
+            </div>
+
+            <div class="usage-card">
+              <p class="panel-label">怎么处理</p>
+              <ol class="usage-list usage-list-number">
+                <li>先使用已下载的 Excel；除下表列出的 I/J 单元格外，其余内容已经生成。</li>
+                <li>在下表查看 PDF 中识别到的姓名、工厂和候选验货员，确认正确人员。</li>
+                <li>点击“打开验货员编号维护”，把 PDF 中的姓名或别名补到正确验货员的“报告识别名”，以后再次生成即可自动填写。</li>
+              </ol>
+            </div>
+
+            <div class="table-editor-shell">
+              <table class="editor-table">
+                <thead>
+                  <tr>
+                    <th>报告号</th>
+                    <th>PDF 文件名</th>
+                    <th>工厂</th>
+                    <th>Summary 行</th>
+                    <th>QRB Comment</th>
+                    <th>系统已留空</th>
+                    <th>原因与修改方法</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in inspection_spot_result.unresolved_auditors %}
+                  <tr>
+                    <td>{{ item.report_no or "未知报告" }}</td>
+                    <td>{{ item.source_file }}</td>
+                    <td>{{ [item.factory_code, item.factory_name]|select|join(" / ") or "未抓到" }}</td>
+                    <td>{{ item.summary_row }}</td>
+                    <td>{{ item.qrb_comment or "未抓到" }}</td>
+                    <td>{{ item.missing_fields }}</td>
+                    <td>{{ item.instruction }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="editor-actions">
+              <a class="tool-button tool-button-inline" href="{{ inspection_spot_result.download_route }}"><i class="button-icon" data-lucide="download"></i><span>重新下载 Excel</span></a>
+              <a class="tool-link ghost-link" href="{{ inspection_spot_result.auditor_map_route }}"><i class="button-icon" data-lucide="table"></i><span>打开验货员编号维护</span></a>
+              <a class="tool-link ghost-link" href="{{ inspection_spot_result.generate_route }}"><i class="button-icon" data-lucide="rotate-ccw"></i><span>重新生成</span></a>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

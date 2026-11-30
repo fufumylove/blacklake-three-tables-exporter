@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ department.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body class="portal-dashboard-page portal-department-page">
+    {% import "_tool_macros.html" as tool_macros with context %}
+
+    <div class="portal-dashboard-shell page-shell">
+      <header class="portal-dashboard-topbar">
+        <a class="portal-dashboard-brand" href="{{ url_for('index') }}">
+          <span class="portal-dashboard-brand-mark">
+            <img src="{{ url_for('static', filename='brand/orientgrow-logo.png') }}" alt="ORIENTGROW 润植東來" />
+          </span>
+          <strong>{{ company_name }}</strong>
+        </a>
+        <div class="portal-dashboard-top-actions">
+          {% if not auth_is_guest %}<a class="portal-icon-button" href="{{ url_for('account_workbench') }}" title="我的工作台">
+            <i data-lucide="layout-dashboard"></i>
+          </a>
+          <a class="portal-icon-button" href="{{ url_for('account_history') }}" title="我的记录">
+            <i data-lucide="clock-3"></i>
+          </a>
+          <button class="portal-icon-button" type="button" title="切换主题" aria-label="切换主题" data-dashboard-theme-toggle>
+            <i data-lucide="moon" data-dashboard-theme-icon></i>
+          </button>
+          <a class="portal-icon-button" href="{{ url_for('account_password') }}" title="修改密码">
+            <i data-lucide="settings"></i>
+          </a>{% endif %}
+          {% if auth_user %}
+          <div class="portal-user-menu" data-dashboard-user-menu>
+            <button class="portal-user-pill" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="portal-user-dropdown" data-dashboard-user-toggle>
+              <span class="portal-user-avatar">{{ auth_user_name[:1] or auth_user.username[:1] }}</span>
+              <span>{{ auth_user_name }}</span>
+              <small>/ {{ '管理员' if auth_is_admin else ('游客' if auth_is_guest else auth_department_name or '已登录') }}</small>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="portal-user-dropdown" id="portal-user-dropdown" role="menu" hidden data-dashboard-user-dropdown>
+              {% if not auth_is_guest %}<a href="{{ url_for('account_workbench') }}" role="menuitem"><i data-lucide="layout-dashboard"></i><span>我的工作台</span></a>
+              <a href="{{ url_for('account_history') }}" role="menuitem"><i data-lucide="clock-3"></i><span>我的记录</span></a>
+              <a href="{{ url_for('account_password') }}" role="menuitem"><i data-lucide="key-round"></i><span>修改密码</span></a>{% endif %}
+              {% if auth_is_admin %}
+              <a href="{{ url_for('admin_users') }}" role="menuitem"><i data-lucide="settings-2"></i><span>管理后台</span></a>
+              {% endif %}
+              <a href="{{ url_for('logout') }}" role="menuitem"><i data-lucide="log-out"></i><span>退出登录</span></a>
+            </div>
+          </div>
+          {% else %}
+          <a class="portal-user-pill" href="{{ url_for('login') }}">
+            <span class="portal-user-avatar">登</span>
+            <span>登录</span>
+          </a>
+          {% endif %}
+        </div>
+      </header>
+
+      <div class="portal-dashboard-body">
+        <aside class="portal-dashboard-sidebar">
+          <nav class="portal-sidebar-nav" aria-label="部门导航">
+            <a class="portal-sidebar-link is-home" href="{{ url_for('index') }}">
+              <i data-lucide="home"></i>
+              <span>首页</span>
+            </a>
+            {% for item in department_nav_items %}
+            <a class="portal-sidebar-link is-{{ item.id }}{% if item.id == department.id %} is-active{% endif %}" href="{{ item.route }}">
+              {% if item.id == 'sales' %}
+              <i data-lucide="briefcase"></i>
+              {% elif item.id == 'purchase' %}
+              <i data-lucide="shopping-cart"></i>
+              {% elif item.id == 'finance' %}
+              <i data-lucide="circle-dollar-sign"></i>
+              {% elif item.id == 'quality' %}
+              <i data-lucide="shield-check"></i>
+              {% elif item.id == 'design' %}
+              <i data-lucide="pen-tool"></i>
+              {% elif item.id == 'data' %}
+              <i data-lucide="database"></i>
+              {% else %}
+              <i data-lucide="blocks"></i>
+              {% endif %}
+              <span>{{ item.name }}</span>
+            </a>
+            {% endfor %}
+            {% if not auth_is_guest %}<a class="portal-sidebar-link is-workbench" href="{{ url_for('account_workbench') }}">
+              <i data-lucide="folder-clock"></i>
+              <span>我的工作台</span>
+            </a>{% endif %}
+            {% if auth_is_admin %}
+            <a class="portal-sidebar-link is-admin" href="{{ url_for('admin_users') }}">
+              <i data-lucide="settings-2"></i>
+              <span>管理后台</span>
+            </a>
+            {% endif %}
+          </nav>
+          <div class="portal-sidebar-collapse">
+            <i data-lucide="chevrons-left"></i>
+            <span>收起</span>
+          </div>
+        </aside>
+
+        <main class="portal-dashboard-main portal-department-main">
+          <section class="portal-department-header is-{{ department.id }}">
+            <div>
+              <p class="portal-breadcrumb">
+                <a href="{{ url_for('index') }}">首页</a>
+                <span>/</span>
+                <a href="{{ department.route }}">{{ department.name }}</a>
+                <span>/ 工具目录</span>
+              </p>
+              <h1>{{ department.name }}工具目录</h1>
+              <p>{{ department.summary }}</p>
+            </div>
+            <div class="portal-department-stats">
+              <span>{{ department.total_tool_count }} 个网页工具</span>
+              <span>{{ department.subsections|length }} 个子分组</span>
+              <span>{{ department.count }} 个总入口</span>
+            </div>
+          </section>
+
+          <section class="portal-dashboard-toolbar portal-department-toolbar">
+            <label class="portal-dashboard-search">
+              <i data-lucide="search"></i>
+              <input class="text-input" type="search" placeholder="搜索{{ department.name }}工具、输入、输出" data-tool-search />
+              <kbd data-tool-search-shortcut>Ctrl K</kbd>
+            </label>
+            <a class="portal-config-button" href="{{ url_for('index') }}">
+              <i data-lucide="arrow-left"></i>
+              <span>返回首页</span>
+            </a>
+          </section>
+
+          <div class="portal-dashboard-filter-row">
+            <button class="portal-filter-chip is-active" type="button">全部</button>
+            <button class="portal-filter-chip is-online" type="button">已上线</button>
+            <button class="portal-filter-chip" type="button">最近使用</button>
+            {% if department_subsections %}
+              {% for subsection in department_subsections[:4] %}
+              <a class="portal-filter-chip" href="#subsection-{{ loop.index }}">{{ subsection.name }}</a>
+              {% endfor %}
+            {% endif %}
+            <span class="portal-dashboard-count"><strong data-tool-visible-count>{{ department.total_tool_count }}</strong> 个入口</span>
+          </div>
+
+          <div class="portal-department-grid-layout">
+            <section class="portal-dashboard-panel portal-department-directory" data-tool-section>
+              <div class="portal-panel-head">
+                <div>
+                  <h2>直属工具</h2>
+                  <p>这些工具直接挂在 {{ department.name }} 下，点击工具名、图标或“打开”进入原来的工具页面。</p>
+                </div>
+              </div>
+              <div class="portal-table-wrap">
+                <table class="portal-tool-table">
+                  <thead>
+                    <tr>
+                      <th>工具名称</th>
+                      <th>状态</th>
+                      <th>用途</th>
+                      <th>输入 / 输出</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for tool in department_tools %}
+                    <tr data-catalog-tool data-catalog-key="{{ tool.catalog_key }}" data-search="{{ tool.search_text }}">
+                      <td>
+                        <a class="portal-tool-name" href="{{ tool.route }}" aria-label="打开 {{ tool.name }}">
+                          <span class="portal-tool-icon is-{{ tool.department_id or department.id }}"><i data-lucide="wrench"></i></span>
+                          <strong>{{ tool.name }}</strong>
+                        </a>
+                      </td>
+                      <td><span class="portal-status-pill">{{ tool.status }}</span></td>
+                      <td>{{ tool.summary }}</td>
+                      <td>{{ tool.output_tags[:2]|join(' / ') if tool.output_tags else '文件 / 结果' }}</td>
+                      <td>
+                        <div class="portal-table-actions">
+                          {{ tool_macros.pin_form(tool) }}
+                          <a class="portal-open-button" href="{{ tool.route }}">打开</a>
+                        </div>
+                      </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                      <td colspan="5" class="portal-empty-cell">这个部门暂时没有直属工具。</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <aside class="portal-dashboard-rail">
+              <section class="portal-rail-card">
+                <div class="portal-rail-head">
+                  <h2>部门概览</h2>
+                </div>
+                <div class="portal-ai-status-list">
+                  <span><i data-lucide="wrench"></i> 网页工具 <b>{{ department.total_tool_count }}</b></span>
+                  <span><i data-lucide="folder-tree"></i> 子分组 <b>{{ department.subsections|length }}</b></span>
+                  <span><i data-lucide="blocks"></i> 总入口 <b>{{ department.count }}</b></span>
+                </div>
+              </section>
+
+              <section class="portal-rail-card">
+                <div class="portal-rail-head">
+                  <h2>部门切换</h2>
+                </div>
+                <div class="portal-rail-list">
+                  {% for item in department_nav_items %}
+                  <a class="portal-rail-row{% if item.id == department.id %} is-current{% endif %}" href="{{ item.route }}">
+                    <span class="portal-tool-icon is-{{ item.id }}"><i data-lucide="folder"></i></span>
+                    <span>
+                      <strong>{{ item.name }}</strong>
+                      <small>{{ item.count }} 个入口</small>
+                    </span>
+                  </a>
+                  {% endfor %}
+                </div>
+              </section>
+            </aside>
+          </div>
+
+          {% for subsection in department_subsections %}
+          <section class="portal-dashboard-panel portal-department-directory" id="subsection-{{ loop.index }}" data-tool-section>
+            <div class="portal-panel-head">
+              <div>
+                <h2>{{ subsection.name }}</h2>
+                <p>{{ subsection.summary }}</p>
+              </div>
+            </div>
+            {% if subsection.tools %}
+            <div class="portal-table-wrap">
+              <table class="portal-tool-table">
+                <thead>
+                  <tr>
+                    <th>工具名称</th>
+                    <th>状态</th>
+                    <th>用途</th>
+                    <th>输入 / 输出</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for tool in subsection.tools %}
+                  <tr data-catalog-tool data-catalog-key="{{ tool.catalog_key }}" data-search="{{ tool.search_text }}">
+                    <td>
+                      <a class="portal-tool-name" href="{{ tool.route }}" aria-label="打开 {{ tool.name }}">
+                        <span class="portal-tool-icon is-{{ tool.department_id or department.id }}"><i data-lucide="wrench"></i></span>
+                        <strong>{{ tool.name }}</strong>
+                      </a>
+                    </td>
+                    <td><span class="portal-status-pill">{{ tool.status }}</span></td>
+                    <td>{{ tool.summary }}</td>
+                    <td>{{ tool.output_tags[:2]|join(' / ') if tool.output_tags else '文件 / 结果' }}</td>
+                    <td>
+                      <div class="portal-table-actions">
+                        {{ tool_macros.pin_form(tool) }}
+                        <a class="portal-open-button" href="{{ tool.route }}">打开</a>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <div class="portal-empty-cell">这个子分组目前还没有网页工具。</div>
+            {% endif %}
+          </section>
+          {% endfor %}
+
+          <div class="tool-search-empty portal-dashboard-panel" data-tool-search-empty hidden>
+            <h3>没有匹配的工具</h3>
+            <p>换一个关键词试试，比如工具名、部门名、输出标签或脚本文件名。</p>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,98 @@
+{% extends 'purchase_contract_base.html' %}
+{% from '_purchase_contract_file_links.html' import file_links, billing_table %}
+
+{% block content %}
+{% if pc_section=='tasks' %}
+{% if pc_reviewer and not pc_historical %}<section class="pc-card"><div class="pc-section-heading"><h2>我的审批</h2><a class="pc-action" href="{{ url_for('purchase_contracts.approvals') }}">查看审批待办（{{ pc.approvals|length }}） →</a></div><p class="helper">下方为本人负责的采购合同和计划；审批待办单独处理。</p>{% with rows=pc.approvals, pc_section='approvals' %}{% include '_purchase_contract_list.html' %}{% endwith %}</section>{% endif %}
+{% if pc.personal_contracts and not pc_historical %}<section class="pc-card"><div class="pc-section-heading"><h2>待我处理的合同</h2><span>{{ pc.personal_contracts|length }} 份</span></div>{% with rows=pc.personal_contracts %}{% include '_purchase_contract_list.html' %}{% endwith %}</section>{% endif %}
+<section class="pc-card" id="tasks"><h2>{{ ('全部历史基线 · 管理员补办' if pc_actor.role=='admin' else '历史基线 · 手动补办') if pc_historical else '个人待办' }}</h2>
+{% if not pc_historical %}<h3>批量生成合同</h3><p class="helper">勾选供应商，可多选或全选。每家供应商生成一份合同，包含本人该供应商的全部待生成明细（不受上方明细分页和搜索影响）。编号留空即可自动生成：ALX＋签订年份后两位＋4 位流水号，例如 ALX260596。同年接续已有最大号，新年份从 0001 开始；批量逐份递增。</p>
+{% if pc_batch_error %}<div class="pc-alert pc-batch-error" role="alert">{{ pc_batch_error }}</div>{% endif %}
+<form id="pc-batch-form" action="{{ url_for('purchase_contracts.generate') }}" method="post">
+<input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="mode" value="batch">
+<div class="pc-inline"><label>统一签订日期<input name="signed_date" type="date" required value="{{ pc_batch.get('signed_date') or pc_today }}"></label><span id="pc-batch-count" aria-live="polite">勾选后按供应商分别生成</span></div>
+<div class="pc-scroll"><table><thead><tr><th><label><input id="pc-batch-all" type="checkbox"> 全选</label></th><th>供应商</th><th>产品明细</th><th>资料检查</th><th>采购合同编号</th></tr></thead><tbody>
+{% for s in pc.supplier_rows %}<tr data-batch-row><td><input type="checkbox" name="supplier" value="{{ s.short }}" aria-label="选择供应商 {{ s.short }}" {% if s.short in pc_batch.get('selected',[]) %}checked{% endif %}></td><td>{{ s.short }}<br><small>{{ s.full or '全称待补充' }}</small></td><td>{{ s.rows }} 条</td><td>{% if s.warning %}<span class="pc-badge pc-warning">{{ s.warning }}</span> <a class="pc-action" href="{{ url_for('purchase_contracts.suppliers',supplier=s.short) if s.full else url_for('purchase_contracts.suppliers',new='1') }}">维护资料</a>{% else %}<span class="pc-badge">可生成</span>{% endif %}</td><td><input name="number:{{ s.short }}" value="{{ pc_batch.get('numbers',{}).get(s.short,'') }}" aria-label="{{ s.short }}的合同编号" maxlength="80" placeholder="留空自动编号（可手填）" data-batch-number></td></tr>
+{% else %}<tr><td colspan="5" class="pc-empty">暂无待生成供应商。</td></tr>{% endfor %}</tbody></table></div>
+<button id="pc-batch-submit" type="submit" {% if not pc.supplier_rows %}disabled{% endif %}>生成所选供应商合同</button><p class="helper">先检查全部所选项目；有问题时本批不生成，保留勾选和已填编号。生成后仍需逐份查阅、确认并送审。</p></form>
+<script src="{{ url_for('static',filename='purchase_contracts_batch.js') }}" defer></script>
+{% endif %}
+{% if not pc_historical %}<hr><h3>计划明细</h3>{% endif %}
+
+<form method="get" class="pc-inline"><input name="q" value="{{ pc_query }}" placeholder="搜索采购员、PO、货号、合同号或供应商"><input type="hidden" name="historical" value="{{ '1' if pc_historical else '0' }}"><button>搜索</button><a class="pc-action" href="{{ url_for('purchase_contracts.home',historical='0' if pc_historical else '1') }}">{{ '返回当前待办' if pc_historical else ('查看全部历史基线并补办' if pc_actor.role=='admin' else '查看历史基线并补办') }}</a></form>
+<p class="helper">{% if pc_historical and pc_actor.role=='admin' %}管理员可查看所有采购员的历史基线。勾选加入待办后，将出现在对应采购员的个人首页；未关联有效账号的记录需先在“上传与配置”中关联。{% else %}首次导入不产生待办。只有明确关联到本人账号的采购计划会显示在这里。{% endif %}重复明细按原表保留。</p>
+<form action="{{ url_for('purchase_contracts.historical') }}" method="post"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><div class="pc-scroll"><table><thead><tr><th>{{ '补办' if pc_historical else '取消补办' }}</th><th>供应商</th><th>销售合同 / PO</th><th>产品编号 / 品名</th><th>数量 / 单价 / 总价</th><th>采购员</th><th>状态</th></tr></thead><tbody>
+{% for p in pc.plans %}{% for r in p.body %}<tr><td>{% if loop.first and (pc_historical or p.can_cancel_historical) %}<input type="checkbox" name="key" value="{{ p.key }}" {% if pc_historical and p.historical_blocked %}disabled{% endif %} aria-label="{{ '选择补办' if pc_historical else '取消补办' }} {{ r['产品编号'] }}">{% endif %}</td><td>{{ p.supplier or '未填供应商' }}</td><td>{{ r['销售合同'] }}<br>{{ r['客户合同'] }}</td><td>{{ r['产品编号'] }}<br>{{ r['中文品名'] }}</td><td>{{ r['合同数量'] }} / {{ r['采购单价'] }} / {{ r['采购总价'] }} {{ r['采购币种'] }}</td><td>{{ p.buyer }}</td><td>{{ pc_labels.get(p.task,p.task) }}{% if pc_historical and p.historical_blocked %}<br><span class="pc-warning">{{ p.historical_blocked }}</span>{% endif %}{% if p.can_open_contract %}<br><a class="pc-action" href="{{ url_for('purchase_contracts.detail',ident=p.contract_id) }}">查看原合同</a>{% endif %}</td></tr>{% endfor %}{% else %}<tr><td colspan="7">暂无计划待办。首次导入只建立历史基线，可通过“查看历史基线并补办”加入需要处理的计划。</td></tr>{% endfor %}</tbody></table></div>{% if pc_historical %}<button>将所选历史计划加入待办</button>{% else %}<button name="action" value="cancel">取消所选历史补办待办</button><p class="helper">仅可取消尚未生成合同、计划未变更的历史补办待办；取消后回到历史基线，可重新补办。</p>{% endif %}</form>
+<p>共 {{ pc.total }} 组，第 {{ pc.page }} 页（每页 100 组）。{% if pc.page>1 %}<a class="pc-action" href="{{ url_for('purchase_contracts.home',page=pc.page-1,q=pc_query,historical='1' if pc_historical else '0') }}">上一页</a>{% endif %} {% if pc.page*100<pc.total %}<a class="pc-action" href="{{ url_for('purchase_contracts.home',page=pc.page+1,q=pc_query,historical='1' if pc_historical else '0') }}">下一页</a>{% endif %}</p>
+</section>
+{% elif pc_section in ['contracts','approvals'] %}
+{% if pc_section=='contracts' and not pc_deleted %}
+{% include '_purchase_contract_board.html' %}
+{% else %}
+{% set list_count = pc.approvals|length if pc_section=='approvals' else (pc.deleted_count if pc_deleted else pc.contract_count) %}
+<section class="pc-card"><div class="pc-section-heading"><div><h2>{{ '我的待办' if pc_section=='approvals' else ('已删除合同' if pc_deleted else '合同进度') }}</h2><p class="helper">{{ '仅显示当前轮到本人审批的合同，点击合同查看全文后通过或退回。' if pc_section=='approvals' else ('管理员可查看全部采购员的合同进度，包括审批、回签、出货、付款和结清；点击合同查看详情。' if pc_actor.role=='admin' else '查看合同当前阶段、采购员和版本，点击合同进入详情。') }}</p></div><span>{{ list_count }} 份</span></div>
+{% if pc_section=='contracts' %}<p><a class="pc-action" href="{{ url_for('purchase_contracts.contracts') }}">全部合同</a> <a class="pc-action" href="{{ url_for('purchase_contracts.contracts',deleted='1') }}">已删除（{{ pc.deleted_count }}）</a></p>{% if pc_deleted %}<p class="helper">已删除合同保留文件及记录。恢复后保持作废状态，不重新占用采购计划；如需重做，请从个人待办使用新合同编号生成。</p>{% endif %}{% endif %}
+<form method="get" class="pc-inline">{% if pc_deleted %}<input type="hidden" name="deleted" value="1">{% endif %}<input name="q" value="{{ pc_query }}" placeholder="搜索合同编号、供应商、采购员或货号" aria-label="搜索合同"><button>搜索</button>{% if pc_query %}<a class="pc-action" href="{{ url_for('purchase_contracts.approvals' if pc_section=='approvals' else 'purchase_contracts.contracts',deleted='1' if pc_deleted else None) }}">清除搜索</a>{% endif %}</form>
+{% with rows=pc.approvals if pc_section=='approvals' else (pc.deleted_contracts if pc_deleted else pc.contracts) %}{% include '_purchase_contract_list.html' %}{% endwith %}
+{% if pc_section=='contracts' and pc_actor.role=='admin' %}<p>共 {{ list_count }} 份，第 {{ pc.page }} 页（每页 {{ pc.contract_limit }} 份）。{% if pc.page>1 %}<a class="pc-action" href="{{ url_for('purchase_contracts.contracts',page=pc.page-1,q=pc_query,deleted='1' if pc_deleted else None) }}">上一页</a>{% endif %} {% if pc.page*pc.contract_limit<list_count %}<a class="pc-action" href="{{ url_for('purchase_contracts.contracts',page=pc.page+1,q=pc_query,deleted='1' if pc_deleted else None) }}">下一页</a>{% endif %}</p>{% elif list_count>300 %}<p class="helper">当前显示最近 300 份，请通过搜索定位更多合同。</p>{% endif %}</section>
+{% endif %}
+{% elif pc_section=='suppliers' %}
+<section class="pc-card" id="contacts"><h2>共享供应商资料</h2><p>简称必须与总表一致；合同使用全称。仅简称、全称、单位地址、供方法人和供方代表必填。供方签订日期自动使用生成合同当天（北京时间）；其余资料可稍后补充。所有采购人员共用同一份资料，保存后供后续生成合同使用；已生成合同保留原资料快照。</p><p><a class="pc-action" href="{{ url_for('purchase_contracts.download_contacts') }}">下载共享维护表（含总表全部供应商简称）</a></p><form action="{{ url_for('purchase_contracts.import_contacts') }}" method="post" enctype="multipart/form-data" class="pc-inline"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="library_revision" value="{{ pc.contacts_revision }}"><input type="file" name="file" accept=".xlsx" required><button>导入填写好的维护表</button></form>
+<form method="get" class="pc-inline"><input name="q" value="{{ pc_query }}" placeholder="搜索供应商简称或全称" aria-label="搜索供应商"><button>搜索</button><a class="pc-link-button" href="{{ url_for('purchase_contracts.suppliers',new='1') }}">新增供应商</a></form>
+<div class="pc-scroll"><table><thead><tr><th>供应商简称</th><th>供应商全称</th><th>联系人</th><th>资料状态</th><th>操作</th></tr></thead><tbody>{% for c in pc.contacts if not pc_query or pc_query.lower() in (c.short ~ c.full).lower() %}<tr><td>{{ c.short }}</td><td>{{ c.full or '待填写' }}</td><td>{{ c.representative or '待填写' }}</td><td>{% if c._conflicts %}<span class="pc-badge pc-warning">旧资料待核对</span>{% else %}<span class="pc-badge">已共享</span>{% endif %}</td><td><a class="pc-action" href="{{ url_for('purchase_contracts.suppliers',supplier=c.short) }}#supplier-edit">查看 / 编辑</a></td></tr>{% else %}<tr><td colspan="5" class="pc-empty">暂无匹配资料，可新增或导入维护表。</td></tr>{% endfor %}</tbody></table></div>
+{% if pc_selected or request.args.get('new')=='1' %}<div id="supplier-edit"><h3>{{ '编辑：' ~ pc_selected.short if pc_selected else '新增供应商' }}</h3>{% if pc_selected.get('_conflicts') %}<p class="pc-alert">旧资料存在不同填写：{{ pc_selected._conflicts|join('、') }}。冲突字段已留空，请核对后填写并保存；此前各人的记录会保留。</p><ul>{% for field,values in pc_selected._conflict_values.items() %}<li>{{ field }}：{{ values|join(' / ') }}</li>{% endfor %}</ul>{% endif %}
+<form action="{{ url_for('purchase_contracts.save_contact') }}" method="post" class="pc-grid"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="contact_revision" value="{{ pc_selected.get('_revision',pc.empty_revision) }}">{% for key,label in pc_fields.items() if key not in ['merchandiser','merchandiser_email','buyer_email'] %}<label>{{ label }}{% if key in pc_required_fields %}（必填）{% endif %}<input name="{{ key }}" value="{{ pc_today if key=='supplier_signed_date' else pc_selected.get(key,'') }}" {% if key in pc_required_fields %}required{% endif %} {% if key=='supplier_signed_date' %}type="date" readonly{% endif %} {% if key=='short' and pc_selected %}readonly{% endif %} maxlength="1000"></label>{% endfor %}<button>保存共享资料</button><a class="pc-action" href="{{ url_for('purchase_contracts.suppliers') }}">返回资料列表</a></form>{% if pc_selected %}<h3>开票资料附件（共享留档）</h3>{{ billing_table(pc_selected.documents, '暂无开票资料。') }}<form method="post" enctype="multipart/form-data" action="{{ url_for('purchase_contracts.supplier_document') }}"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="supplier" value="{{ pc_selected.short }}"><input type="hidden" name="contact_revision" value="{{ pc_selected._revision }}"><input type="file" name="file" accept=".pdf,.xlsx,.png,.jpg,.jpeg" required><button>上传开票资料</button></form>{% endif %}</div>{% endif %}</section>
+{% elif pc_section=='setup' %}
+<section class="pc-card" id="setup"><h2>总表上传与流程配置</h2>{% if pc.latest_import %}<p>最近导入：{{ pc.latest_import.created }}</p>{% else %}<p>尚未建立计划基线。</p>{% endif %}
+{% if pc_actor.id == pc.settings.uploader_id %}<form action="{{ url_for('purchase_contracts.import_plan') }}" method="post" enctype="multipart/form-data" class="pc-inline"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="file" name="file" accept=".xlsx" required><button>上传完整总表并更新计划库</button></form><p>请上传完整总表；新表中不存在的记录会标记为已移除，已生成合同保留快照并提示变化。</p>{% else %}<p>仅指定的总表上传人可上传；未指定时此功能保持关闭。</p>{% endif %}
+{% if pc_actor.role=='admin' %}<form action="{{ url_for('purchase_contracts.configure') }}" method="post" class="pc-grid"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="config_revision" value="{{ pc.config_revision }}">{% for key,label in [('uploader_id','固定总表上传人'),('reviewer1_id','许恒亮账号'),('reviewer2_id','严正账号'),('reviewer3_id','张颖春账号'),('finance_id','李珊珊财务账号')] %}<label>{{ label }}<select name="{{ key }}"><option value="0">待确认</option>{% for u in pc_users %}{% if key=='uploader_id' or u.display_name=={'reviewer1_id':'许恒亮','reviewer2_id':'严正','reviewer3_id':'张颖春','finance_id':'李珊珊'}.get(key) %}<option value="{{ u.id }}" {% if pc.settings.get(key)==u.id %}selected{% endif %}>{{ u.display_name }}（{{ u.username }}）</option>{% endif %}{% endfor %}</select></label>{% endfor %}
+{% for name in pc.plan_buyers %}<label>总表采购员：{{ name or '未填写（需修正总表）' }}<select name="buyer:{{ name }}"><option value="0">待关联账号</option>{% for u in pc_users %}<option value="{{ u.id }}" {% if pc.settings.buyers.get(name)==u.id %}selected{% endif %}>{{ u.display_name }}（{{ u.username }}）</option>{% endfor %}</select></label>{% endfor %}{% for u in pc_users %}<label>{{ u.display_name }} · 流程邮箱<input type="email" name="email:{{ u.id }}" value="{{ pc.settings.get('emails',{}).get(u.id|string,'') }}" placeholder="明确填写，不按姓名推测"></label>{% endfor %}<button>保存人员及邮箱对应</button></form>{% endif %}
+{% if pc.sources %}<details><summary>完整原表存档（最近 20 份）</summary><div class="pc-scroll">
+<table class="pc-contract-list">
+<thead><tr><th scope="col">原表版本</th><th scope="col">归档时间</th><th scope="col">操作</th></tr></thead>
+<tbody>
+{% for src in pc.sources %}<tr><td>原表版本 {{ src.id }}</td><td>{{ src.created }}</td><td><a class="pc-action" href="{{ url_for('purchase_contracts.file',ident=src.file_id) }}">下载原表</a></td></tr>{% endfor %}
+</tbody>
+</table>
+</div></details>{% endif %}{% if not pc.source_archived %}<p class="pc-alert">历史导入缺少完整原表存档，请上传负责人重新上传完整总表。相同内容仅补存原表，不重复建待办。</p>{% endif %}
+{% if pc_actor.role=='admin' %}<details><summary>印章配置</summary><p>使用透明 PNG；坐标从 PDF 页面左上角计算，单位毫米。请按实际合同版式填写。未配置时停在“待配置印章”。</p><form method="post" enctype="multipart/form-data" action="{{ url_for('purchase_contracts.stamp') }}" class="pc-grid"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="config_revision" value="{{ pc.config_revision }}"><label>印章 PNG<input type="file" name="file" accept=".png" {{ 'required' if not pc.settings.get('stamp') }}></label>{% for key,label in [('pages','页码（last / all / 1,2）'),('x','距左边毫米'),('y','距上边毫米'),('width','宽度毫米'),('height','高度毫米')] %}<label>{{ label }}<input name="{{ key }}" value="{{ pc.settings.get('stamp',{}).get(key,'') }}" required></label>{% endfor %}<button>保存印章配置</button></form></details>{% endif %}
+{% if pc_actor.role=='admin' %}
+<details>
+  <summary>企业微信通知配置</summary>
+  {% set window=pc.worker.get('企微投递窗口',{}) %}
+  {% set channel=window.get('channel') %}
+  <p><strong>发送方式</strong> ·
+    {% if channel=='group' %}群机器人，在采购群内 @ 本次处理人
+    {% elif channel=='personal' %}个人应用，向本次处理人发送卡片
+    {% else %}等待维护人配置发送渠道。{% endif %}
+  </p>
+  <p>按工具站账号填写企业通讯录 UserID。使用群机器人时，请核对处理人已加入目标采购群，群成员都能看到通知。</p>
+  <form method="post" action="{{ url_for('purchase_contracts.wecom_configure') }}" class="pc-grid" data-wecom-config>
+    <label>载入本机预配名单
+      <input type="file" accept=".json,application/json" data-wecom-roster-file aria-describedby="pc-wecom-roster-help">
+    </label>
+    <p id="pc-wecom-roster-help" class="helper">选择 JSON 名单后，按完整姓名预填唯一匹配的空白账号。核对后点击“保存企微配置”。</p>
+    <p data-wecom-roster-status role="status" aria-live="polite"></p>
+    <input type="hidden" name="csrf_token" value="{{ pc_csrf }}">
+    <input type="hidden" name="config_revision" value="{{ pc.config_revision }}">
+    {% for u in pc_users %}
+    <label>{{ u.display_name }}（{{ u.username }}） · 企微 UserID
+      <input name="wecom:{{ u.id }}" data-wecom-account-name="{{ u.display_name }}" value="{{ pc.settings.get('wecom_bindings',{}).get(u.id|string,'') }}" autocomplete="off">
+    </label>
+    {% endfor %}
+    <label><input type="checkbox" name="wecom_enabled" value="yes" {% if pc.settings.get('wecom_enabled') %}checked{% endif %}>登记并允许发送新的企微通知</label>
+    <button>保存企微配置</button>
+  </form>
+  <p class="helper">切换开关会取消旧的待发通知。后台就绪后，再开启并提交新业务。</p>
+</details>
+<script src="{{ url_for('static',filename='purchase_contract_wecom_roster.js') }}" defer></script>
+{% endif %}
+<p>钉钉采购审批群与 it 邮箱后台任务需要独立配置。未配置时不发送真实通知或邮件。</p>{% for key,value in pc.worker.items() %}<p>{{ key }}：{{ value.get('message',value.get('at','')) }}</p>{% endfor %}</section>{% endif %}
+{% include '_purchase_contract_queues.html' %}{% if pc_section in ['contracts','tasks','approvals'] %}
+<dialog class="pc-progress-dialog" aria-labelledby="pc-progress-title">
+  <header><h2 id="pc-progress-title">合同全流程</h2><form method="dialog"><button aria-label="关闭流程">关闭</button></form></header>
+  <div data-progress-content aria-live="polite"></div>
+</dialog>
+<script src="{{ url_for('static',filename='purchase_contract_progress.js') }}" defer></script>
+{% endif %}
+{% endblock %}

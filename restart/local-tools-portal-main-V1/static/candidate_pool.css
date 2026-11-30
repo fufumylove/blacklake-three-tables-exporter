@@ -1,0 +1,158 @@
+.candidate-pagination-controls,
+.candidate-pagination-actions,
+.candidate-page-jump-form,
+.candidate-page-size-form {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.candidate-pagination-actions {
+  flex-wrap: wrap;
+}
+
+.candidate-page-jump-form {
+  min-height: 34px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.candidate-page-jump-input {
+  width: 64px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  background: var(--surface-panel);
+  font: inherit;
+  text-align: center;
+}
+
+.candidate-page-jump-input:focus-visible {
+  outline: 3px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.candidate-page-jump-submit {
+  min-height: 34px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.candidate-page-size-select {
+  min-width: 112px;
+  min-height: 34px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  background: var(--surface-panel);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.candidate-page-size-select:focus-visible {
+  outline: 3px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.candidate-page-size-submit {
+  min-height: 34px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+/* Candidate images should show the complete source with comfortable whitespace. */
+.candidate-pool-page .candidate-card-image,
+.candidate-pool-page .candidate-detail-images a {
+  position: relative;
+  padding: 12px;
+}
+
+.candidate-pool-page .candidate-source-badge {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  left: 18px;
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100% - 36px);
+  min-height: 28px;
+  padding: 4px 9px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(20, 31, 45, 0.82);
+  box-shadow: 0 3px 10px rgba(20, 31, 45, 0.16);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+}
+
+.candidate-pool-page .candidate-source-list-detailed span {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  white-space: normal;
+}
+
+.candidate-pool-page .candidate-source-list-detailed strong,
+.candidate-pool-page .candidate-source-list-detailed small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.candidate-pool-page .candidate-source-list-detailed small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.candidate-pool-page .candidate-card-image img {
+  position: absolute;
+  inset: 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  object-fit: contain;
+  object-position: center;
+}
+
+.candidate-pool-page .candidate-card-image:hover img {
+  transform: none;
+}
+
+.candidate-pool-page .candidate-detail-images img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+  object-position: center;
+}
+
+@media (max-width: 760px) {
+  .candidate-pagination-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .candidate-pagination-actions {
+    justify-content: flex-start;
+  }
+
+  .candidate-page-jump-form,
+  .candidate-page-size-form {
+    justify-content: flex-start;
+  }
+}

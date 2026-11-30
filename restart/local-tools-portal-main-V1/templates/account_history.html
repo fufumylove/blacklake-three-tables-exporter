@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>我的记录 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body class="employee-page account-history-page">
+    <div class="page-shell employee-shell">
+      {% include "_auth_bar.html" %}
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <header class="employee-page-header">
+        <div>
+          <p class="breadcrumb-line"><a class="back-link" href="{{ url_for('index') }}">首页</a><span>/</span><span>我的记录</span></p>
+          <h1>我的记录</h1>
+          <p>上传原件、生成文件和 AI 问答都会按账号留在这里。</p>
+        </div>
+        <div class="employee-header-actions">
+          <a class="employee-icon-link" href="{{ url_for('account_workbench') }}"><i data-lucide="layout-dashboard"></i><span>我的工作台</span></a>
+          {% if auth_is_admin %}
+          <a class="employee-icon-link" href="{{ url_for('admin_users') }}"><i data-lucide="shield-check"></i><span>管理员后台</span></a>
+          {% endif %}
+        </div>
+      </header>
+
+      <section class="employee-metric-grid">
+        <article><span>历史结果</span><strong>{{ generated_files|length }}</strong></article>
+        <article><span>上传原件</span><strong>{{ uploads|length }}</strong></article>
+        <article><span>AI 记录</span><strong>{{ ai_events|length }}</strong></article>
+        <article><span>账号</span><strong>{{ auth_user.username }}</strong></article>
+      </section>
+
+      <main class="employee-history-grid">
+        <section class="employee-panel">
+          <div class="employee-panel-head">
+            <div>
+              <p class="panel-label">OUTPUTS</p>
+              <h2>历史结果文件</h2>
+            </div>
+          </div>
+          <div class="employee-table-wrap">
+            <table class="employee-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>工具</th>
+                  <th>文件名</th>
+                  <th>大小</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if generated_files %}
+                  {% for item in generated_files %}
+                  <tr>
+                    <td>{{ item.created_at|datetime_human }}</td>
+                    <td>{{ item.tool_name or item.tool_key }}</td>
+                    <td>{{ item.output_name }}</td>
+                    <td>{{ item.size_bytes|file_size }}</td>
+                    <td><a class="employee-table-action" href="{{ url_for('account_generated_download', file_id=item.id) }}">重新下载</a></td>
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr><td colspan="5">还没有历史结果文件。</td></tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="employee-panel">
+          <div class="employee-panel-head">
+            <div>
+              <p class="panel-label">UPLOADS</p>
+              <h2>上传原件</h2>
+            </div>
+          </div>
+          <div class="employee-table-wrap">
+            <table class="employee-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>工具</th>
+                  <th>字段</th>
+                  <th>原文件名</th>
+                  <th>大小</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if uploads %}
+                  {% for item in uploads %}
+                  <tr>
+                    <td>{{ item.created_at|datetime_human }}</td>
+                    <td>{{ item.tool_name or item.tool_key }}</td>
+                    <td>{{ item.field_name }}</td>
+                    <td>{{ item.original_name }}</td>
+                    <td>{{ item.size_bytes|file_size }}</td>
+                    <td><a class="employee-table-action" href="{{ url_for('account_upload_download', upload_id=item.id) }}">下载原件</a></td>
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr><td colspan="6">还没有上传原件记录。</td></tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="employee-panel">
+          <div class="employee-panel-head">
+            <div>
+              <p class="panel-label">AI HISTORY</p>
+              <h2>AI 问答记录</h2>
+            </div>
+            <a class="employee-ghost-button" href="{{ url_for('tool_page', tool_id='assistant') }}"><i data-lucide="bot"></i><span>继续提问</span></a>
+          </div>
+          <div class="employee-ai-history-list">
+            {% if ai_events %}
+              {% for item in ai_events %}
+              <article>
+                <div>
+                  <strong>{{ item.channel }}</strong>
+                  <span>{{ item.created_at|datetime_human }} · {{ item.model or '本地推荐模式' }}</span>
+                </div>
+                <p><b>提问</b>{{ item.prompt_text }}</p>
+                <p><b>回答</b>{{ item.answer_text }}</p>
+              </article>
+              {% endfor %}
+            {% else %}
+              <div class="employee-empty-state">
+                <i data-lucide="bot"></i>
+                <strong>还没有 AI 记录</strong>
+                <span>使用 AI 问答后，这里会自动出现记录。</span>
+              </div>
+            {% endif %}
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

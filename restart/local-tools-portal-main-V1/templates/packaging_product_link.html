@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>关联产品 · 包装设计稿</title>
+  {% include '_favicon.html' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    body{margin:0;background:#f5f6f8;color:#202b3b;font-family:system-ui,sans-serif}main{max-width:960px;margin:32px auto;padding:0 20px 40px}h1{font-size:24px}article,section{background:white;border:1px solid #e1e5eb;border-radius:14px;padding:20px;margin:18px 0}form.search{display:flex;gap:12px}input[type=search]{flex:1;min-width:0;padding:12px;border:1px solid #ccd3dc;border-radius:8px}button{padding:10px 16px;background:#2464d6;color:white;border:0;border-radius:8px;cursor:pointer}a{color:#245fc4}p{line-height:1.6}dl{display:grid;grid-template-columns:140px 1fr;gap:10px}dt{color:#637083}dd{margin:0;overflow-wrap:anywhere}.note{color:#637083}.error{color:#a63535}.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.results article{margin:0}.results h2{font-size:18px}@media(max-width:640px){main{margin:20px auto;padding:0 12px 30px}.results{grid-template-columns:1fr}dl{grid-template-columns:110px 1fr}form.search{flex-wrap:wrap}h1{font-size:22px}}
+  </style>
+</head>
+<body><main>
+  <a href="{{ url_for('packaging_approval_project_detail', project_id=project.id) }}">← 返回稿件详情</a>
+  <h1>为“{{ project.title }}”关联产品</h1>
+  <p>搜索畅想产品资料，核对后手动确认。这条关联将用于检查稿件里的编号、名称、规格和条码。一个项目关联一个产品；含多款产品的稿件仍需用包装基准表逐款核对。</p>
+  {% for message in get_flashed_messages() %}<section role="status">{{ message }}</section>{% endfor %}
+  {% if association %}
+  <section><strong>当前已关联产品</strong>
+    <p>{{ association.product.fields.CHNItemName or association.product.fields.ENGItemName }} · 产品编号 {{ association.product.fields.ItemNo }}{% if association.product.fields.khcpbh %} · 客户产品编号 {{ association.product.fields.khcpbh }}{% endif %}</p>
+    <p class="note">模块：{{ association.module }} · 记录：{{ association.rid }}</p>
+    <p class="note">更改关联后需要重新预审；原有预审结果保留当时使用的资料。</p>
+    <form action="{{ url_for('packaging_product_link', project_id=project.id) }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="linked_at" value="{{ association.linked_at }}">
+      <input type="hidden" name="action" value="unlink"><button type="submit">解除关联</button>
+    </form>
+  </section>
+  {% endif %}
+  <section>
+    <form class="search" method="get" action="{{ url_for('packaging_product_search', project_id=project.id) }}">
+      <input type="search" name="q" value="{{ query }}" minlength="2" maxlength="100" required aria-label="产品编号、客户产品编号、条码或名称" placeholder="输入产品编号、客户产品编号、条码或名称">
+      <button type="submit">搜索产品</button>
+    </form>
+    <p class="note">搜索的是镜像已发布资料，未实时查询畅想。不会按相似度自动选择产品。</p>
+  </section>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>
+  {% elif query and not result.available %}<p>产品镜像当前未发布，暂时无法关联。</p>
+  {% elif query and not result.results %}<p>没有找到产品。请用其他已知编号或名称查找，不要仅依赖稿件中可能输错的编号。</p>{% endif %}
+  {% if result.truncated %}<p>结果超过 20 条，仅显示前 20 条，请缩小搜索范围。</p>{% endif %}
+  <div class="results">
+    {% for product in result.results %}
+    <article>
+      <h2>{{ product.fields.CHNItemName or product.fields.ENGItemName or '未命名产品' }}</h2>
+      <dl>{% for field in product.field_rows %}<dt>{{ field.label }}</dt><dd>{{ field.value or '未提供' }}</dd>{% endfor %}</dl>
+      <p class="note">来源：畅想镜像 · {{ product.module }}<br>镜像发布时间：{{ product.synced_label }}（北京时间）</p>
+      <form action="{{ url_for('packaging_product_link', project_id=project.id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="linked_at" value="{{ association.linked_at if association else 0 }}">
+        <input type="hidden" name="generation_id" value="{{ product.generation_id }}"><input type="hidden" name="module" value="{{ product.module }}"><input type="hidden" name="rid" value="{{ product.rid }}">
+        <button type="submit">确认关联此产品</button>
+      </form>
+    </article>
+    {% endfor %}
+  </div>
+</main></body></html>

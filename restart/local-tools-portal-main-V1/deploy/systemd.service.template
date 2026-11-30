@@ -1,0 +1,17 @@
+[Unit]
+Description=__SERVICE_TITLE__
+After=network.target
+
+[Service]
+Type=simple
+User=__APP_USER__
+Group=__APP_GROUP__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__ENV_FILE__
+UMask=0077
+ExecStart=__APP_DIR__/.venv/bin/gunicorn --config __APP_DIR__/deploy/gunicorn.conf.py wsgi:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

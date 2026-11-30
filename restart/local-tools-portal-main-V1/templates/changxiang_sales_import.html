@@ -1,0 +1,194 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">SALES WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        {% if auth_can_access_tool('changxiang_customer_map') or auth_can_access_tool('changxiang_target_map') %}<div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">基础维护状态</p>
+          <div class="stats-chip-row">
+            {% if auth_can_access_tool('changxiang_customer_map') %}<span class="status-chip status-ready">客户 {{ changxiang_sales_import.customer_stats.total }}</span>{% endif %}
+            {% if auth_can_access_tool('changxiang_target_map') %}<span class="status-chip status-support">Target {{ changxiang_sales_import.target_stats.total }}</span>{% endif %}
+          </div>
+          <p class="helper helper-spaced">
+            {% if auth_can_access_tool('changxiang_customer_map') %}客户信息更新于 {{ changxiang_sales_import.customer_stats.updated_at }}{% endif %}
+            {% if auth_can_access_tool('changxiang_customer_map') and auth_can_access_tool('changxiang_target_map') %}；{% endif %}
+            {% if auth_can_access_tool('changxiang_target_map') %}Target 编号更新于 {{ changxiang_sales_import.target_stats.updated_at }}{% endif %}。
+          </p>
+          <div class="detail-badge-row detail-badge-row-inline">
+            {% if auth_can_access_tool('changxiang_customer_map') %}<a class="tool-link" href="{{ changxiang_sales_import.customer_map_route }}"><i class="button-icon" data-lucide="users"></i><span>客户信息维护</span></a>{% endif %}
+            {% if auth_can_access_tool('changxiang_target_map') %}<a class="tool-link ghost-link" href="{{ changxiang_sales_import.target_map_route }}"><i class="button-icon" data-lucide="table"></i><span>Target 编号维护</span></a>{% endif %}
+          </div>
+        </div>{% endif %}
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}" href="{{ nav_tool.route }}">
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy"><i class="sidebar-icon" data-lucide="wrench"></i><strong>{{ nav_tool.name }}</strong><small>{{ nav_tool.status }}</small></span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Changxiang Sales Import Builder</p>
+            <h2>{{ tool.name }}</h2>
+            <p>先生成待填写表，人工补完销售合同编号后再次上传；已匹配 Target 的产品输出双编号，未匹配产品保留单编号。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}<span>{{ tag }}</span>{% endfor %}
+          </div>
+
+          {% if auth_can_access_tool('changxiang_customer_map') or auth_can_access_tool('changxiang_target_map') %}<section class="paired-workflow-shell">
+            <div class="paired-workflow-head">
+              <div>
+                <p class="panel-label">联动维护</p>
+                <h3>客户维护决定第一步，Target 维护决定编号格式</h3>
+                <p class="helper">客户匹配缺失会拦截第一步；Target 原单自带的 KMART/VPC 对照会自动补充维护表，已有不同关系不会自动覆盖。</p>
+              </div>
+            </div>
+            <div class="paired-workflow-grid">
+              {% if auth_can_access_tool('changxiang_customer_map') %}<a class="paired-tool-card" href="{{ changxiang_sales_import.customer_map_route }}">
+                <span class="paired-tool-index">01</span>
+                <div class="paired-tool-copy"><strong>客户信息维护</strong><p>维护客户名称和客户编码，可直接上传畅想客户列表。</p><small>当前 {{ changxiang_sales_import.customer_stats.total }} 条</small></div>
+              </a>{% endif %}
+              {% if auth_can_access_tool('changxiang_target_map') %}<a class="paired-tool-card" href="{{ changxiang_sales_import.target_map_route }}">
+                <span class="paired-tool-index">02</span>
+                <div class="paired-tool-copy"><strong>Target 编号维护</strong><p>维护 KMART 与 Target 产品编号关系。</p><small>当前 {{ changxiang_sales_import.target_stats.total }} 条</small></div>
+              </a>{% endif %}
+            </div>
+          </section>{% endif %}
+
+          {% if changxiang_sales_import.notice %}
+          {% set notice = changxiang_sales_import.notice %}
+          <section class="supplier-conflict-alert" role="alert">
+            <h3>{{ notice.title }}</h3>
+            <p>{{ notice.message }}</p>
+            {% if notice.kind == 'missing_customer' %}
+              <div class="mini-tags">{% for key in notice.customer_keys %}<span>{{ key }}</span>{% endfor %}</div>
+              {% if auth_can_access_tool('changxiang_customer_map') %}<div class="editor-actions"><a class="tool-link" href="{{ changxiang_sales_import.customer_map_route }}"><i class="button-icon" data-lucide="users"></i><span>前往客户信息维护</span></a></div>{% endif %}
+            {% elif notice.kind == 'missing_target' %}
+              <div class="stats-chip-row">
+                <span class="status-chip status-host">缺失 {{ notice.missing_key_count }} 个编号</span>
+                <span class="status-chip status-support">影响 {{ notice.affected_row_count }} 行</span>
+                <span class="status-chip status-support">数量 {{ notice.total_quantity|blank_if_zero }}</span>
+              </div>
+              <div class="table-editor-shell">
+                <table class="editor-table">
+                  <thead><tr><th>KMART 产品编号</th><th>影响行数</th><th>客户合同</th><th>合同数量</th></tr></thead>
+                  <tbody>
+                    {% for row in notice.rows %}
+                    <tr><td>{{ row.kmart_keycode }}</td><td>{{ row.row_count }}</td><td>{{ row.customer_contracts|join('、') }}</td><td>{{ row.total_quantity|blank_if_zero }}</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+              {% if notice.truncated %}<p class="helper">页面仅展示前 50 个缺失编号。</p>{% endif %}
+              {% if auth_can_access_tool('changxiang_target_map') %}<div class="editor-actions"><a class="tool-link" href="{{ changxiang_sales_import.target_map_route }}"><i class="button-icon" data-lucide="table"></i><span>前往 Target 编号维护</span></a></div>{% endif %}
+            {% elif notice.kind == 'target_auto_update' %}
+              <div class="stats-chip-row">
+                <span class="status-chip status-host">新增 {{ notice.added_count }} 条</span>
+                <span class="status-chip status-support">已有 {{ notice.unchanged_count }} 条</span>
+                <span class="status-chip status-support">冲突未覆盖 {{ notice.conflict_count }} 条</span>
+                <span class="status-chip status-support">当前共 {{ notice.total_count }} 条</span>
+              </div>
+              {% if notice.conflicts %}
+              <div class="rule-list workflow-note-list">
+                {% for conflict in notice.conflicts %}<p>{{ conflict }}</p>{% endfor %}
+              </div>
+              {% if notice.conflicts_truncated %}<p class="helper">页面仅展示前 20 条冲突。</p>{% endif %}
+              {% endif %}
+              {% if auth_can_access_tool('changxiang_target_map') %}<div class="editor-actions"><a class="tool-link" href="{{ changxiang_sales_import.target_map_route }}"><i class="button-icon" data-lucide="table"></i><span>查看 Target 编号维护</span></a></div>{% endif %}
+            {% endif %}
+          </section>
+          {% endif %}
+
+          <div class="workflow-stack">
+            <section class="workflow-card">
+              <div class="workflow-head">
+                <span class="workflow-step">STEP 1</span>
+                <div><h3>生成待填写销售合同编号的 Excel</h3><p>上传 Vendor Purchase Orders 或 Target Lynx 新订单，系统会自动识别格式并生成“销售合同”和“产品资料”两个工作表。</p></div>
+              </div>
+              <div class="rule-list workflow-note-list">
+                <p><strong>人工填写：</strong>下载后只需要填写“销售合同”工作表黄色的“销售合同”列。</p>
+                <p><strong>缺失拦截：</strong>发现新的客户名称时不会生成，请先去客户信息维护页补齐。</p>
+                <p><strong>Target 规则：</strong>合同日期取原始 Excel 创建日期；西哈努克港订单归入 KH 客户；源表 KMART/VPC 对照会随文件保留，并自动补充到 Target 编号维护。</p>
+                <p><strong>安全规则：</strong>只自动新增缺失的 KMART 编号；已有不同关系和重复 Target 对应不会静默覆盖。</p>
+              </div>
+              <form class="tool-form" action="{{ tool.run_route }}" method="post" enctype="multipart/form-data">
+                <label class="upload-surface">
+                  <span class="upload-title">Vendor Purchase Orders / Target Lynx 原始订单表</span>
+                  <span class="upload-tip">请选择 `.xlsx` 文件。支持 Customer Name / PO No. 格式，也支持 PO_NO / FF_DATE / KMART_KEYCODE / VPC_CASE_PACK_ID 格式。</span>
+                  <input class="file-input" type="file" name="source_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+                </label>
+                <button class="tool-button" type="submit"><i class="button-icon" data-lucide="file-output"></i><span>生成待填写 Excel</span></button>
+              </form>
+            </section>
+
+            <section class="workflow-card">
+              <div class="workflow-head">
+                <span class="workflow-step">STEP 2</span>
+                <div><h3>上传填写后的 Excel，生成最终结果</h3><p>系统重新校验每个客户合同的销售合同编号；Target 源表自带 VPC 编号时优先使用，否则读取维护表，仍未匹配则保留单编号。</p></div>
+              </div>
+              <div class="rule-list workflow-note-list">
+                <p><strong>销售合同：</strong>必须全部填写；同一编号不能对应不同客户合同。</p>
+                <p><strong>Target 编号：</strong>匹配到时追加在 KMART 编号后；未匹配时保留 KMART 单编号，继续生成。</p>
+              </div>
+              <form class="tool-form" action="{{ changxiang_sales_import.stage_two_route }}" method="post" enctype="multipart/form-data">
+                <label class="upload-surface">
+                  <span class="upload-title">已填写销售合同编号的第一步 Excel</span>
+                  <span class="upload-tip">请保留“销售合同”和“产品资料”的表头及隐藏辅助列，只填写黄色销售合同编号。</span>
+                  <input class="file-input" type="file" name="stage_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+                </label>
+                <button class="tool-button" type="submit"><i class="button-icon" data-lucide="check-circle"></i><span>校验并生成最终 Excel</span></button>
+              </form>
+            </section>
+          </div>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary"><div><p class="panel-label">使用说明</p><h3>展开查看输入、输出和注意事项</h3></div><span class="directory-toggle-chip" aria-hidden="true"></span></summary>
+            <div class="usage-grid">
+              <article class="usage-block"><strong>适合做什么</strong><p>{{ tool_usage.scene }}</p></article>
+              <article class="usage-block"><strong>输入要求</strong><ul class="usage-list">{% for item in tool_usage.inputs %}<li>{{ item }}</li>{% endfor %}</ul></article>
+              <article class="usage-block"><strong>使用步骤</strong><ol class="usage-list usage-list-number">{% for item in tool_usage.steps %}<li>{{ item }}</li>{% endfor %}</ol></article>
+              <article class="usage-block"><strong>输出结果</strong><ul class="usage-list">{% for item in tool_usage.outputs %}<li>{{ item }}</li>{% endfor %}</ul></article>
+              {% if tool_usage.notes %}<article class="usage-block usage-block-wide"><strong>补充说明</strong><ul class="usage-list">{% for item in tool_usage.notes %}<li>{{ item }}</li>{% endfor %}</ul></article>{% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

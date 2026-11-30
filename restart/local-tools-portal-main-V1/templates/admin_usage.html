@@ -1,0 +1,624 @@
+{% macro render_admin_pagination(pagination, label) -%}
+{% if pagination.total_pages > 1 %}
+<nav class="admin-pagination" aria-label="{{ label }}分页">
+  <span class="admin-pagination-summary">第 {{ pagination.page }} / {{ pagination.total_pages }} 页，共 {{ pagination.total }} 条</span>
+  <div class="admin-pagination-links">
+    {% if pagination.has_prev %}
+    <a class="tool-link ghost-link" href="{{ pagination.prev_url }}">上一页</a>
+    {% else %}
+    <span class="tool-link ghost-link is-disabled">上一页</span>
+    {% endif %}
+    {% if pagination.show_first %}
+    <a class="tool-link ghost-link" href="{{ pagination.first_url }}">1</a>
+    {% endif %}
+    {% if pagination.show_first_gap %}
+    <span class="admin-pagination-gap">...</span>
+    {% endif %}
+    {% for page_item in pagination.page_items %}
+    <a class="tool-link ghost-link {% if page_item.number == pagination.page %}is-active{% endif %}" href="{{ page_item.url }}">{{ page_item.number }}</a>
+    {% endfor %}
+    {% if pagination.show_last_gap %}
+    <span class="admin-pagination-gap">...</span>
+    {% endif %}
+    {% if pagination.show_last %}
+    <a class="tool-link ghost-link" href="{{ pagination.last_url }}">{{ pagination.total_pages }}</a>
+    {% endif %}
+    {% if pagination.has_next %}
+    <a class="tool-link ghost-link" href="{{ pagination.next_url }}">下一页</a>
+    {% else %}
+    <span class="tool-link ghost-link is-disabled">下一页</span>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}
+{%- endmacro %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>工具用量 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260914-run-diagnostics-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260914-run-diagnostics-1') }}" defer></script>
+  </head>
+  <body class="admin-console-page" data-admin-usage-preference-scope="{{ g.auth_user.id if g.auth_user else 'anonymous' }}">
+    <div class="page-shell">
+      {% include "_admin_nav.html" %}
+
+      <section class="auth-card auth-card-wide admin-console-card">
+        <div class="admin-page-header">
+          <div class="admin-page-title">
+            <p class="panel-label">USAGE ANALYTICS</p>
+            <h1>工具用量</h1>
+            <p class="directory-copy">这里看整体运行、成功率、失败记录和最近使用用户；错误摘要已去掉敏感路径类信息。</p>
+          </div>
+          <div class="admin-header-stack">
+            <div class="admin-summary-row">
+              <article class="admin-metric">
+                <span>总运行次数</span>
+                <strong>{{ usage_metrics.total_runs }}</strong>
+                <small>最近日志样本</small>
+              </article>
+              <article class="admin-metric">
+                <span>成功率</span>
+                <strong>{{ usage_metrics.success_rate }}%</strong>
+                <small>成功 / 总次数</small>
+              </article>
+              <article class="admin-metric">
+                <span>失败次数</span>
+                <strong>{{ usage_metrics.failed_runs }}</strong>
+                <small>最近失败：{{ usage_metrics.recent_failed_at|datetime_human }}</small>
+              </article>
+            </div>
+            <div class="admin-usage-dingtalk-actions">
+              <a class="tool-link primary-link" href="{{ dingtalk_usage_dashboard.route }}" target="_blank" rel="noreferrer">
+                <i data-lucide="panel-top-open"></i>
+                打开钉钉看板
+              </a>
+              <form action="{{ dingtalk_usage_dashboard.send_route }}" method="post">
+                <button class="tool-link ghost-link" type="submit" {% if not dingtalk_usage_dashboard.bot_ready %}disabled{% endif %}>
+                  <i data-lucide="send"></i>
+                  推送到钉钉
+                </button>
+              </form>
+              <span class="admin-usage-dingtalk-status">{{ dingtalk_usage_dashboard.status_label }} · 已推送 {{ dingtalk_usage_dashboard.log_count }} 次</span>
+            </div>
+          </div>
+        </div>
+
+        <section
+          class="admin-panel admin-site-analytics-panel"
+          aria-labelledby="admin-site-analytics-title"
+          data-admin-usage-collapsible
+          data-admin-usage-collapse-key="action-site-analytics"
+          data-admin-usage-collapse-name="Action 产品研究网站浏览量"
+        >
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">PRIVATE SITE ANALYTICS · ADMIN ONLY</p>
+              <h2 id="admin-site-analytics-title">Action 产品研究网站浏览量</h2>
+              <p>只统计服务器成功返回的网页 HTML，不统计图片、CSS、预取请求和已知机器人；数据从本功能启用后开始累计。</p>
+            </div>
+            <div class="admin-panel-head-actions">
+              <span class="admin-site-analytics-status{% if not site_analytics.available %} is-unavailable{% endif %}">
+                {% if site_analytics.available %}统计正常{% else %}等待统计库初始化{% endif %}
+              </span>
+              <button
+                class="tool-link ghost-link admin-panel-collapse-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="admin-site-analytics-content"
+                data-admin-usage-collapse-toggle
+              >
+                <span data-admin-usage-collapse-label>折叠</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="admin-site-analytics-content" data-admin-usage-collapse-content>
+          <div class="admin-site-analytics-metrics">
+            <article class="admin-metric">
+              <span>累计浏览量</span>
+              <strong>{{ site_analytics.total_views }}</strong>
+              <small>功能启用后全部 PV</small>
+            </article>
+            <article class="admin-metric">
+              <span>今日浏览量</span>
+              <strong>{{ site_analytics.today_views }}</strong>
+              <small>今天成功打开页面次数</small>
+            </article>
+            <article class="admin-metric">
+              <span>近 7 天</span>
+              <strong>{{ site_analytics.last_7d_views }}</strong>
+              <small>含今天的页面浏览量</small>
+            </article>
+            <article class="admin-metric">
+              <span>近 30 天</span>
+              <strong>{{ site_analytics.last_30d_views }}</strong>
+              <small>含今天的页面浏览量</small>
+            </article>
+            <article class="admin-metric">
+              <span>今日访客</span>
+              <strong>{{ site_analytics.today_unique_visitors }}</strong>
+              <small>IP + 设备按天匿名去重</small>
+            </article>
+          </div>
+
+          <div class="admin-site-analytics-grid">
+            <div>
+              <div class="admin-site-analytics-subhead">
+                <h3>近 5 天趋势</h3>
+                <span>最近访问：{{ site_analytics.latest_at|datetime_human }}</span>
+              </div>
+              <div class="admin-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>日期</th>
+                      <th>浏览量</th>
+                      <th>当日访客</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for item in site_analytics.daily_rows %}
+                    <tr>
+                      <td>{{ item.day }}</td>
+                      <td>{{ item.views }}</td>
+                      <td>{{ item.unique_visitors }}</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <div class="admin-site-analytics-subhead">
+                <h3>近 30 天热门页面</h3>
+                <span>日访客为按天匿名去重累计</span>
+              </div>
+              <div class="admin-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>页面</th>
+                      <th>浏览量</th>
+                      <th>日访客</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for item in site_analytics.top_pages %}
+                    <tr>
+                      <td>{{ item.page_name }}<small class="admin-site-page-path">{{ item.path }}</small></td>
+                      <td>{{ item.views }}</td>
+                      <td>{{ item.daily_unique_visitors }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                      <td colspan="3">功能启用后还没有页面浏览记录。</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-site-analytics-breakdown">
+            <div>
+              <strong>近 30 天设备</strong>
+              <span>
+                {% for item in site_analytics.device_rows %}
+                  {{ item.device_kind }} {{ item.views }}{% if not loop.last %} · {% endif %}
+                {% else %}
+                  暂无数据
+                {% endfor %}
+              </span>
+            </div>
+            <div>
+              <strong>近 30 天来源</strong>
+              <span>
+                {% for item in site_analytics.referrer_rows %}
+                  {{ item.referrer_host }} {{ item.views }}{% if not loop.last %} · {% endif %}
+                {% else %}
+                  暂无数据
+                {% endfor %}
+              </span>
+            </div>
+            <p>隐私边界：不保存原始 IP，也不保存完整 User-Agent；访客标识每天重新计算，不能跨天追踪个人。</p>
+          </div>
+          </div>
+        </section>
+
+        <section
+          class="admin-panel admin-usage-dingtalk-panel"
+          aria-labelledby="admin-dingtalk-usage-title"
+          data-admin-usage-collapsible
+          data-admin-usage-collapse-key="dingtalk-usage-dashboard"
+          data-admin-usage-collapse-name="钉钉使用看板"
+        >
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">DINGTALK DASHBOARD</p>
+              <h2 id="admin-dingtalk-usage-title">钉钉使用看板</h2>
+              <p>给钉钉群或工作台使用的轻量看板入口，展示今日运行、近 7 天趋势、热门工具、活跃用户和最近失败。</p>
+            </div>
+            <div class="admin-panel-head-actions">
+              <a class="tool-link ghost-link" href="{{ dingtalk_usage_dashboard.api_route }}" target="_blank" rel="noreferrer">查看 JSON</a>
+              <button
+                class="tool-link ghost-link admin-panel-collapse-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="admin-dingtalk-usage-content"
+                data-admin-usage-collapse-toggle
+              >
+                <span data-admin-usage-collapse-label>折叠</span>
+              </button>
+            </div>
+          </div>
+          <div id="admin-dingtalk-usage-content" class="admin-usage-dingtalk-grid" data-admin-usage-collapse-content>
+            <div>
+              <span>页面地址</span>
+              <code>{{ dingtalk_usage_dashboard.external_url }}</code>
+            </div>
+            <div>
+              <span>机器人状态</span>
+              <strong>{{ dingtalk_usage_dashboard.status_label }}</strong>
+            </div>
+            <div>
+              <span>配置提示</span>
+              <p>{% if dingtalk_usage_dashboard.bot_configured %}已配置独立使用看板机器人。{% else %}需要配置 PORTAL_DINGTALK_USAGE_BOT_WEBHOOK 后才能从这里推送。{% endif %}</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-panel" data-admin-filter-root>
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">FILTERS</p>
+              <h2>筛选</h2>
+              <p>筛选会直接在当前页面内生效。</p>
+            </div>
+            <button class="tool-link ghost-link" type="button" data-admin-filter-reset>清空筛选</button>
+          </div>
+          <div class="admin-filter-grid">
+            <label class="field-block">
+              <span class="field-label">工具</span>
+              <select class="text-input" data-admin-filter="tool">
+                <option value="">全部工具</option>
+                {% for option in tool_filter_options %}
+                <option value="{{ option.catalog_key }}">{{ option.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="field-block">
+              <span class="field-label">用户</span>
+              <select class="text-input" data-admin-filter="user">
+                <option value="">全部用户</option>
+                {% for user in user_filter_options %}
+                <option value="{{ user.id }}">{{ user.display_name or user.username }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="field-block">
+              <span class="field-label">部门</span>
+              <select class="text-input" data-admin-filter="department">
+                <option value="">全部部门</option>
+                {% for department in department_filter_options %}
+                <option value="{{ department.id }}">{{ department.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="field-block">
+              <span class="field-label">状态</span>
+              <select class="text-input" data-admin-filter="status">
+                <option value="">全部状态</option>
+                <option value="success">成功</option>
+                <option value="failed">失败</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="run-history-filters">
+          <div class="admin-panel-head">
+            <div>
+              <h2>运行记录统计范围</h2>
+              <p>按北京时间、发布版本和原因筛选工具汇总、运行及失败记录，最多展示符合条件的最近 5000 次。下方用户历史用量与访问统计保持各自口径。</p>
+            </div>
+          </div>
+          <form class="admin-governance-form" method="get" action="{{ url_for('admin_usage') }}#run-history-filters">
+            <input type="hidden" name="usage_user" value="{{ selected_usage_user }}" />
+            <input type="hidden" name="usage_tool" value="{{ selected_usage_tool }}" />
+            <div class="admin-filter-grid">
+              <label class="field-block"><span class="field-label">开始日期</span><input class="text-input" type="date" name="run_from" value="{{ run_filters.run_from }}" /></label>
+              <label class="field-block"><span class="field-label">结束日期</span><input class="text-input" type="date" name="run_to" value="{{ run_filters.run_to }}" /></label>
+              <label class="field-block"><span class="field-label">发布版本</span><input class="text-input" name="run_release" maxlength="100" value="{{ run_filters.run_release }}" placeholder="留空查看全部版本" /></label>
+              <label class="field-block"><span class="field-label">失败原因</span><select class="text-input" name="run_category"><option value="">全部记录</option>{% for value, label in run_category_options.items() %}<option value="{{ value }}" {% if run_filters.run_category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+              <label class="field-block"><span class="field-label">验收操作</span><select class="text-input" name="run_acceptance"><option value="">全部（含未标记历史）</option><option value="exclude" {% if run_filters.run_acceptance == 'exclude' %}selected{% endif %}>排除已标记验收</option><option value="only" {% if run_filters.run_acceptance == 'only' %}selected{% endif %}>仅已标记验收</option></select></label>
+              <div class="admin-governance-actions"><button class="tool-link primary-link" type="submit">应用范围</button><a class="tool-link ghost-link" href="{{ url_for('admin_usage') }}#run-history-filters">清空范围</a></div>
+            </div>
+            {% if run_filter_error %}<p role="alert">{{ run_filter_error }}</p>{% endif %}
+          </form>
+        </section>
+
+        <section class="admin-panel" id="user-tool-usage">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">USER × TOOL USAGE</p>
+              <h2>用户 × 工具用量明细</h2>
+              <p>按完整运行历史统计每个用户对每个工具的使用次数、成功失败和最近使用时间；当前显示第 {{ user_tool_usage_pagination.start }}-{{ user_tool_usage_pagination.end }} 条。</p>
+            </div>
+          </div>
+          <form class="admin-governance-form" method="get" action="{{ url_for('admin_usage') }}#user-tool-usage">
+            {% for key, value in run_filters.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
+            <div class="admin-filter-grid">
+              <label class="field-block">
+                <span class="field-label">用户</span>
+                <select class="text-input" name="usage_user">
+                  <option value="">全部用户</option>
+                  {% for user in user_filter_options %}
+                  <option value="{{ user.id }}" {% if selected_usage_user == user.id|string %}selected{% endif %}>{{ user.display_name or user.username }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label class="field-block">
+                <span class="field-label">工具</span>
+                <select class="text-input" name="usage_tool">
+                  <option value="">全部工具</option>
+                  {% for option in tool_filter_options %}
+                  <option value="{{ option.catalog_key }}" {% if selected_usage_tool == option.catalog_key %}selected{% endif %}>{{ option.name }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <div class="admin-governance-actions">
+                <button class="tool-link primary-link" type="submit">查看用量</button>
+                <a class="tool-link ghost-link" href="{{ url_for('admin_usage') }}#user-tool-usage">清空</a>
+              </div>
+            </div>
+          </form>
+          <div class="admin-inline-note">
+            <span>
+              {% if selected_usage_user or selected_usage_tool %}
+              已按所选条件统计 {{ user_tool_usage_total }} 个用户工具组合；选择单个用户或工具时，未使用的组合也会明确显示为 0 次。
+              {% else %}
+              当前共有 {{ user_tool_usage_total }} 个有运行记录的用户工具组合；可选择用户或工具查看包含 0 次在内的完整清单。
+              {% endif %}
+            </span>
+          </div>
+          <div class="admin-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>用户</th>
+                  <th>用户部门</th>
+                  <th>工具</th>
+                  <th>总次数</th>
+                  <th>成功</th>
+                  <th>失败</th>
+                  <th>成功率</th>
+                  <th>近 7 天</th>
+                  <th>最近使用</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in user_tool_usage %}
+                <tr>
+                  <td>{{ item.user_name }}</td>
+                  <td>{{ item.user_department_name or '待分类' }}</td>
+                  <td>{{ item.tool_name }}</td>
+                  <td>{{ item.total_runs }}</td>
+                  <td>{{ item.success_runs }}</td>
+                  <td>{{ item.failed_runs }}</td>
+                  <td>{{ item.success_rate }}%</td>
+                  <td>{{ item.recent_runs }}</td>
+                  <td>{{ item.last_used_at|datetime_human }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="9">当前条件下没有可显示的用户或工具。</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {{ render_admin_pagination(user_tool_usage_pagination, "用户工具用量明细") }}
+        </section>
+
+        <section class="admin-panel" id="recent-runs">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">TOOL SUMMARY</p>
+              <h2>工具汇总</h2>
+              <p>增加成功率、失败次数、最近失败时间、最近使用用户和最近 7 天运行次数。当前显示第 {{ tool_summary_pagination.start }}-{{ tool_summary_pagination.end }} 条。</p>
+            </div>
+          </div>
+          <div class="admin-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>工具</th>
+                  <th>部门</th>
+                  <th>总次数</th>
+                  <th>成功率</th>
+                  <th>失败</th>
+                  <th>最近失败</th>
+                  <th>最近用户</th>
+                  <th>7 天</th>
+                  <th>最近使用</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in tool_summary %}
+                <tr data-admin-row data-filter-tool="{{ item.catalog_key }}" data-filter-department="{{ item.department_id }}" data-filter-status="">
+                  <td>{{ item.tool_name }}</td>
+                  <td>{{ item.department_name or '未分类' }}</td>
+                  <td>{{ item.total_runs }}</td>
+                  <td>{{ item.success_rate }}%</td>
+                  <td>{{ item.failed_runs }}</td>
+                  <td>{{ item.recent_failed_at|datetime_human }}</td>
+                  <td>{{ item.last_user or '匿名' }}</td>
+                  <td>{{ item.last_7d_runs }}</td>
+                  <td>{{ item.last_used_at|datetime_human }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {{ render_admin_pagination(tool_summary_pagination, "工具汇总") }}
+        </section>
+
+        <section class="admin-panel" id="recent-failures">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">RECENT RUNS</p>
+              <h2>最近运行记录</h2>
+              <p>这里可以直接看到谁运行了什么、成功失败状态、上传数和结果文件数量。当前显示第 {{ runs_pagination.start }}-{{ runs_pagination.end }} 条。</p>
+            </div>
+          </div>
+          <div class="admin-table admin-usage-table">
+            <table class="admin-usage-runs-table">
+              <colgroup>
+                <col class="admin-usage-col-time" />
+                <col class="admin-usage-col-user" />
+                <col class="admin-usage-col-department" />
+                <col class="admin-usage-col-tool" />
+                <col class="admin-usage-col-status" />
+                <col class="admin-usage-col-count" />
+                <col class="admin-usage-col-count" />
+                <col class="admin-usage-col-output" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>用户</th>
+                  <th>部门</th>
+                  <th>工具</th>
+                  <th>状态</th>
+                  <th>上传数</th>
+                  <th>输出数</th>
+                  <th>输出文件</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in run_events %}
+                <tr data-admin-row data-filter-tool="{{ item.catalog_key }}" data-filter-user="{{ item.user_id or '' }}" data-filter-department="{{ item.display_department_id }}" data-filter-status="{{ item.status if item.status == 'success' else 'failed' }}">
+                  <td>{{ item.created_at|datetime_human }}</td>
+                  <td>{{ item.display_name or item.username or '匿名' }}</td>
+                  <td>{{ item.display_department_name }}</td>
+                  <td>{{ item.display_tool_name }}</td>
+                  <td>{{ item.status_label }}</td>
+                  <td>{{ item.upload_count }}</td>
+                  <td>{{ item.output_count }}</td>
+                  <td>
+                    {% set output_summary = item.output_summary %}
+                    {% if output_summary.visible_names %}
+                    <span class="admin-output-summary" title="{{ output_summary.title }}">
+                      {% for output_name in output_summary.visible_names %}
+                      <span class="admin-output-file">{{ output_name }}</span>
+                      {% endfor %}
+                      {% if output_summary.hidden_count %}
+                      <span class="admin-output-more">另 {{ output_summary.hidden_count }} 个文件</span>
+                      {% endif %}
+                    </span>
+                    {% elif output_summary.total_count %}
+                    <span class="admin-output-summary" title="{{ output_summary.title }}">{{ output_summary.total_count }} 个文件</span>
+                    {% else %}
+                    <span class="admin-empty-value">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {{ render_admin_pagination(runs_pagination, "最近运行记录") }}
+        </section>
+
+        <section class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">RECENT FAILURES</p>
+              <h2>失败记录</h2>
+              <p>区分输入、业务无结果、外部服务和程序异常；旧记录不猜测类别或版本。当前显示第 {{ failure_pagination.start }}-{{ failure_pagination.end }} 条。</p>
+            </div>
+          </div>
+          <div class="admin-table admin-usage-table">
+            <table class="admin-usage-failures-table">
+              <colgroup>
+                <col class="admin-usage-col-time" />
+                <col class="admin-usage-col-user" />
+                <col class="admin-usage-col-tool" />
+                <col class="admin-usage-col-error" />
+                <col class="admin-usage-col-count" />
+                <col class="admin-usage-col-count" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>用户</th>
+                  <th>工具</th>
+                  <th>错误摘要</th>
+                  <th>上传数</th>
+                  <th>输出数</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if failure_events %}
+                  {% for item in failure_events %}
+                  <tr data-admin-row data-filter-tool="{{ item.catalog_key }}" data-filter-user="{{ item.user_id or '' }}" data-filter-department="{{ item.display_department_id }}" data-filter-status="failed">
+                    <td>{{ item.created_at|datetime_human }}</td>
+                    <td>{{ item.display_name or item.username or '匿名' }}</td>
+                    <td>{{ item.display_tool_name }}</td>
+                    <td><strong>{{ item.error_category_label }}</strong><br />{{ item.error_summary or '失败原因未记录' }}<small class="admin-site-page-path">{{ item.release_label }} · {{ item.acceptance_label }}</small></td>
+                    <td>{{ item.upload_count }}</td>
+                    <td>{{ item.output_count }}</td>
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr><td colspan="6">最近没有失败记录。</td></tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+          {{ render_admin_pagination(failure_pagination, "失败记录") }}
+        </section>
+
+        <section class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">USER SUMMARY</p>
+              <h2>用户汇总</h2>
+              <p>快速看哪些账号最近最活跃，以及主要使用集中在哪些部门。当前显示第 {{ user_summary_pagination.start }}-{{ user_summary_pagination.end }} 条。</p>
+            </div>
+          </div>
+          <div class="admin-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>用户</th>
+                  <th>部门</th>
+                  <th>使用次数</th>
+                  <th>最近使用</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in user_summary %}
+                <tr>
+                  <td>{{ item.display_name or item.username }}</td>
+                  <td>{{ item.department_id|department_name }}</td>
+                  <td>{{ item.total_runs }}</td>
+                  <td>{{ item.last_used_at|datetime_human }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {{ render_admin_pagination(user_summary_pagination, "用户汇总") }}
+        </section>
+      </section>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>文件记录 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260617-admin-pagination-3') }}" defer></script>
+  </head>
+  <body class="admin-console-page">
+    <div class="page-shell">
+      {% include "_admin_nav.html" %}
+
+      <section class="auth-card auth-card-wide admin-console-card">
+        <div class="admin-page-header">
+          <div class="admin-page-title">
+            <p class="panel-label">FILE AUDIT</p>
+            <h1>文件记录</h1>
+            <p class="directory-copy">这里汇总管理员可回看的上传原件和生成结果，方便重新下载、追溯来源和核对操作历史。</p>
+          </div>
+          <div class="admin-summary-row">
+            <article class="admin-metric">
+              <span>结果文件</span>
+              <strong>{{ generated_total }}</strong>
+              <small>总记录</small>
+            </article>
+            <article class="admin-metric">
+              <span>上传原件</span>
+              <strong>{{ uploads_total }}</strong>
+              <small>总记录</small>
+            </article>
+          </div>
+        </div>
+
+        <section class="admin-panel" id="generated-files">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">GENERATED FILES</p>
+              <h2>生成结果</h2>
+              <p>用户做出来的结果文件都会先归档到云端，再提供浏览器下载。当前显示第 {{ generated_pagination.start }}-{{ generated_pagination.end }} 条。</p>
+            </div>
+          </div>
+          <div class="admin-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>用户</th>
+                  <th>部门</th>
+                  <th>工具</th>
+                  <th>结果文件</th>
+                  <th>大小</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if generated_files %}
+                  {% for item in generated_files %}
+                  <tr>
+                    <td>{{ item.created_at|datetime_human }}</td>
+                    <td>{{ item.display_name or item.username or '匿名' }}</td>
+                    <td>{{ item.department_id|department_name }}</td>
+                    <td>{{ item.tool_name or item.tool_key }}</td>
+                    <td>{{ item.output_name }}</td>
+                    <td>{{ item.size_bytes|file_size }}</td>
+                    <td><a class="tool-link ghost-link" href="{{ url_for('admin_generated_download', file_id=item.id) }}">下载结果</a></td>
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="7">还没有生成结果记录。</td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+          {% if generated_pagination.total_pages > 1 %}
+          <nav class="admin-pagination" aria-label="生成结果分页">
+            <span class="admin-pagination-summary">第 {{ generated_pagination.page }} / {{ generated_pagination.total_pages }} 页，共 {{ generated_pagination.total }} 条</span>
+            <div class="admin-pagination-links">
+              {% if generated_pagination.has_prev %}
+              <a class="tool-link ghost-link" href="{{ url_for('admin_uploads', generated_page=generated_pagination.prev_page, uploads_page=uploads_pagination.page, _anchor='generated-files') }}">上一页</a>
+              {% else %}
+              <span class="tool-link ghost-link is-disabled">上一页</span>
+              {% endif %}
+              {% if generated_pagination.show_first %}
+              <a class="tool-link ghost-link" href="{{ url_for('admin_uploads', generated_page=1, uploads_page=uploads_pagination.page, _anchor='generated-files') }}">1</a>
+              {% endif %}
+              {% if generated_pagination.show_first_gap %}
+              <span class="admin-pagination-gap">...</span>
+              {% endif %}
+              {% for page_number in generated_pagination.pages %}
+              <a class="tool-link ghost-link {% if page_number == generated_pagination.page %}is-active{% endif %}" href="{{ url_for('admin_uploads', generated_page=page_number, uploads_page=uploads_pagination.page, _anchor='generated-files') }}">{{ page_number }}</a>
+              {% endfor %}
+              {% if generated_pagination.show_last_gap %}
+              <span class="admin-pagination-gap">...</span>
+              {% endif %}
+              {% if generated_pagination.show_last %}
+              <a class="tool-link ghost-link" href="{{ url_for('admin_uploads', generated_page=generated_pagination.total_pages, uploads_page=uploads_pagination.page, _anchor='generated-files') }}">{{ generated_pagination.total_pages }}</a>
+              {% endif %}
+              {% if generated_pagination.has_next %}
+              <a class="tool-link ghost-link" href="{{ url_for('admin_uploads', generated_page=generated_pagination.next_page, uploads_page=uploads_pagination.page, _anchor='generated-files') }}">下一页</a>
+              {% else %}
+              <span class="tool-link ghost-link is-disabled">下一页</span>
+              {% endif %}
+            </div>
+          </nav>
+          {% endif %}
+        </section>
+
+        <section class="admin-panel" id="uploaded-sources">
+          <div class="admin-panel-head">
+            <div>
+              <p class="panel-label">UPLOADED SOURCES</p>
+              <h2>上传原件</h2>
+              <p>这里保留处理前的上传原件，方便追溯具体是哪一份文件触发了结果。当前显示第 {{ uploads_pagination.start }}-{{ uploads_pagination.end }} 条。</p>
+            </div>
+          </div>
+          <div class="admin-table admin-upload-source-table">
+            <table>
+              <colgroup>
+                <col class="admin-upload-col-time" />
+                <col class="admin-upload-col-user" />
+                <col class="admin-upload-col-department" />
+                <col class="admin-upload-col-tool" />
+                <col class="admin-upload-col-field" />
+                <col class="admin-upload-col-filename" />
+                <col class="admin-upload-col-size" />
+                <col class="admin-upload-col-action" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>用户</th>
+                  <th>部门</th>
+                  <th>工具</th>
+                  <th>字段</th>
+                  <th>原文件名</th>
+                  <th>大小</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if uploads %}
+                  {% for item in uploads %}
+                  <tr>
+                    <td>{{ item.created_at|datetime_human }}</td>
+                    <td>{{ item.display_name or item.username or '匿名' }}</td>
+                    <td>{{ item.department_id|department_name }}</td>
+                    <td>{{ item.tool_name or item.tool_key }}</td>
+                    <td class="admin-upload-field" title="{{ item.field_name }}">{{ item.field_name }}</td>
+                    <td class="admin-upload-filename"><span title="{{ item.original_name }}">{{ item.original_name }}</span></td>
+                    <td>{{ item.size_bytes|file_size }}</td>
+                    <td><a class="tool-link ghost-link" href="{{ url_for('admin_upload_download', upload_id=item.id) }}">下载原件</a></td>
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="8">还没有上传原件记录。</td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+          {% if uploads_pagination.total_pages > 1 %}
+          <nav class="admin-pagination" aria-label="上传原件分页">
+            <span class="admin-pagination-summary">第 {{ uploads_pagination.page }} / {{ uploads_pagination.total_pages }} 页，共 {{ uploads_pagination.total }} 条</span>
+            <div class="admin-pagination-links">
+              {% if uploads_pagination.has_prev %}
+              <a class="tool-link ghost-link" href="{{ url_for('admin_uploads', generated_page=generated_pagination.page, uploads_page=uploads_pagination.prev_page, _anchor='uploaded-sources') }}">上一页</a>
+              {% else %}
+              <span class="tool-link ghost-link is-disabled">上一页</span>
+              {% endif %}
+              {% if uploads_pagination.show_first %}
+              <a class="tool-link ghost-link" href="{{ url_for('admin_uploads', generated_page=generated_pagination.page, uploads_page=1, _anchor='uploaded-sources') }}">1</a>
+              {% endif %}
+              {% if uploads_pagination.show_first_gap %}
+              <span class="admin-pagination-gap">...</span>
+              {% endif %}
+              {% for page_number in uploads_pagination.pages %}
+              <a class="tool-link ghost-link {% if page_number == uploads_pagination.page %}is-active{% endif %}" href="{{ url_for('admin_uploads', generated_page=generated_pagination.page, uploads_page=page_number, _anchor='uploaded-sources') }}">{{ page_number }}</a>
+              {% endfor %}
+              {% if uploads_pagination.show_last_gap %}
+              <span class="admin-pagination-gap">...</span>
+              {% endif %}
+              {% if uploads_pagination.show_last %}
+              <a class="tool-link ghost-link" href="{{ url_for('admin_uploads', generated_page=generated_pagination.page, uploads_page=uploads_pagination.total_pages, _anchor='uploaded-sources') }}">{{ uploads_pagination.total_pages }}</a>
+              {% endif %}
+              {% if uploads_pagination.has_next %}
+              <a class="tool-link ghost-link" href="{{ url_for('admin_uploads', generated_page=generated_pagination.page, uploads_page=uploads_pagination.next_page, _anchor='uploaded-sources') }}">下一页</a>
+              {% else %}
+              <span class="tool-link ghost-link is-disabled">下一页</span>
+              {% endif %}
+            </div>
+          </nav>
+          {% endif %}
+        </section>
+      </section>
+    </div>
+  </body>
+</html>

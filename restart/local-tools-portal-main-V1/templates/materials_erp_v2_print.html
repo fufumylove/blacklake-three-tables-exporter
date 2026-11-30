@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title }} - 物料 ERP</title>
+<style>
+@page { size: {{ paper.css }}; margin: {{ paper.margin }}; @bottom-center { content: "第 " counter(page) " / " counter(pages) " 页"; font: 8pt sans-serif; color: #555; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: #eef0f4; color: #111; font: {{ '8' if paper_key == 'third-a4' else '9' }}pt/1.35 "PingFang SC", "Microsoft YaHei", sans-serif; }
+.toolbar { padding: 16px 24px; background: white; border-bottom: 1px solid #ddd; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; font-size: 13px; }
+button, select { padding: 8px 12px; cursor: pointer; }
+.sheet-scroll { overflow-x: auto; padding: 24px {{ paper.margin }}; }
+main { width: {{ paper.width }}; margin: 0 auto; background: white; box-shadow: 0 0 0 {{ paper.margin }} white; }
+h1 { text-align: center; font-size: 15pt; margin: 0 0 8px; letter-spacing: 3px; }
+.company { text-align: center; font-size: 16pt; font-weight: bold; margin: 0 0 3px; }
+.contact { text-align: center; font-size: 8pt; margin: 0 0 6px; }
+.meta { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px 16px; margin: 7px 0; }
+.meta div, td, .notes, .company, .contact, .document-reference { overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+th, td { border: 1px solid #777; padding: 4px 5px; vertical-align: top; }
+th { background: #f4f4f4; text-align: left; font-weight: 500; overflow-wrap: anywhere; }
+.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+.serial { text-align: center; color: #555; }
+.document-reference { padding: 4px 0; border: 0; background: white; font-weight: 600; }
+.document-context { display: block; font-weight: 400; font-size: 8pt; padding-top: 2px; }
+.document-context span { display: inline-block; margin-right: 14px; }
+.summary { margin: 9px 0; padding: 6px 0; border-bottom: 1px solid #aaa; break-inside: avoid; }
+.summary p { margin: 3px 0; }
+.total { text-align: right; font-weight: bold; }
+.unit-summary span { display: inline-block; margin-right: 14px; }
+.closing { break-inside: avoid; }
+.closing-reference { color: #555; font-size: 8pt; margin: 10px 0 0; }
+.signatures { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin-top: 16px; break-inside: avoid; }
+.signature-field { padding: 8px 0; white-space: nowrap; }
+.signature-field b { font-weight: 400; }
+.stamp { color: #666; font-size: 7pt; margin-top: 12px; }
+.notes { white-space: pre-wrap; orphans: 3; widows: 3; }
+{% if paper_key == 'third-a4' %}h1 { font-size: 12pt; margin-bottom: 4px; }.company { font-size: 13pt; }.meta { gap: 1px 12px; margin: 4px 0; }th,td { padding: 3px 4px; }.signatures { margin-top: 4px; }.signature-field { padding: 3px 0; }.closing-reference { margin-top: 4px; }.summary { margin: 4px 0; padding: 3px 0; }.stamp { margin-top: 6px; }{% endif %}
+@media print { body { background: white; } .toolbar { display: none; } .sheet-scroll { overflow: visible; padding: 0; } main { margin: 0; width: 100%; box-shadow: none; } thead { display: table-header-group; } tbody tr { break-inside: avoid; } .meta, h1, .company, .contact { break-after: avoid; } }
+</style><link rel="stylesheet" href="{{ url_for('static',filename='materials_erp_print_pages.css') }}"></head><body>
+<div class="toolbar"><button type="button" onclick="window.print()">打印 / 保存为 PDF</button><form method="get">{% for key in ['category','q','status'] if request.args.get(key) %}<input type="hidden" name="{{ key }}" value="{{ request.args[key] }}">{% endfor %}<label>纸张 <select name="paper">{% for key,option in papers.items() %}<option value="{{ key }}"{% if key == paper_key %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label> <button>应用纸张</button></form><span data-pagination-status>请在打印窗口核对纸张与缩放；三等分纸请选择 210 × 99 mm。</span></div>
+<div class="sheet-scroll"><main data-print-height="{{ paper.height }}" data-print-currency="{{ dict(headers).get('币别', '') }}">{% if settings.company_name %}<p class="company">{{ settings.company_name }}</p>{% endif %}<h1>{{ title }}</h1>{% if settings.company_address or settings.company_phone %}<p class="contact">{{ settings.company_address }}{% if settings.company_phone %}　电话：{{ settings.company_phone }}{% endif %}</p>{% endif %}<div class="meta">{% for label,value in headers %}<div><strong>{{ label }}：</strong>{{ value }}</div>{% endfor %}</div>
+<table><colgroup>{% for width in column_widths %}<col style="width:{{ '%.4f'|format(width) }}%">{% endfor %}</colgroup><thead><tr><th class="document-reference" colspan="{{ columns|length + 1 }}">{{ title }}{% if reference %} · {{ reference }}{% endif %} · 共 {{ rows|length }} 条{% if repeat_headers %}<span class="document-context">{% for label,value in repeat_headers %}<span>{{ label }}：{{ value }}</span>{% endfor %}</span>{% endif %}</th></tr><tr><th class="serial">序号</th>{% for label in columns %}<th{% if label == '单位' %} data-unit{% endif %}{% if label in summable_columns %} data-sum="quantity"{% elif label == '含税金额' %} data-sum="money"{% endif %}{% if label in numeric_columns %} class="numeric"{% endif %}>{{ label }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr><td class="serial">{{ loop.index }}</td>{% for value in row %}<td{% if columns[loop.index0] in numeric_columns %} class="numeric"{% endif %}>{{ value }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ columns|length + 1 }}">暂无明细</td></tr>{% endfor %}</tbody></table>
+{% if notes %}<p class="notes">备注：{{ notes }}</p>{% endif %}<footer class="closing">{% if reference %}<p class="closing-reference">{{ title }} · {{ reference }}{% for label,value in repeat_headers if label in ['状态','币别'] %} · {{ label }}：{{ value }}{% endfor %}</p>{% endif %}
+{% if total is not none or quantity_totals %}<div class="summary">{% for unit,values in quantity_totals %}<p class="unit-summary"><strong>{{ unit }}合计：</strong>{% for label,value in values.items() %}<span>{{ label }} {{ value }}</span>{% endfor %}</p>{% endfor %}{% if total is not none %}<p class="total">合计含税金额：{{ total }}</p>{% endif %}</div>{% endif %}
+{% if signature_labels %}<div class="signatures" aria-label="签字确认">{% for label in signature_labels %}<div class="signature-field"><b>{{ label }}：</b> <span>____________</span></div>{% endfor %}</div>{% endif %}<p class="stamp">{% if creator %}制单：{{ creator }}　{% endif %}物料 ERP · 预览生成时间 {{ printed_at }}（北京时间）</p></footer></main></div><script src="{{ url_for('static',filename='materials_erp_print_pages.js') }}" defer></script></body></html>

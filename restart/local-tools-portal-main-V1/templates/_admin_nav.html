@@ -1,0 +1,33 @@
+<nav class="auth-bar auth-bar-admin">
+  <a class="admin-console-brand" href="{{ url_for('admin_users') }}" aria-label="管理员后台首页">
+    <span class="admin-console-brand-mark">
+      <img src="{{ url_for('static', filename='brand/orientgrow-symbol.png') }}" alt="ORIENTGROW" />
+    </span>
+    <span class="admin-console-brand-copy">
+      <strong>管理员后台</strong>
+      <small>ORIENTGROW · {{ company_name }}</small>
+    </span>
+  </a>
+  <div class="auth-bar__actions">
+{% if ai_images_url %}    <a class="tool-link ghost-link admin-nav-link" href="{{ ai_images_url }}"><span>AI 图片与额度</span></a>{% endif %}
+    <a class="tool-link ghost-link admin-nav-link{% if request.endpoint == 'admin_maintenance' %} is-active{% endif %}" href="{{ url_for('admin_maintenance') }}"><i data-lucide="activity"></i><span>维护中心</span></a>
+    <a class="tool-link ghost-link admin-nav-link{% if request.endpoint == 'admin_users' %} is-active{% endif %}" href="{{ url_for('admin_users') }}"><i data-lucide="users-round"></i><span>账号管理</span></a>
+    <a class="tool-link ghost-link admin-nav-link{% if request.endpoint in ['admin_uploads', 'admin_upload_download', 'admin_generated_download'] %} is-active{% endif %}" href="{{ url_for('admin_uploads') }}"><i data-lucide="folder-clock"></i><span>文件记录</span></a>
+    <a class="tool-link ghost-link admin-nav-link{% if request.endpoint == 'admin_ai_logs' %} is-active{% endif %}" href="{{ url_for('admin_ai_logs') }}"><i data-lucide="sparkles"></i><span>AI 记录</span></a>
+    <a class="tool-link ghost-link admin-nav-link{% if request.endpoint in ['admin_usage', 'admin_dingtalk_usage_dashboard', 'admin_dingtalk_usage_dashboard_api', 'admin_send_dingtalk_usage_dashboard'] %} is-active{% endif %}" href="{{ url_for('admin_usage') }}"><i data-lucide="chart-no-axes-combined"></i><span>工具用量</span></a>
+    {% if corporate_analytics_enabled %}
+    <a class="tool-link ghost-link admin-nav-link{% if request.endpoint == 'admin_website_analytics' %} is-active{% endif %}" href="{{ url_for('admin_website_analytics') }}"><i data-lucide="chart-column"></i><span>官网数据</span></a>
+    {% endif %}
+    <a class="tool-link ghost-link admin-nav-link{% if request.endpoint == 'admin_storage' %} is-active{% endif %}" href="{{ url_for('admin_storage') }}"><i data-lucide="hard-drive"></i><span>存储空间</span></a>
+    <a class="tool-link ghost-link admin-nav-link{% if request.endpoint in ['admin_packaging_approval', 'admin_packaging_approval_manual_notify'] %} is-active{% endif %}" href="{{ url_for('admin_packaging_approval') }}"><i data-lucide="package-check"></i><span>包装确认</span></a>
+    <a class="tool-link ghost-link admin-nav-link{% if request.endpoint in ['admin_tools', 'admin_tool_overrides'] %} is-active{% endif %}" href="{{ url_for('admin_tools') }}"><i data-lucide="sliders-horizontal"></i><span>工具治理</span></a>
+    <a class="tool-link ghost-link admin-nav-link admin-nav-link-home" href="{{ url_for('index') }}"><i data-lucide="house"></i><span>返回首页</span></a>
+  </div>
+  <div class="auth-bar__identity">
+    <span class="admin-console-user-avatar">{{ (auth_user_name or auth_user.username or '管')[:1] }}</span>
+    <span class="admin-console-user-copy">
+      <strong>{{ auth_user_name }}</strong>
+      <small>{{ auth_user.username }} / 管理员</small>
+    </span>
+  </div>
+</nav>

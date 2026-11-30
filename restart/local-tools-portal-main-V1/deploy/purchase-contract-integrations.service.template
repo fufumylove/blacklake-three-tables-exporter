@@ -1,0 +1,17 @@
+[Unit]
+Description=Purchase contract notifications and return polling
+After=network-online.target __SERVICE_NAME__.service
+
+[Service]
+Type=oneshot
+User=__APP_USER__
+Group=__APP_GROUP__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__ENV_FILE__
+ExecStart=__APP_DIR__/.venv/bin/python __APP_DIR__/deploy/run_purchase_contract_integrations.py
+TimeoutStartSec=240
+UMask=0077
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths=__RUNTIME_DIR__

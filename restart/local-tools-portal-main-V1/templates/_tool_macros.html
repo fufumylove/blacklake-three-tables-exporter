@@ -1,0 +1,90 @@
+{% macro pin_form(tool) -%}
+  {% if auth_user and not auth_is_guest %}
+  {% set tool_is_pinned = tool.is_pinned or tool.is_favorite %}
+  <form class="pin-form" action="{{ url_for('account_tool_pin') }}" method="post" data-pin-form data-catalog-key="{{ tool.catalog_key }}">
+    <input type="hidden" name="catalog_key" value="{{ tool.catalog_key }}" />
+    <input type="hidden" name="is_pinned" value="{{ 0 if tool_is_pinned else 1 }}" data-pin-next />
+    <input type="hidden" name="return_to" value="{{ request.full_path if request.query_string else request.path }}" />
+    <button class="pin-button{% if tool_is_pinned %} is-active{% endif %}" type="submit" aria-pressed="{{ 'true' if tool_is_pinned else 'false' }}" title="{{ '取消置顶' if tool_is_pinned else '置顶工具' }}">
+      <i data-lucide="pin"></i>
+      <span data-pin-label>{{ '已置顶' if tool_is_pinned else '置顶' }}</span>
+    </button>
+  </form>
+  {% endif %}
+{%- endmacro %}
+
+{% macro favorite_form(tool) -%}
+  {{ pin_form(tool) }}
+{%- endmacro %}
+
+{% macro tool_directory_sidebar(tool, nav_items, extra_class='') -%}
+{% set current_tool = tool|default({}, true) %}
+<aside class="tool-sidebar tool-sidebar-compact tool-directory-sidebar{% if extra_class %} {{ extra_class }}{% endif %}" aria-label="工具列表">
+  <div class="tool-directory-sidebar__head">
+    <p class="panel-label">工具列表</p>
+    <span>{{ nav_items|length }} 个</span>
+  </div>
+  <nav class="sidebar-list" aria-label="全部工具">
+    {% for nav_tool in nav_items %}
+    {% set current_route = current_tool.route|default(request.path, true) %}
+    {% set is_current = (nav_tool.catalog_key and current_tool.catalog_key and nav_tool.catalog_key == current_tool.catalog_key) or (nav_tool.route == current_route) %}
+    <a
+      class="sidebar-item{% if is_current %} is-active{% endif %}"
+      href="{{ nav_tool.route }}"
+      {% if is_current %}aria-current="page"{% endif %}
+    >
+      <span class="sidebar-order">{{ nav_tool.order }}</span>
+      <span class="sidebar-copy">
+        <i class="sidebar-icon" data-lucide="wrench"></i>
+        <strong>{{ nav_tool.name }}</strong>
+        <small>{{ nav_tool.status }}</small>
+      </span>
+    </a>
+    {% else %}
+    <p class="tool-directory-sidebar__empty">当前账号没有可显示的工具。</p>
+    {% endfor %}
+  </nav>
+  <a class="tool-directory-sidebar__all" href="{{ url_for('index', _anchor='section-all-tools') }}">
+    <i data-lucide="grid-2x2"></i><span>查看全部工具</span>
+  </a>
+</aside>
+{%- endmacro %}
+
+{% macro tool_card(tool, index_label='', compact=False) -%}
+{% set tool_is_pinned = tool.is_pinned or tool.is_favorite %}
+<article
+  class="catalog-tool-card{% if compact %} catalog-tool-card-compact{% endif %}{% if tool_is_pinned %} is-pinned{% endif %}"
+  data-catalog-tool
+  data-catalog-key="{{ tool.catalog_key }}"
+  data-search="{{ tool.search_text }}"
+>
+  <div class="catalog-tool-card__main">
+    <div class="catalog-tool-card__title">
+      {% if index_label %}
+      <span class="catalog-tool-card__index">{{ index_label }}</span>
+      {% endif %}
+      <div>
+        <p class="panel-label">{{ tool.department_name }}{% if tool.subsection_name %} / {{ tool.subsection_name }}{% endif %}</p>
+        <h3><a href="{{ tool.route }}">{{ tool.name }}</a></h3>
+      </div>
+    </div>
+    <p class="catalog-tool-card__summary">{{ tool.summary }}</p>
+    <div class="mini-tags">
+      <span>{{ tool.status }}</span>
+      {% if tool.is_featured %}
+      <span>首页推荐</span>
+      {% endif %}
+      {% if tool.user_last_used_at %}
+      <span>最近用过</span>
+      {% endif %}
+      {% for tag in tool.output_tags[:3] %}
+      <span>{{ tag }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="catalog-tool-card__actions">
+    {{ pin_form(tool) }}
+    <a class="tool-link" href="{{ tool.route }}"><i class="button-icon" data-lucide="arrow-up-right"></i><span>进入工具</span></a>
+  </div>
+</article>
+{%- endmacro %}

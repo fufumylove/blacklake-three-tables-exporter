@@ -1,0 +1,61 @@
+<div class="am-layout">
+<aside class="pc-card am-actions"><h2>下一步</h2>
+{% if selected %}{% set a=selected %}{% set d=a.body %}<span class="am-status">{{ states[a.state] }}</span><h3>{{ kinds[d.kind] }}</h3><p>{{ d.reason }}</p><p class="helper">适用批次：{{ d.scope }}</p>
+<form action="{{ url_for('purchase_contracts.amendment_detail',ident=contract.id) }}" method="post"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="case_id" value="{{ a.id }}"><input type="hidden" name="revision" value="{{ a.revision }}">
+{% if a.state=='review' and pc_actor.id in d.reviewers %}<label>核实意见<textarea name="note" placeholder="退回时必填"></textarea></label><button name="action" value="approve">批准本次变更</button><button class="pc-secondary" name="action" value="reject">退回采购</button>
+{% elif pc_actor.id==contract.owner %}
+{% if a.state=='draft' %}<p>请先预览新版合同和变更对照，再提交审批。</p><button name="action" value="submit">提交严总 / 张总核实</button>
+{% elif a.state=='approved' %}<button name="action" value="send">模拟发送给相关供应商</button>
+{% elif a.state=='sent' %}<button name="action" value="return">模拟收到全部供应商回签</button><p class="helper">会生成标有 TEST ONLY 的模拟回签文件。</p>
+{% elif a.state=='returned' %}<label><input type="checkbox" name="confirmed" value="yes" required>已核对下方所有回签文件及金额</label><button name="action" value="confirm">确认回签，使变更生效</button>
+{% elif a.state=='effective' %}<a class="am-button pc-action" href="{{ url_for('purchase_contracts.detail',ident=contract.id) }}">查看生效后的合同 →</a>
+{% endif %}
+{% if a.state in ['draft','review','approved','rejected'] %}<button class="pc-secondary" name="action" value="cancel">撤销本次变更</button>{% endif %}
+{% else %}<p>等待对应采购或审批人处理。</p>{% endif %}
+</form>
+{% if d.return_file %}<h3>原厂新版回签</h3><a class="pc-action" href="{{ url_for('purchase_contracts.preview',ident=d.return_file) }}" target="am-document">在中间预览 →</a>{% endif %}
+{% if d.child and d.child.return_file %}<h3>新厂合同回签</h3><a class="pc-action" href="{{ url_for('purchase_contracts.preview',ident=d.child.return_file) }}" target="am-document">在中间预览 →</a>{% endif %}
+{% endif %}
+{% if can_create %}<details open><summary><strong>发起新的变更</strong></summary><form action="{{ url_for('purchase_contracts.amendment_detail',ident=contract.id) }}" method="post" enctype="multipart/form-data" id="am-create"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="contract_revision" value="{{ contract.revision }}"><input type="hidden" name="action" value="create">
+<label>变更类型<select name="kind" id="am-kind" required><option value="">请选择变更类型</option>{% for k,v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<div data-kinds="price transfer"><label>产品明细<select name="row">{% for row in contract.body.rows %}{% if not row._amendment_fee %}<option value="{{ loop.index0 }}">{{ row['产品编号'] }} · {{ row['中文品名'] }}（{{ row['合同数量'] }} {{ row['计量单位'] }}，单价 {{ row['采购单价'] }}）</option>{% endif %}{% endfor %}</select></label><label>已履行、不参与本次调整的数量<input name="locked_quantity" type="number" min="0" step="0.0001" value="0"></label><label>本次改价 / 转出数量<input name="quantity" type="number" min="0.0001" step="0.0001" required></label><label>新单价<input name="price" type="number" min="0.0001" step="0.0001" required></label></div>
+<div data-kinds="transfer" hidden><label>承接供应商<select name="supplier"><option value="">请选择</option>{% for contact in contacts if contact.short!=contract.supplier %}<option value="{{ contact.short }}">{{ contact.short }} · {{ contact.full }}</option>{% endfor %}</select></label><label>新厂交货日期<input type="date" name="delivery"></label><p class="helper">新合同单独编号；原厂定金不会自动转到新厂。</p></div>
+<div data-kinds="deduction" hidden><label>扣减项目<input name="fee_label" placeholder="例如：取消彩盒包装" maxlength="100"></label><label>扣减金额<input name="fee" type="number" min="0.01" step="0.01"></label></div>
+<div data-kinds="price transfer deduction" hidden><label>受影响批次 / 适用范围<textarea name="scope" required maxlength="2000" placeholder="例如：12 月第二批，尚未生产的 30 件"></textarea></label><label>变更原因<textarea name="reason" required maxlength="2000" placeholder="例如：原厂产能不足，双方协商部分转厂"></textarea></label><label>沟通依据（选填）<input type="file" name="evidence" accept=".pdf,.xlsx,.png,.jpg,.jpeg"></label><button>生成草稿与变更对照</button><p class="helper">先生成草稿查看效果；送审后才暂停付款。每次处理一种变更，可分次连续变更。</p></div></form></details>{% endif %}
+</aside>
+<section class="am-center">
+{% if selected %}{% set d=selected.body %}
+<div class="pc-card"><div class="am-metrics"><div><span>变更前原合同</span><strong>{{ d.before_total }}</strong></div><div><span>原厂调整后</span><strong>{{ d.after_total }}</strong></div><div><span>新厂承接</span><strong>{{ d.child.total if d.child else '0.00' }}</strong></div><div><span>合计变化</span><strong>{{ d.delta }}</strong></div></div><p>{{ d.currency }} · {% for line in d.diff %}{{ line }}<br>{% endfor %}</p>
+<table><thead><tr><th>产品 / 费用项目</th><th>调整后数量</th><th>单价</th><th>金额</th></tr></thead><tbody>{% for r in d.after %}<tr class="{{ 'am-changed' if r not in d.before else '' }}"><td>{{ r['中文品名'] }}<small>{{ r['产品编号'] }}</small></td><td>{{ r['合同数量'] }}</td><td>{{ r['采购单价'] }}</td><td>{{ r['采购总价'] }}</td></tr>{% endfor %}</tbody></table>
+<details><summary>查看变更前明细</summary><table>{% for r in d.before %}<tr><td>{{ r['中文品名'] }}</td><td>{{ r['合同数量'] }}</td><td>{{ r['采购单价'] }}</td><td>{{ r['采购总价'] }}</td></tr>{% endfor %}</table></details></div>
+<div class="pc-card am-preview"><nav><a class="pc-action" href="{{ url_for('purchase_contracts.preview',ident=d.summary_file) }}" target="am-document">变更对照</a><a class="pc-action" href="{{ url_for('purchase_contracts.preview',ident=d.file_id) }}" target="am-document">原厂新版全文</a>{% if d.child %}<a class="pc-action" href="{{ url_for('purchase_contracts.preview',ident=d.child.file_id) }}" target="am-document">新厂合同全文</a>{% endif %}{% if d.evidence %}<a class="pc-action" href="{{ url_for('purchase_contracts.preview',ident=d.evidence) }}" target="am-document">沟通依据</a>{% endif %}</nav><iframe name="am-document" title="变更文件预览" src="{{ url_for('purchase_contracts.preview',ident=d.summary_file) }}"></iframe><p><a class="pc-action" href="{{ url_for('purchase_contracts.file',ident=d.file_id) }}">下载原厂新版 Excel</a>{% if d.child %}　<a class="pc-action" href="{{ url_for('purchase_contracts.file',ident=d.child.file_id) }}">下载新厂合同 Excel</a>{% endif %}</p></div>
+{% else %}<div class="pc-card am-empty"><h2>先预览，再确认变更</h2><p>在左侧选择变更类型并填写内容，这里会显示前后对照和完整合同文件。</p><div class="am-metrics"><div><span>当前合同金额</span><strong>{{ contract.total }}</strong></div><div><span>已付款</span><strong>{{ contract.paid_total }}</strong></div></div></div>{% endif %}
+</section>
+<aside class="pc-card"><h2>金额与进度</h2><p>原厂已付款：<strong>{{ paid }}</strong></p>{% if selected %}<p>{{ '待退款 / 抵扣' if after_balance<0 else '变更后剩余应付' }}：<strong>{{ -after_balance if after_balance<0 else after_balance }}</strong></p>{% if after_balance<0 %}<p class="am-notice">存在多付，禁止直接结清。退款 / 抵扣登记尚未开放。</p>{% endif %}{% if selected.body.child %}<p>新厂：{{ selected.body.child.supplier }}<br>新合同：{{ selected.body.child.number }}<br>应付：{{ selected.body.child.total }}；原厂付款不转入。</p>{% if selected.state=='effective' %}<a class="pc-action" href="{{ url_for('purchase_contracts.detail',ident=selected.body.child.id) }}">查看承接合同 →</a>{% endif %}{% endif %}<ol class="am-timeline">{% for h in selected.body.history %}<li><strong>{{ h.label }}</strong><small>{{ h.actor }} · {{ h.at }}</small></li>{% endfor %}</ol>{% endif %}
+</aside>
+</div>
+<section class="pc-card"><h2>变更记录</h2>
+<div class="pc-scroll">
+<table class="pc-contract-list">
+<thead><tr><th scope="col">变更类型</th><th scope="col">创建时间</th><th scope="col">当前步骤</th><th scope="col">操作</th></tr></thead>
+<tbody>
+{% for a in cases %}
+<tr><td>{{ kinds[a.body.kind] }}</td><td>{{ a.body.created }}</td><td><span class="pc-badge">{{ states[a.state] }}</span></td>
+  <td><a class="pc-action" href="{{ url_for('purchase_contracts.detail', ident=contract.id, amendment=a.id) }}">查看变更 →</a></td></tr>
+{% else %}<tr><td colspan="4" class="pc-empty">暂无变更记录。</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+<section class="pc-card"><h2>历史付款</h2>
+<div class="pc-scroll">
+<table class="pc-contract-list">
+<thead><tr><th scope="col">付款类型</th><th scope="col">金额</th><th scope="col">确认时间</th></tr></thead>
+<tbody>
+{% for pay in contract.payments if pay.state=='paid' %}
+<tr><td>{{ contract.payment_kinds[pay.body.kind] }}</td><td>{{ pay.body.amount }}</td><td>{{ pay.body.paid_at }}</td></tr>
+{% else %}<tr><td colspan="3" class="pc-empty">尚无已确认付款</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+</section>

@@ -1,0 +1,12 @@
+[Unit]
+Description=Check __SERVICE_TITLE__ Changxiang report indexes every five minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=5min
+AccuracySec=30sec
+RandomizedDelaySec=30sec
+Unit=__SERVICE_NAME__-changxiang-report-read-model.service
+
+[Install]
+WantedBy=timers.target

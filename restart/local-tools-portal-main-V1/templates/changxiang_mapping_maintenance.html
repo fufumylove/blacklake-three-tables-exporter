@@ -1,0 +1,114 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">SALES DATA REGISTRY</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">当前维护状态</p>
+          <div class="stats-chip-row"><span class="status-chip status-ready">有效 {{ mapping_maintenance.stats.total }} 条</span><span class="status-chip status-support">更新于 {{ mapping_maintenance.stats.updated_at }}</span></div>
+          <p class="helper helper-spaced">上传采用按主键覆盖：文件里未出现的历史编号继续保留；重复主键的新值会在确认后覆盖旧值。</p>
+          <div class="detail-badge-row detail-badge-row-inline">
+            <a class="tool-link" href="{{ mapping_maintenance.generate_route }}"><i class="button-icon" data-lucide="file-output"></i><span>返回畅想销售合同导入</span></a>
+            <a class="tool-link ghost-link" href="{{ mapping_maintenance.download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前维护表</span></a>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}{% if messages %}<section class="flash-stack">{% for message in messages %}<div class="flash">{{ message }}</div>{% endfor %}</section>{% endif %}{% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}" href="{{ nav_tool.route }}"><span class="sidebar-order">{{ nav_tool.order }}</span><span class="sidebar-copy"><i class="sidebar-icon" data-lucide="wrench"></i><strong>{{ nav_tool.name }}</strong><small>{{ nav_tool.status }}</small></span></a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact"><p class="tool-kicker">Mapping Registry</p><h2>{{ mapping_maintenance.title }}</h2><p>{{ mapping_maintenance.description }}</p></div>
+          <div class="mini-tags"><span>{{ tool.department_name }}</span>{% for tag in tool.output_tags %}<span>{{ tag }}</span>{% endfor %}</div>
+
+          {% if mapping_maintenance.preview %}
+          {% set preview = mapping_maintenance.preview %}
+          <section class="supplier-conflict-alert" role="alert">
+            <h3>覆盖前预览：当前尚未更新</h3>
+            <p>文件 {{ preview.filename }} 中检测到前后不一致或重复对应。请核对后，在下方重新选择同一文件并勾选确认。</p>
+            <div class="stats-chip-row">
+              <span class="status-chip status-ready">新增 {{ preview.added_count }}</span>
+              <span class="status-chip status-host">覆盖 {{ preview.changed_count }}</span>
+              <span class="status-chip status-support">未变化 {{ preview.unchanged_count }}</span>
+            </div>
+            {% if preview.changes %}
+            <div class="table-editor-shell">
+              <table class="editor-table"><thead><tr><th>匹配主键</th><th>当前值</th><th>上传值</th></tr></thead><tbody>{% for change in preview.changes %}<tr><td>{{ change.key }}</td><td>{{ change.old_value }}</td><td>{{ change.new_value }}</td></tr>{% endfor %}</tbody></table>
+            </div>
+            {% if preview.changes_truncated %}<p class="helper">页面仅展示前 30 条覆盖变化。</p>{% endif %}
+            {% endif %}
+            {% if preview.reverse_conflicts %}<div class="rule-list workflow-note-list"><p><strong>重复对应提醒：</strong></p>{% for message in preview.reverse_conflicts %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+          </section>
+          {% endif %}
+
+          <section class="workflow-card">
+            <div class="workflow-head"><span class="workflow-step">UPDATE</span><div><h3>上传 Excel 更新维护表</h3><p>系统按主键执行新增或覆盖；上传文件内部同一主键出现多个不同值时会整批拒绝。</p></div></div>
+            <div class="rule-list workflow-note-list">
+              <p><strong>必要列：</strong>{{ mapping_maintenance.headers|join('、') }}{% if mapping_maintenance.kind == 'customer' %}；畅想导出的客户列表可直接上传，联系人及其他列会自动忽略{% endif %}</p>
+              <p><strong>覆盖规则：</strong>前后不同先预览，不会直接写入；空值和冲突行不会部分导入。</p>
+            </div>
+            <form class="tool-form" action="{{ mapping_maintenance.update_route }}" method="post" enctype="multipart/form-data">
+              <label class="upload-surface">
+                <span class="upload-title">{{ mapping_maintenance.title }} Excel</span>
+                <span class="upload-tip">可以先下载当前维护表，在原表中新增或修改后上传；也可以只上传本次需要新增、覆盖的行。</span>
+                <input class="file-input" type="file" name="{% if mapping_maintenance.kind == 'customer' %}customer_file{% else %}target_file{% endif %}" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+              </label>
+              {% if mapping_maintenance.preview and mapping_maintenance.preview.requires_confirmation %}
+              <label class="consent-row"><input type="checkbox" name="confirm_changes" value="1" required /><span>我已核对上面的旧值和新值，确认用本次上传内容覆盖。</span></label>
+              {% endif %}
+              <button class="tool-button" type="submit"><i class="button-icon" data-lucide="upload"></i><span>{% if mapping_maintenance.preview %}确认并更新{% else %}预览并更新{% endif %}</span></button>
+            </form>
+          </section>
+
+          <section class="workflow-card">
+            <div class="workflow-head"><span class="workflow-step">CURRENT</span><div><h3>当前维护表预览</h3><p>页面展示前 20 条；下载 Excel 可以查看和编辑完整 {{ mapping_maintenance.stats.total }} 条。</p></div></div>
+            <div class="table-editor-shell">
+              <table class="editor-table">
+                <thead><tr>{% for header in mapping_maintenance.headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
+                <tbody>{% for row in mapping_maintenance.sample_rows %}<tr>{% for header in mapping_maintenance.headers %}<td>{{ row[header] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+              </table>
+            </div>
+            <div class="editor-actions"><a class="tool-link ghost-link" href="{{ mapping_maintenance.download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载完整维护表</span></a></div>
+          </section>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary"><div><p class="panel-label">使用说明</p><h3>展开查看维护规则</h3></div><span class="directory-toggle-chip" aria-hidden="true"></span></summary>
+            <div class="usage-grid">
+              <article class="usage-block"><strong>适合做什么</strong><p>{{ tool_usage.scene }}</p></article>
+              <article class="usage-block"><strong>输入要求</strong><ul class="usage-list">{% for item in tool_usage.inputs %}<li>{{ item }}</li>{% endfor %}</ul></article>
+              <article class="usage-block"><strong>使用步骤</strong><ol class="usage-list usage-list-number">{% for item in tool_usage.steps %}<li>{{ item }}</li>{% endfor %}</ol></article>
+              <article class="usage-block"><strong>输出结果</strong><ul class="usage-list">{% for item in tool_usage.outputs %}<li>{{ item }}</li>{% endfor %}</ul></article>
+              {% if tool_usage.notes %}<article class="usage-block usage-block-wide"><strong>补充说明</strong><ul class="usage-list">{% for item in tool_usage.notes %}<li>{{ item }}</li>{% endfor %}</ul></article>{% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "project_root": "/synthetic/local-tools-portal",
+  "recommended_read_order": [
+    "先确认正式 checkout 目录，文档只作为导航。",
+    "核验 HEAD、git status、origin 和 upstream。",
+    "选择受控文件清单，保留无关工作树改动。",
+    "阅读当前项目上下文和目标功能 owner。",
+    "核验相关测试、发布候选和运行区排除边界。",
+    "只有确需云端访问时，才按最小必要范围读取敏感配置。"
+  ],
+  "release_governance": {
+    "authority": "/synthetic/local-tools-portal",
+    "final_revise": {
+      "mode": "fail_closed",
+      "required": [
+        "已注册 Git worktree",
+        "与正式 HEAD 一致",
+        "工作树干净",
+        "upstream 与发布来源已验证"
+      ]
+    }
+  },
+  "sensitive_config_access": {
+    "mode": "minimum_required_only",
+    "never_first_read": true
+  }
+}

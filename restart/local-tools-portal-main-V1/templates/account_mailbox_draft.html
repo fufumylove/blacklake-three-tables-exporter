@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>确认{{ draft.kind_label }} - {{ company_name }}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='mailbox.css', v='20261104-folders') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body class="employee-page mailbox-page mail-app">
+    <div class="page-shell employee-shell">
+      {% include "_auth_bar.html" %}
+      {% with messages = get_flashed_messages() %}{% if messages %}<section class="flash-stack" role="status" aria-live="polite" aria-atomic="true">{% for flash_message in messages %}<div class="flash">{{ flash_message }}</div>{% endfor %}</section>{% endif %}{% endwith %}
+
+      <div class="mail-workspace mail-editor-workspace">{% include "_mailbox_sidebar.html" %}<div class="mail-editor-scroll">
+      <header class="employee-page-header mailbox-header">
+        <div>
+          <p class="breadcrumb-line"><a class="back-link" href="{{ url_for('account_mailbox') }}">个人邮箱</a><span>/</span><span>确认{{ draft.kind_label }}</span></p>
+          <h1>确认{{ draft.kind_label }}</h1>
+          <p>{% if draft.is_compose %}请逐字检查收件人、主题和正文后再发送。{% else %}收件人和原邮件引用由系统固定；请逐字检查正文后再发送。{% endif %}</p>
+        </div>
+        <div class="employee-header-actions">{% if draft.is_compose %}<a class="employee-icon-link" href="{{ url_for('account_mailbox_drafts') }}"><i data-lucide="arrow-left"></i><span>返回草稿箱</span></a>{% else %}<a class="employee-icon-link" href="{{ url_for('account_mailbox_message', uid_validity=draft.source_uid_validity, uid=draft.source_uid, folder=draft.source_folder) }}"><i data-lucide="arrow-left"></i><span>返回原邮件</span></a>{% endif %}</div>
+      </header>
+
+      {% if draft.status == 'sent' %}
+      <section class="mailbox-notice is-success"><i data-lucide="circle-check"></i><div><strong>邮件已经发送</strong><p>系统已记录发送完成，不会重复发送。</p></div></section>
+      {% elif draft.status == 'send_unknown' %}
+      <section class="mailbox-notice is-danger"><i data-lucide="circle-help"></i><div><strong>发送结果不确定</strong><p>{{ draft.last_send_error or '系统不会自动重试。请先到263“已发送”中核对，避免重复发信。' }}</p></div></section>
+      {% elif draft.status == 'sending' %}
+      <section class="mailbox-notice is-warning"><i data-lucide="clock-3"></i><div><strong>发送正在处理中</strong><p>请勿重复提交。如果服务曾中断，系统重启时会把它转为“发送结果不确定”，不会自动重试。</p></div></section>
+      {% endif %}
+
+      <main class="mailbox-draft-layout">
+        <section class="employee-panel mailbox-draft-card">
+          <dl class="mailbox-message-meta">
+            <div><dt>从</dt><dd>{{ connection.email_address }}</dd></div>
+            <div><dt>发送给</dt><dd>{{ draft.to_text }}</dd></div>
+            {% if draft.cc_text %}<div><dt>抄送</dt><dd>{{ draft.cc_text }}</dd></div>{% endif %}
+            <div><dt>状态</dt><dd>{{ draft.status_label }}</dd></div>
+          </dl>
+
+          <form class="mailbox-form" method="post" action="{{ url_for('send_account_mailbox_draft', draft_id=draft.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <input type="hidden" name="revision" value="{{ draft.revision }}" />
+            {% if draft.is_compose and draft.status == 'draft' %}
+            <label><span>收件人</span><input name="to_addresses" value="{{ draft.to_text }}" maxlength="8000" required /></label>
+            <label><span>抄送（可选）</span><input name="cc_addresses" value="{{ draft.cc_text }}" maxlength="8000" /></label>
+            {% endif %}
+            <label><span>邮件主题（可选）</span><input name="subject" value="{{ draft.subject }}" maxlength="500"{% if draft.status != 'draft' %} readonly{% endif %} /></label>
+            <label><span>邮件正文</span><textarea name="body_text" rows="20" maxlength="500000" required{% if draft.status != 'draft' %} readonly{% endif %}>{{ draft.body_text }}</textarea></label>
+            {% if draft.status == 'draft' %}
+            <label class="mailbox-send-confirm"><input type="checkbox" name="confirm_send" value="1" required /><span><strong>我已核对收件人、主题和正文。</strong>点击下方按钮会立即通过我的263邮箱发送，不能撤回。</span></label>
+            <button class="tool-button mailbox-send-button" type="submit"><i data-lucide="send"></i>确认并立即发送</button>
+            {% endif %}
+          </form>
+        </section>
+
+        <aside class="mailbox-security-card is-compact">
+          <i data-lucide="badge-check"></i>
+          <h2>发送保护</h2>
+          <ul>
+            <li>{% if draft.is_compose %}收件人与抄送会在发送前重新校验。{% else %}收件人固定为原邮件发件人。{% endif %}</li>
+            <li>发送按钮只能成功执行一次。</li>
+            <li>网络结果不确定时不会自动重试。</li>
+            <li>发送操作会保留审计状态，但不会记录授权码。</li>
+          </ul>
+        </aside>
+      </main>
+      </div></div>
+    </div>
+  </body>
+</html>

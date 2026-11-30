@@ -1,0 +1,18 @@
+{% extends 'materials_erp_v2_base.html' %}
+{% set active_module='purchase' %}{% set detail_layout=true %}
+{% block title %}{{ kinds[kind] }}列表 - 物料 ERP{% endblock %}
+{% block content %}
+<header class="erp-detail-heading"><h1>{{ kinds[kind] }}列表</h1><div class="erp-actions">
+{% if can_write %}<a class="erp-button erp-primary" href="{{ url_for('materials_erp_v2_payment_create',kind=kind) }}">新增{{ kinds[kind] }}</a>{% endif %}
+<a class="erp-button" href="{{ url_for('materials_erp_v2_purchase') }}">采购订单</a>
+<a class="erp-button" href="{{ url_for('materials_erp_v2_payments',kind='prepayment' if kind=='payment' else 'payment') }}">{{ '预付款单' if kind=='payment' else '付款单' }}</a></div></header>
+<section class="erp-detail-section">
+<form method="get" class="erp-form-grid"><input type="hidden" name="kind" value="{{ kind }}">
+<label>查询单号或供应商<input name="q" value="{{ query }}" maxlength="160"></label>
+<label>状态<select name="status">{% for value in ['', '未审核','已审核','已删除'] %}<option value="{{ value }}" {% if status==value %}selected{% endif %}>{{ value or '有效单据' }}</option>{% endfor %}</select></label><div><button>查询</button></div></form>
+<div class="erp-grid-scroll"><table class="admin-table"><thead><tr><th>单据编号</th><th>付款日期</th><th>供应商</th><th>来源采购订单</th><th>金额</th><th>币别</th><th>付款账户</th><th>状态</th></tr></thead><tbody>
+{% for row in rows %}<tr><td><a href="{{ url_for('materials_erp_v2_payment_detail',doc_id=row.id) }}">{{ row.doc_no }}</a></td><td>{{ row.paid_on }}</td><td>{{ row.supplier }}</td><td><a href="{{ url_for('materials_erp_v2_purchase_detail',order_id=row.order_id) }}">{{ row.order_no }}</a></td><td>{{ row.amount }}</td><td>{{ row.currency }}</td><td>{{ row.account or '—' }}</td><td>{{ row.status }}</td></tr>
+{% else %}<tr><td colspan="8">暂无{{ kinds[kind] }}</td></tr>{% endfor %}
+</tbody></table></div><nav aria-label="分页">{% if page>1 %}<a class="erp-button" href="{{ url_for('materials_erp_v2_payments',kind=kind,q=query,status=status,page=page-1) }}">上一页</a>{% endif %} 第 {{ page }} 页 {% if has_next %}<a class="erp-button" href="{{ url_for('materials_erp_v2_payments',kind=kind,q=query,status=status,page=page+1) }}">下一页</a>{% endif %}</nav>
+</section>
+{% endblock %}

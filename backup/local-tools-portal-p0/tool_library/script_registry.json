@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "scripts": {
+    "海关单汇总.py": {
+      "enabled": true,
+      "sha256": "61de637f93101c271e62f1bb9b8aac48e2ce6a5bf3cc1478aa4ee2744082932c",
+      "adapter_kind": "existing_tool",
+      "department": "finance"
+    },
+    "国内发票汇总.py": {
+      "enabled": true,
+      "sha256": "1fc0dd5bd8b95c8125ac7494e56d3c4f35eafce7482c8811ce290cb2a6bf87f1",
+      "adapter_kind": "existing_tool",
+      "department": "finance"
+    },
+    "请假精简明细.py": {
+      "enabled": true,
+      "sha256": "a8fa6f4c796aef689464cf37ffbe248dae9e21309d25061d33e1cf972c938d7c",
+      "adapter_kind": "callable",
+      "department": "finance",
+      "display_name": "请假精简明细"
+    },
+    "BOM转换.py": {
+      "enabled": true,
+      "sha256": "a998115351b73d016291c38217337339091daeeffb4eaa21dd7081e0c7ed1f9a",
+      "adapter_kind": "cli",
+      "department": "data"
+    },
+    "金蝶/pythonProject/订单导入.py": {
+      "enabled": true,
+      "sha256": "b3173c6a66874b3a095a73f6a6aa126bfcd7fdae8702c036e4e3baea1eb8558b",
+      "adapter_kind": "cli",
+      "department": "data"
+    },
+    "金蝶/pythonProject/订单更新详细核对.py": {
+      "enabled": true,
+      "sha256": "d00a4e7fd9261e890fd699fdfc827982c6b02224d9c3a08825821a81d576a207",
+      "adapter_kind": "cli",
+      "dependencies": [
+        "金蝶/pythonProject/订单导入.py"
+      ],
+      "department": "data",
+      "display_name": "订单更新详细核对"
+    },
+    "采购/订单更新快速版.py": {
+      "enabled": true,
+      "sha256": "faf65475a461ca89517d0de70847672ae6fcd780e236dcb7bcf92411fdc05c1c",
+      "adapter_kind": "callable",
+      "department": "purchase",
+      "display_name": "订单更新（快速版）"
+    },
+    "质检/验货更新核对.py": {
+      "enabled": true,
+      "sha256": "152f96d20201dc5c292d9755fc67b12f346e1a4e22ea7dcd196263fbe60bfb3b",
+      "adapter_kind": "existing_tool",
+      "department": "quality",
+      "display_name": "验货更新核对"
+    },
+    "采购/生成雅森Kmart表.py": {
+      "enabled": true,
+      "sha256": "7e76b19c8d8ad907074cbe6aa3675cf912c379e06730cca510635e4b8c032909",
+      "adapter_kind": "cli",
+      "department": "purchase",
+      "display_name": "Kmart/Target雅森表"
+    },
+    "采购/规格书图片插入.py": {
+      "enabled": true,
+      "sha256": "78608dfc7cb045a0f40784964f9b93bea0c4653da9bd59f663a0d103d2778f82",
+      "adapter_kind": "cli",
+      "department": "quality",
+      "display_name": "规格书图片插入"
+    },
+    "KMART订单核对.py": {
+      "enabled": true,
+      "sha256": "2dd19879517a2ecce04d6982c8959379be4c152deda9e33fe649af0bdfed0259",
+      "adapter_kind": "callable",
+      "department": "sales"
+    },
+    "Target订单核对.py": {
+      "enabled": true,
+      "sha256": "144b53789b53f945927182e2b2ac782cb5eb0f2d8ca35de1609ff232e5f4c7dc",
+      "adapter_kind": "callable",
+      "department": "sales"
+    },
+    "小工单/pythonProject/合并工序和绩效/合并工序和绩效.py": {
+      "enabled": true,
+      "sha256": "bf9d299765cd7fc9d1ee706591573edb39c909fed9480d70e357f05d9be39b02",
+      "adapter_kind": "callable",
+      "department": "data",
+      "display_name": "工资核算"
+    },
+    "小工单/黑湖三表导出.py": {
+      "enabled": true,
+      "sha256": "1affd0197092bf5b500b0ad80049b41d565a432543dec71e38a66f9557321993",
+      "adapter_kind": "cli",
+      "department": "data",
+      "display_name": "黑湖小工单三表导出"
+    },
+    "小工单/pythonProject/算工资/1.员工报表简化格式.py": {
+      "enabled": true,
+      "sha256": "97599b6d802d9b2a5e6ebafe479ba4211257dc1ea8457e652dc2573d5c755e44",
+      "adapter_kind": "callable",
+      "department": "data",
+      "subsection": "salary",
+      "display_name": "员工报表简化格式"
+    },
+    "小工单/pythonProject/算工资/2.员工报表分组核算工资.py": {
+      "enabled": true,
+      "sha256": "5a2678332376c2dfcd2282eb26a47a30a951c0d6766b05c2b698ef218c0389da",
+      "adapter_kind": "callable",
+      "department": "data",
+      "subsection": "salary",
+      "display_name": "员工报表分组核算工资"
+    },
+    "小工单/pythonProject/算工资/4.py": {
+      "enabled": true,
+      "sha256": "6ba98547d8bbc4495091da2ffed19f50f3f9a0d7d01e735807c6eb254d7fd10d",
+      "adapter_kind": "callable",
+      "department": "data",
+      "subsection": "salary",
+      "display_name": "工资表双栏合并"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+[Unit]
+Description=__SERVICE_TITLE__ Changxiang report index maintenance
+After=__SERVICE_NAME__.service
+RequiresMountsFor=__RUNTIME_DIR__
+ConditionPathIsMountPoint=__RUNTIME_DIR__
+ConditionPathExists=__RUNTIME_DIR__/changxiang_mirror/streaming/source_rows.sqlite3
+
+[Service]
+Type=oneshot
+User=__APP_USER__
+Group=__APP_GROUP__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__ENV_FILE__
+Environment=CHANGXIANG_AUTO_SYNC=false
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=TMPDIR=__RUNTIME_DIR__/tmp
+Environment=SQLITE_TMPDIR=__RUNTIME_DIR__/tmp
+ExecStart=__APP_DIR__/.venv/bin/python -B __APP_DIR__/deploy/build_changxiang_report_read_model.py --maintain
+TimeoutStartSec=600
+KillMode=control-group
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+CPUWeight=10
+CPUQuota=50%
+IOWeight=10
+MemoryAccounting=true
+MemoryHigh=512M
+MemoryMax=768M
+OOMPolicy=stop
+OOMScoreAdjust=500
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=__RUNTIME_DIR__/changxiang_mirror __RUNTIME_DIR__/tmp

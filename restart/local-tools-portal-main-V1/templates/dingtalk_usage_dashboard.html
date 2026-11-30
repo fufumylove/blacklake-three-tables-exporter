@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>钉钉使用看板 - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body class="dingtalk-dashboard-page">
+    {% set metrics = snapshot.metrics %}
+    <main class="dingtalk-dashboard-shell">
+      <header class="dingtalk-dashboard-head">
+        <div>
+          <p class="panel-label">DINGTALK DASHBOARD</p>
+          <h1>工具站使用看板</h1>
+          <p>{{ company_name }} · 更新于 {{ metrics.checked_at_label }}</p>
+        </div>
+        <a class="tool-link ghost-link" href="{{ usage_page_route }}">
+          <i data-lucide="settings-2"></i>
+          后台
+        </a>
+      </header>
+
+      <section class="dingtalk-metric-grid" aria-label="核心指标">
+        <article class="dingtalk-metric-card">
+          <span>今日运行</span>
+          <strong>{{ metrics.today_runs }}</strong>
+          <small>实时累计</small>
+        </article>
+        <article class="dingtalk-metric-card">
+          <span>近 7 天</span>
+          <strong>{{ metrics.last_7d_runs }}</strong>
+          <small>成功率 {{ metrics.last_7d_success_rate }}%</small>
+        </article>
+        <article class="dingtalk-metric-card">
+          <span>活跃用户</span>
+          <strong>{{ metrics.active_users_7d }}</strong>
+          <small>近 7 天</small>
+        </article>
+        <article class="dingtalk-metric-card">
+          <span>失败记录</span>
+          <strong>{{ metrics.last_7d_failed_runs }}</strong>
+          <small>最近 {{ metrics.recent_failed_label }}</small>
+        </article>
+      </section>
+
+      <section class="dingtalk-dashboard-band">
+        <div class="dingtalk-section-head">
+          <div>
+            <p class="panel-label">POPULAR TOOLS</p>
+            <h2>热门工具</h2>
+          </div>
+          <span>近 7 天排序</span>
+        </div>
+        <div class="dingtalk-list">
+          {% for item in snapshot.top_tools[:6] %}
+          <article class="dingtalk-row">
+            <div>
+              <strong>{{ item.tool_name }}</strong>
+              <span>{{ item.department_name }} · 最近 {{ item.last_used_label }} · {{ item.last_user or '匿名' }}</span>
+            </div>
+            <b>{{ item.last_7d_runs }}</b>
+          </article>
+          {% else %}
+          <p class="dingtalk-empty">暂无运行记录。</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="dingtalk-dashboard-grid">
+        <div class="dingtalk-dashboard-band">
+          <div class="dingtalk-section-head">
+            <div>
+              <p class="panel-label">DEPARTMENTS</p>
+              <h2>部门分布</h2>
+            </div>
+          </div>
+          <div class="dingtalk-list">
+            {% for item in snapshot.department_summary[:5] %}
+            <article class="dingtalk-row compact">
+              <div>
+                <strong>{{ item.department_name }}</strong>
+                <span>总计 {{ item.total_runs }} 次 · 失败 {{ item.failed_runs }} 次</span>
+              </div>
+              <b>{{ item.last_7d_runs }}</b>
+            </article>
+            {% else %}
+            <p class="dingtalk-empty">暂无部门数据。</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="dingtalk-dashboard-band">
+          <div class="dingtalk-section-head">
+            <div>
+              <p class="panel-label">USERS</p>
+              <h2>活跃用户</h2>
+            </div>
+          </div>
+          <div class="dingtalk-list">
+            {% for item in snapshot.top_users[:5] %}
+            <article class="dingtalk-row compact">
+              <div>
+                <strong>{{ item.display_name }}</strong>
+                <span>{{ item.department_name }} · 最近 {{ item.last_used_label }}</span>
+              </div>
+              <b>{{ item.total_runs }}</b>
+            </article>
+            {% else %}
+            <p class="dingtalk-empty">暂无用户数据。</p>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="dingtalk-dashboard-band">
+        <div class="dingtalk-section-head">
+          <div>
+            <p class="panel-label">FAILURES</p>
+            <h2>最近失败</h2>
+          </div>
+        </div>
+        <div class="dingtalk-list">
+          {% for item in snapshot.recent_failures %}
+          <article class="dingtalk-row danger">
+            <div>
+              <strong>{{ item.tool_name }}</strong>
+              <span>{{ item.created_label }} · {{ item.actor_label }} · {{ item.error_summary }}</span>
+            </div>
+            <b>失败</b>
+          </article>
+          {% else %}
+          <p class="dingtalk-empty">最近没有失败记录。</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="dingtalk-dashboard-band">
+        <div class="dingtalk-section-head">
+          <div>
+            <p class="panel-label">ARCHIVE</p>
+            <h2>数据归档</h2>
+          </div>
+        </div>
+        <div class="dingtalk-archive-grid">
+          <span>上传归档 <b>{{ metrics.upload_total }}</b></span>
+          <span>生成文件 <b>{{ metrics.generated_total }}</b></span>
+          <span>AI 记录 <b>{{ metrics.ai_total }}</b></span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

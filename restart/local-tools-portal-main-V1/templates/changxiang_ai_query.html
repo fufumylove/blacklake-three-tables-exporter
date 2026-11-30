@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>畅想数据智能问答 - {{ company_name }} {{ portal_title }}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-2') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='changxiang_ai_query.css', v='20260929-compound-1') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='changxiang_ai_landing.css', v='20260814-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260902-tool-sidebar-2') }}" defer></script>
+    <script src="{{ url_for('static', filename='changxiang_ai_query.js', v='20260929-compound-1') }}" defer></script>
+  </head>
+  <body class="employee-page changxiang-ai-query-page">
+    {% macro source_dates(freshness) -%}
+    <ul class="cx-ai-source-dates" aria-label="相关来源发布时间（上海时间）">
+      {% for source in freshness.sources %}<li><strong>{{ source.module_name or source.table_name }}</strong> <span>{{ source.published_label }}</span> <b>{{ source.age_label }}</b></li>{% else %}<li>相关来源的发布时间暂不可确认</li>{% endfor %}
+    </ul>
+    {%- endmacro %}
+    {% if is_landing_page %}
+    {% include "_changxiang_ai_landing.html" %}
+    {% else %}
+    <div class="page-shell employee-shell cx-ai-shell" data-cx-ai-view="conversation">
+      {% include "_auth_bar.html" %}
+
+      <header class="cx-ai-appbar">
+        <div class="cx-ai-brand">
+          <button class="cx-ai-sidebar-toggle" type="button" aria-label="打开对话列表" aria-controls="cx-ai-sidebar" aria-expanded="false" data-cx-ai-sidebar-toggle><i data-lucide="panel-left"></i></button>
+          <span class="cx-ai-brand-mark" aria-hidden="true"><i data-lucide="sparkles"></i></span>
+          <div>
+            <p>CHANGXIANG AI</p>
+            <h1>畅想数据智能问答</h1>
+          </div>
+        </div>
+        <nav class="cx-ai-app-actions" aria-label="页面快捷入口">
+          <span class="cx-ai-status-pill {{ 'is-ready' if ai_query_status.ready and mirror_query_status.ready else 'is-warning' }}"><span aria-hidden="true"></span>{{ mirror_query_status.status_label or ('历史资料可查询' if mirror_query_status.ready else '历史资料待检查') }}</span>
+          <a href="{{ ai_query_action }}"><i data-lucide="house"></i><span>问答首页</span></a>
+          <a href="{{ url_for('index') }}"><i data-lucide="layout-dashboard"></i><span>工作台</span></a>
+        </nav>
+      </header>
+
+      <div class="cx-ai-workspace">
+        <button class="cx-ai-sidebar-backdrop" type="button" aria-label="关闭对话列表" data-cx-ai-sidebar-close></button>
+        <aside class="cx-ai-sidebar" id="cx-ai-sidebar" aria-label="对话列表">
+          <div class="cx-ai-sidebar-head">
+            <a class="cx-ai-new-chat" href="{{ ai_query_action }}?new=1"><i data-lucide="square-pen"></i><span>新对话</span></a>
+            <button type="button" aria-label="关闭对话列表" data-cx-ai-sidebar-close><i data-lucide="x"></i></button>
+          </div>
+          <div class="cx-ai-sidebar-list">
+            {% if conversation_list %}
+            <p class="cx-ai-sidebar-label">最近对话</p>
+            <nav>
+              {% for conversation in conversation_list %}
+              <div class="cx-ai-conversation-item {{ 'is-active' if conversation.id == active_conversation_id else '' }}">
+                <a class="cx-ai-conversation-link" href="{{ ai_query_action }}?conversation={{ conversation.id }}" {% if conversation.id == active_conversation_id %}aria-current="page"{% endif %}>
+                  <i data-lucide="message-square"></i>
+                  <span><strong>{{ conversation.title }}</strong><small>{{ conversation.message_count }} 条消息</small></span>
+                </a>
+                <form action="{{ ai_query_action }}/conversations/{{ conversation.id }}/delete" method="post" data-cx-ai-delete-form data-conversation-title="{{ conversation.title }}">
+                  <input type="hidden" name="csrf_token" value="{{ changxiang_ai_csrf_token }}" />
+                  <input type="hidden" name="confirm_delete" value="0" />
+                  <input type="hidden" name="next_conversation_id" value="{{ active_conversation_id if active_conversation_id and conversation.id != active_conversation_id else '' }}" />
+                  <button type="submit" aria-label="删除对话：{{ conversation.title }}" title="删除对话"><i data-lucide="trash-2"></i></button>
+                </form>
+              </div>
+              {% endfor %}
+            </nav>
+            {% else %}
+            <div class="cx-ai-sidebar-empty"><i data-lucide="messages-square"></i><p>还没有历史对话</p><small>发送第一个问题后，会自动保存在这里。</small></div>
+            {% endif %}
+          </div>
+          <footer><i data-lucide="lock-keyhole"></i><span>仅保存到工作台当前账号</span></footer>
+        </aside>
+
+        <section class="cx-ai-conversation-pane" aria-label="当前对话">
+          <header class="cx-ai-conversation-head">
+            <div>
+              <h2>{{ active_conversation_title or '新对话' }}</h2>
+              <p>{{ '可继续追问，AI 会承接本次对话上下文' if active_conversation_id else '开始一段新的畅想业务问答' }}</p>
+              <div class="cx-ai-source-banner" role="note">
+                <p><strong>Q8 历史导出数据，非实时</strong><span>默认不含工作台本地新增、编辑。</span></p>
+                {{ source_dates(mirror_query_status.source_freshness) }}
+                {% if mirror_query_status.source_freshness.freshness_status == 'unknown' %}<p>部分默认来源日期待确认；每次查询仅核验所需来源。</p>{% endif %}
+                <small>以上为默认销售统计来源 · 上海时间；每条回答单独列明相关批次。</small>
+              </div>
+            </div>
+            {% if active_conversation_id %}<span><i data-lucide="messages-square"></i>{{ conversation_messages|length }} 条消息</span>{% endif %}
+          </header>
+
+          <div class="cx-ai-chat-scroll" data-cx-ai-chat-scroll>
+            <main class="cx-ai-chat" id="cx-ai-chat">
+              {% if not conversation_messages and not query_error %}
+              <section class="cx-ai-welcome" aria-labelledby="cx-ai-welcome-title">
+                <span class="cx-ai-welcome-icon" aria-hidden="true"><i data-lucide="message-square-text"></i></span>
+                <p class="cx-ai-eyebrow">只读业务助手</p>
+                <h2 id="cx-ai-welcome-title">今天想了解哪项业务？</h2>
+                <p>直接问出货、销量、销售额、PO、Keycode、库存和交期。出货与销量按采购计划交货日期及产品数量统计，出货次数按客户 PO 去重；回答会列明依据。</p>
+                <div class="cx-ai-starter-grid" aria-label="推荐问题">
+                  <button type="button" data-cx-ai-prompt="Sainsbury上个月销量多少？列出所有PO和产品Keycode。"><span><i data-lucide="file-search-2"></i></span><strong>查客户销量与明细</strong><small>完整列出 PO、产品和数量</small><i data-lucide="arrow-up-right"></i></button>
+                  <button type="button" data-cx-ai-prompt="今年销售量最大的产品是什么？"><span><i data-lucide="package-search"></i></span><strong>查畅销产品</strong><small>按计划交期统计今年截至今天</small><i data-lucide="arrow-up-right"></i></button>
+                  <button type="button" data-cx-ai-prompt="最近的一个交期有多少产品，分别是哪些客户？"><span><i data-lucide="calendar-clock"></i></span><strong>查最近交期</strong><small>列出全部产品与客户</small><i data-lucide="arrow-up-right"></i></button>
+                  <button type="button" data-cx-ai-prompt="2025年的销售额和2024年差了多少？"><span><i data-lucide="chart-no-axes-combined"></i></span><strong>比较年度销售额</strong><small>分币种显示差额与变化比例</small><i data-lucide="arrow-up-right"></i></button>
+                </div>
+              </section>
+              {% endif %}
+
+              {% for message in conversation_messages %}
+                {% if message.role == 'user' %}
+                <article class="cx-ai-message is-user" aria-label="你的问题" data-cx-ai-message>
+                  <div class="cx-ai-avatar"><i data-lucide="user-round"></i></div>
+                  <div class="cx-ai-message-body"><div class="cx-ai-message-label">你</div><div class="cx-ai-user-bubble">{{ message.content }}</div></div>
+                </article>
+                {% elif message.is_error %}
+                <article class="cx-ai-message is-assistant" aria-live="assertive" data-cx-ai-message>
+                  <div class="cx-ai-avatar"><i data-lucide="sparkles"></i></div>
+                  <div class="cx-ai-message-body"><div class="cx-ai-message-label">畅想 AI</div><section class="cx-ai-alert is-error" role="alert"><div><i data-lucide="circle-alert"></i></div><div><strong>{{ message.result.error_title if message.result and message.result.error_title else '查询没有完成' }}</strong><p>{{ message.content }}</p><small>{{ message.result.error_hint if message.result and message.result.error_hint else '可以直接补充客户、单据、产品或时间范围继续追问；系统不会猜业务数字。' }}</small></div></section></div>
+                </article>
+                {% else %}
+                {% set result = message.result %}
+                <article class="cx-ai-message is-assistant" aria-live="polite" data-cx-ai-result data-cx-ai-message>
+                  <div class="cx-ai-avatar"><i data-lucide="sparkles"></i></div>
+                  <div class="cx-ai-message-body">
+                    <div class="cx-ai-message-label"><span>畅想 AI</span>{% if result %}<span class="cx-ai-answer-status{% if result.is_legacy_policy or result.verification_status != 'verified' %} is-incomplete{% endif %}"><i data-lucide="{{ 'circle-alert' if result.is_legacy_policy or result.verification_status != 'verified' else 'calculator' }}"></i>{{ result.verification_label or '证据不足，未形成结论' }}</span>{% endif %}</div>
+                    <section class="cx-ai-result">
+                      {% if result %}<header class="cx-ai-result-meta"><span>{{ result.category_label or '畅想业务数据' }}</span><span><i data-lucide="clock-3"></i>回答记录的来源日期 {{ result.cutoff_label }}</span></header>{% endif %}
+                      {% if result and result.history_notice %}<p class="cx-ai-history-notice" role="note">{{ result.history_notice }}</p>{% endif %}
+                      {% if result and result.verification_status != 'verified' %}
+                      <section class="cx-ai-answer-warnings" role="note" aria-label="本回答的重要边界" data-cx-ai-answer-notice>
+                        <strong>证据尚不完整，请留意以下边界</strong>
+                        {% if result.visible_warnings %}<ul>{% for warning in result.visible_warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+                      </section>
+                      {% endif %}
+                      <p class="cx-ai-answer">{{ message.content }}</p>
+
+                      {% if result and result.facts %}<div class="cx-ai-facts" aria-label="关键数字">{% for fact in result.facts %}<div><span>{{ fact.label }}</span><strong>{{ fact.value }}</strong></div>{% endfor %}</div>{% endif %}
+                      {% if result and result.source_freshness %}
+                      <section class="cx-ai-answer-source is-{{ result.source_freshness.freshness_status }}" aria-label="本回答的数据时效" data-cx-ai-answer-notice>
+                        <strong>本回答相关来源 · 上海时间</strong>
+                        {{ source_dates(result.source_freshness) }}
+                        <p>{{ result.source_freshness.notice }}</p>
+                        <p>默认不含工作台本地新增、编辑。</p>
+                      </section>
+                      {% endif %}
+                      <div class="cx-ai-result-actions" aria-label="回答操作"><button type="button" data-cx-ai-copy-answer><i data-lucide="copy"></i><span>复制回答</span></button><span class="cx-ai-copy-status" role="status" aria-live="polite"></span></div>
+
+                      {% if result %}
+                      {% if result.report_sections %}
+                      <div class="cx-ai-report-sections" aria-label="分项回答">{% for section in result.report_sections %}{% set section_number = loop.index %}{% include "_changxiang_ai_report_section.html" %}{% endfor %}</div>
+                      {% else %}
+                      <details class="cx-ai-disclosure cx-ai-records" {% if result.records %}open{% endif %}>
+                        <summary><span><i data-lucide="files"></i><strong>关联单据明细</strong></span><span>共 {{ result.record_count }} 条{% if result.record_count > result.records|length %} · 展示前 {{ result.records|length }} 条{% endif %}<i data-lucide="chevron-down"></i></span></summary>
+                        <div class="cx-ai-disclosure-body">{% if result.records %}<div class="cx-ai-table-wrap" tabindex="0" aria-label="关联单据表格，可横向滚动"><table><thead><tr>{% for column in result.record_columns %}<th>{{ column.label }}</th>{% endfor %}</tr></thead><tbody>{% for row in result.records %}<tr>{% for column in result.record_columns %}<td>{{ row[column.key] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% else %}<p class="cx-ai-no-records">本次没有可展示的关联单据。若数据不足，请以“口径与数据边界”中的说明为准。</p>{% endif %}</div>
+                      </details>
+                      {% endif %}
+                      {% if result.verification_status == 'verified' and result.visible_warnings %}
+                      <section class="cx-ai-answer-warnings" role="note" aria-label="本回答的重要边界" data-cx-ai-answer-notice>
+                        <strong>本回答的重要边界</strong>
+                        <ul>{% for warning in result.visible_warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+                      </section>
+                      {% endif %}
+                      <details class="cx-ai-disclosure"><summary><span><i data-lucide="sliders-horizontal"></i><strong>口径、筛选与数据边界</strong></span><span>查看依据<i data-lucide="chevron-down"></i></span></summary><div class="cx-ai-disclosure-body cx-ai-audit-grid"><section><h3>筛选条件</h3><ul>{% for item in result.query_filters %}<li>{{ item }}</li>{% else %}<li>未追加额外筛选条件</li>{% endfor %}</ul></section><section><h3>统计口径</h3><ul>{% for item in result.evidence %}<li>{{ item }}</li>{% else %}<li>本次没有补充统计口径。</li>{% endfor %}</ul></section><section><h3>查询计划</h3><ol>{% for item in result.query_plan %}<li>{{ item }}</li>{% else %}<li>使用数据库固定业务口径计算。</li>{% endfor %}</ol></section><section class="{{ 'has-warning' if result.warnings else '' }}"><h3>数据边界</h3><ul>{% for item in result.warnings %}<li>{{ item }}</li>{% else %}<li>本次没有额外数据边界提醒。</li>{% endfor %}</ul></section></div></details>
+                      <details class="cx-ai-disclosure"><summary><span><i data-lucide="route"></i><strong>模型路线与审计</strong></span><span>{{ result.model_route or '数据库固定口径' }}<i data-lucide="chevron-down"></i></span></summary><div class="cx-ai-disclosure-body cx-ai-route-audit"><p><strong>本次路线</strong>{{ result.model_route or '数据库固定口径' }}</p>{% if result.escalation_reason %}<p><strong>升级原因</strong>{{ result.escalation_reason }}</p>{% endif %}<div><span>首字 {{ result.first_token_ms or 0 }} ms</span><span>总耗时 {{ result.total_duration_ms or 0 }} ms</span><span>查询失败 {{ result.query_failure_count or 0 }} 次</span></div></div></details>
+                      {% if result.suggestions %}<section class="cx-ai-followups"><h3>可以继续问</h3><div>{% for suggestion in result.suggestions %}<button type="button" data-cx-ai-prompt="{{ suggestion }}">{{ suggestion }}<i data-lucide="arrow-up-right"></i></button>{% endfor %}</div></section>{% endif %}
+                      {% endif %}
+                    </section>
+                  </div>
+                </article>
+                {% endif %}
+              {% endfor %}
+
+              {% if query_error %}<article class="cx-ai-message is-assistant" aria-live="assertive" data-cx-ai-message><div class="cx-ai-avatar"><i data-lucide="sparkles"></i></div><div class="cx-ai-message-body"><div class="cx-ai-message-label">畅想 AI</div><section class="cx-ai-alert is-error" role="alert"><div><i data-lucide="circle-alert"></i></div><div><strong>查询没有完成</strong><p>{{ query_error }}</p><small>请按上面的具体原因调整后继续提问。</small></div></section></div></article>{% endif %}
+
+              {% if not conversation_messages %}
+              <details class="cx-ai-question-library">
+                <summary><span><i data-lucide="library-big"></i><strong>更多常用问题</strong></span><span>按业务分类选择<i data-lucide="chevron-down"></i></span></summary>
+                <div class="cx-ai-library-body">
+                  <section><h3><i data-lucide="calendar-check-2"></i>出货、销售与交期</h3><button type="button" data-cx-ai-prompt="最近的一个交期有哪些产品，分别是哪些客户？">最近交期产品与客户</button><button type="button" data-cx-ai-prompt="keycode 为 XXXXXXX 的产品到现在一共出了多少次货？">Keycode 累计出货（客户 PO 去重）</button></section>
+                  <section><h3><i data-lucide="ship"></i>出运与单证</h3><button type="button" data-cx-ai-prompt="出运单 INV-1 的单证状态是什么？">查指定出运单</button><button type="button" data-cx-ai-prompt="未来 30 天有哪些待出运单？">未来 30 天出运单安排</button></section>
+                  <section><h3><i data-lucide="factory"></i>采购与工厂</h3><button type="button" data-cx-ai-prompt="客户 PO 2655771 里面要出哪些货？">客户 PO 货品明细</button><button type="button" data-cx-ai-prompt="有哪些逾期采购合同？">采购逾期</button></section>
+                  <section><h3><i data-lucide="package-search"></i>产品与库存</h3><button type="button" data-cx-ai-prompt="未完成销售合同中的不锈钢饭盒有哪些？">销售合同待交产品</button><button type="button" data-cx-ai-prompt="keycode XXXXXXX 当前库存是多少？">Keycode 当前库存</button></section>
+                  <section><h3><i data-lucide="badge-dollar-sign"></i>财务与结算</h3><button type="button" data-cx-ai-prompt="TARGET 历史回款金额是多少？">客户回款汇总</button><button type="button" data-cx-ai-prompt="销售合同 SO-1 的利润是多少？">订单利润核算</button></section>
+                  <section><h3><i data-lucide="clipboard-check"></i>质量与样品</h3><button type="button" data-cx-ai-prompt="客诉 C-1 处理到哪里了？">客诉处理进度</button><button type="button" data-cx-ai-prompt="寄样运单 TNT-S-1 到了吗？">寄样状态</button></section>
+                </div>
+              </details>
+              {% endif %}
+              <div class="cx-ai-composer-spacer" aria-hidden="true"></div>
+            </main>
+          </div>
+
+          <div class="cx-ai-composer-dock">
+            <form class="cx-ai-form" action="{{ ai_query_action }}" method="post" data-cx-ai-form>
+              <input type="hidden" name="csrf_token" value="{{ changxiang_ai_csrf_token }}" />
+              <input type="hidden" name="conversation_id" value="{{ active_conversation_id }}" />
+              <label class="sr-only" for="cx-ai-question">输入问题</label>
+              <div class="cx-ai-compose-box"><textarea id="cx-ai-question" name="question" maxlength="{{ query_max_length }}" rows="1" placeholder="{{ '继续追问这段对话…' if active_conversation_id else '询问 PO、Keycode、库存、交期、出货或综合业务问题…' }}" required>{{ question }}</textarea><button type="submit" aria-label="发送问题" title="发送问题（Enter）"><i data-lucide="arrow-up"></i><span>发送</span></button></div>
+              <div class="cx-ai-form-foot"><span><i data-lucide="shield-check"></i>上下文只用于承接对象；业务数字仍由历史导出数据库重新计算</span><span class="cx-ai-keyboard-hint"><kbd>Enter</kbd> 发送 · <kbd>Shift</kbd> + <kbd>Enter</kbd> 换行</span></div>
+              <div class="cx-ai-submit-state" role="status" aria-live="polite"><span></span>正在理解本次对话并核验数据库，请稍候…</div>
+            </form>
+          </div>
+        </section>
+      </div>
+      <dialog class="cx-ai-delete-dialog" aria-labelledby="cx-ai-delete-title" data-cx-ai-delete-dialog>
+        <div class="cx-ai-delete-dialog-card">
+          <span class="cx-ai-delete-dialog-icon" aria-hidden="true"><i data-lucide="trash-2"></i></span>
+          <div>
+            <h2 id="cx-ai-delete-title">删除这条对话？</h2>
+            <p>“<strong data-cx-ai-delete-title></strong>”及其中的全部问答记录将永久删除，无法恢复。</p>
+          </div>
+          <div class="cx-ai-delete-dialog-actions">
+            <button type="button" data-cx-ai-delete-cancel>取消</button>
+            <button class="is-danger" type="button" data-cx-ai-delete-confirm>永久删除</button>
+          </div>
+        </div>
+      </dialog>
+    </div>
+    {% endif %}
+  </body>
+</html>

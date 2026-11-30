@@ -1,0 +1,10 @@
+[Unit]
+Description=Check purchase contract notifications and replies
+
+[Timer]
+OnBootSec=60
+OnUnitInactiveSec=15
+Unit=purchase-contract-integrations.service
+
+[Install]
+WantedBy=timers.target

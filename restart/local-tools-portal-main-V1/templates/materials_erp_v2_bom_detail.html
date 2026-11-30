@@ -1,0 +1,44 @@
+{% extends "materials_erp_v2_base.html" %}
+{% from "_materials_erp_entry_fields.html" import choice, number %}
+{% set active_module = "production" %}
+{% set detail_layout = true %}
+{% block title %}BOM - 物料 ERP{% endblock %}
+{% block content %}
+{% set editable = can_write and bom.status == '未审核' %}
+{% set choices = products|rejectattr('id','equalto',bom.product_id)|list %}
+<p class="erp-detail-breadcrumb"><a href="{{ url_for('materials_erp_v2_production',view='bom') }}">BOM 维护</a> / {{ bom.code }}</p>
+<header class="erp-detail-heading"><h1>BOM 单 <small>{{ bom.code }} · {{ bom.name }}</small></h1><span class="erp-status {{ 'approved' if bom.status == '已审核' else 'draft' }}">{{ bom.status }}</span><div class="erp-detail-actions">
+{% if editable %}<button class="erp-primary" form="bom-editor">保存 BOM</button>{% endif %}
+{% if (bom.status == '未审核' and can_approve) or (bom.status == '已审核' and can_reverse) %}<form method="post" data-production-action><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button name="action" value="{{ '审核' if bom.status == '未审核' else '反审核' }}">{{ '审核 BOM' if bom.status == '未审核' else '反审核 BOM' }}</button></form>{% endif %}
+{% if can_print %}<a class="erp-button" data-production-saved-link target="_blank" rel="noopener" href="{{ url_for('materials_erp_v2_print',kind='bom',identifier=bom.id) }}">打印预览</a>{% endif %}
+</div></header>
+{% if form_error %}<p class="erp-notice" role="alert">操作未完成：{{ form_error }}。填写内容已保留；若提示版本变化，请先核对最新单据。</p>{% endif %}
+<p class="erp-notice" id="production-unsaved" {% if not has_submitted %}hidden{% endif %}>当前修改尚未保存，请先保存，再审核、打印或进行后续操作。</p>
+{% if editable or has_submitted %}
+<form method="post" id="bom-editor" data-production-editor data-has-submitted="{{ '1' if has_submitted else '0' }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ form_values.get('revision',bom.revision) }}">
+<fieldset {% if not editable %}disabled{% endif %}>
+<section class="erp-detail-section" data-summary-labels="商品编码|商品名称|版本"><h2>基本信息</h2><div class="erp-form-grid"><label>商品编码<input readonly value="{{ bom.code }}"></label><label>商品名称<input readonly value="{{ bom.name }}"></label><label>版本<input name="version" value="{{ form_values.get('version',bom.version) }}" required></label></div></section>
+<section class="erp-detail-section erp-detail-lines"><h2>子件信息 · 每件成品用料</h2>
+<div class="erp-grid-scroll" tabindex="0" role="region" aria-label="BOM子件明细，可横向滚动"><table class="admin-table">
+<thead><tr><th>序号</th><th>物料编码及名称 / 单位</th><th>每件用量</th>{% if editable or has_submitted %}<th>删除</th>{% endif %}</tr></thead>
+<tbody id="bom-edit-lines">
+{% for row in entries if editable or has_submitted or row.get('material_id') %}<tr><td>{{ loop.index }}</td><td>{% if not editable and not has_submitted %}{{ row.code }} {{ row.name }} ({{ row.unit }}){% else %}{{ choice('material_id','第 ' ~ loop.index ~ ' 行物料',choices,row.get('material_id','')) }}{% endif %}</td><td>{{ number('usage','第 ' ~ loop.index ~ ' 行用量',row.get('usage','')) }}</td>{% if editable or has_submitted %}<td><input type="checkbox" name="remove" value="{{ loop.index0 }}" aria-label="删除第 {{ loop.index }} 行" {% if loop.index0|string in removed %}checked{% endif %}></td>{% endif %}</tr>{% endfor %}
+</tbody></table></div>
+{% if editable %}<button type="button" id="bom-add-line">＋ 添加物料</button><template id="bom-blank-line"><tr><td></td><td>{{ choice('material_id','新增物料',choices) }}</td><td>{{ number('usage','新增用量') }}</td><td><input type="checkbox" name="remove"></td></tr></template>{% endif %}
+<div class="erp-totals">共 {{ lines|length }} 项已保存物料 · 用量按各自单位计量</div></section>
+</fieldset></form>
+{% else %}
+<section class="erp-detail-section" data-summary-labels="商品编码|商品名称|版本"><h2>基本信息</h2>
+<dl class="erp-detail-fields">
+{% for label,value in [('商品编码',bom.code),('商品名称',bom.name),('版本',bom.version)] %}<div><dt>{{ label }}</dt><dd>{{ value or '—' }}</dd></div>{% endfor %}
+</dl></section>
+<section class="erp-detail-section erp-detail-lines"><h2>子件信息 · 每件成品用料</h2>
+<div class="erp-grid-scroll" tabindex="0" role="region" aria-label="BOM子件明细，可横向滚动">
+<table class="admin-table"><thead><tr><th scope="col">序号</th><th scope="col">物料编码</th><th scope="col">物料名称</th><th scope="col">单位</th><th scope="col" class="numeric">每件用量</th></tr></thead>
+<tbody>{% for row in lines %}<tr><td>{{ loop.index }}</td><td>{{ row.code }}</td><td class="erp-document-text-cell">{{ row.name }}</td><td>{{ row.unit }}</td><td class="numeric">{{ row.usage }}</td></tr>{% else %}<tr><td colspan="5">暂无子件明细</td></tr>{% endfor %}</tbody></table></div>
+<div class="erp-totals">共 {{ lines|length }} 项物料 · 每件用量按各自单位计量</div></section>
+{% endif %}
+<p class="erp-detail-footer">已被生产任务引用的 BOM 保留原版本；用料发生变化时请新增版本。</p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_production_edit.js') }}"></script>{% endblock %}

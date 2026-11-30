@@ -1,0 +1,8 @@
+<div class="pc-contract-cards {{ 'pc-compact-cards' if compact|default(false) }}">
+{% for c in rows %}<article class="pc-contract-card {{ 'is-selected' if selected_id|default('')==c.id }}" data-contract-card data-search="{{ c.number }} {{ c.ui_supplier }}">
+<header><i data-lucide="file-text" aria-hidden="true"></i><a class="pc-contract-title" href="{{ url_for('purchase_contracts.detail',ident=c.id,stage=c.ui_stage) }}">{{ c.number }}</a><time>{{ c.body.signed_date or c.body.created[:10] }}</time></header>
+<p class="pc-card-supplier">{{ c.ui_supplier }}</p><strong class="pc-card-amount">{{ c.ui_amount }}</strong><p class="pc-card-buyer">采购员：{{ c.body.buyer or '待关联' }} <span class="pc-version">V{{ c.body.version }}</span></p>
+<p class="pc-card-handler">{{ c.ui_handler }} · <a href="{{ url_for('purchase_contracts.detail',ident=c.id,view='progress') }}" data-contract-progress>{{ c.ui_status }}</a></p><p class="pc-card-next">下一步：{{ c.ui_action }}</p>
+<a class="pc-card-open" href="{{ url_for('purchase_contracts.detail',ident=c.id,stage=c.ui_stage) }}">{{ '正在审阅' if selected_id|default('')==c.id else '查看合同' }} <span aria-hidden="true">→</span></a>
+{% if pc_actor.id==c.owner and c.state in ['review','rejected','cancelled'] %}<a class="pc-delete-link pc-action" href="{{ url_for('purchase_contracts.detail',ident=c.id) }}#delete-contract">删除 / 恢复</a>{% endif %}
+</article>{% else %}<p class="pc-empty">当前阶段暂无合同。</p>{% endfor %}</div>

@@ -1,0 +1,251 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">QUALITY WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">验货员维护状态</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">启用 {{ inspection_spot_report.auditor_stats.active }}</span>
+            <span class="status-chip status-host">待补 {{ inspection_spot_report.auditor_stats.pending }}</span>
+            <span class="status-chip status-support">总计 {{ inspection_spot_report.auditor_stats.total }}</span>
+          </div>
+          <div class="detail-badge-row detail-badge-row-inline">
+            <a class="tool-link" href="{{ inspection_spot_report.auditor_map_route }}"><i class="button-icon" data-lucide="table"></i><span>打开验货员编号维护</span></a>
+            <a class="tool-link ghost-link" href="{{ inspection_spot_report.auditor_download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载维护表</span></a>
+            {% if inspection_spot_report.template_ready %}
+            <a class="tool-link ghost-link" href="{{ inspection_spot_report.template_download_route }}"><i class="button-icon" data-lucide="file-spreadsheet"></i><span>下载默认模板</span></a>
+            {% endif %}
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Report Spot Summary</p>
+            <h2>{{ tool.name }}</h2>
+            <p>平时上传 QCR PDF 即可，系统使用网站底版并只写入 Summary 的 A-N 列。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="paired-workflow-shell">
+            <div class="paired-workflow-head">
+              <div>
+                <p class="panel-label">质检工作流</p>
+                <h3>先维护验货员，再生成抽查报告</h3>
+                <p class="helper">维护表保存后，这个页面会直接读取最新的验货员姓名和证书编号对应关系。</p>
+              </div>
+            </div>
+            <div class="paired-workflow-grid">
+              <a class="paired-tool-card" href="{{ inspection_spot_report.auditor_map_route }}">
+                <span class="paired-tool-index">01</span>
+                <div class="paired-tool-copy">
+                  <strong>验货员编号维护</strong>
+                  <p>维护 PDF 中可能出现的姓名、Excel 显示名称和证书编号。</p>
+                  <small>启用 {{ inspection_spot_report.auditor_stats.active }} / {{ inspection_spot_report.auditor_stats.total }}</small>
+                </div>
+              </a>
+              <article class="paired-tool-card is-active">
+                <span class="paired-tool-index">02</span>
+                <div class="paired-tool-copy">
+                  <strong>抽查报告填表</strong>
+                  <p>上传 QCR PDF，生成已填 A-N 列的 Excel。</p>
+                  <small>当前页面</small>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section class="workflow-card">
+            <div class="workflow-head">
+              <span class="workflow-step">STEP 1</span>
+              <div>
+                <h3>生成抽查报告</h3>
+                <p>输出文件会展开隐藏的工作表、行和列；O-AF 的抽查判定区域保持空白。</p>
+              </div>
+            </div>
+
+            <form
+              class="tool-form"
+              action="{{ tool.run_route }}"
+              method="post"
+              enctype="multipart/form-data"
+              data-download-progress-form
+              data-progress-processing-title="正在填写抽查报告"
+              data-progress-processing-text="服务器正在读取 QCR PDF 并写入 Summary，请保持页面打开。"
+              data-progress-upload-waiting-text="浏览器正在上传 QCR PDF，上传完成后开始生成。"
+              data-progress-upload-complete-text="QCR PDF 已上传，服务器正在解析报告内容。"
+              data-progress-success-text="Excel 已开始下载："
+              data-progress-default-filename="抽查报告.xlsx"
+              data-progress-fallback-suffix="-抽查报告.xlsx"
+              data-progress-html-response="1"
+              data-progress-html-title="已生成，查看待补内容"
+              data-progress-html-text="正在打开生成结果页，可下载最大完成度 Excel 并查看未识别审核员。"
+            >
+              <div class="single-upload-grid">
+                <label class="upload-surface">
+                  <span class="upload-title">QCR PDF</span>
+                  <span class="upload-tip">请选择要写入 Summary 的 QCR PDF，可以一次多选。</span>
+                  <input class="file-input" type="file" name="pdf_files" accept=".pdf,application/pdf" multiple required data-progress-file-input />
+                </label>
+              </div>
+
+              <details class="form-options-card" {% if not inspection_spot_report.template_ready %}open{% endif %}>
+                <summary class="form-options-summary">
+                  <div>
+                    <span class="form-options-kicker">可选设置</span>
+                    <strong>更换模板或修改默认字段</strong>
+                  </div>
+                  <span class="directory-toggle-chip" aria-hidden="true"></span>
+                </summary>
+
+                <div class="split-upload-grid">
+                  <label class="upload-surface">
+                    <span class="upload-title">抽查报告 Excel 模板</span>
+                    <span class="upload-tip">{% if inspection_spot_report.template_ready %}不上传时使用网站默认模板。{% else %}网站还没有默认模板，请先上传一份模板。{% endif %}</span>
+                    <input class="file-input" type="file" name="template_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" {% if not inspection_spot_report.template_ready %}required{% endif %} />
+                  </label>
+                </div>
+
+                <div class="inspection-upload-grid">
+                  <label class="field-block">
+                    <span class="field-label">FYQ / 年度</span>
+                    <input class="text-input" type="text" name="fyq" placeholder="留空自动按 PDF 日期判断" />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">Period / 月份</span>
+                    <input class="text-input" type="text" name="period" placeholder="留空自动生成，如 P10" />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">QC Auditor Office</span>
+                    <input class="text-input" type="text" name="qc_auditor_office" placeholder="默认 KAS SH" />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">QC Auditor</span>
+                    <input class="text-input" type="text" name="qc_auditor" placeholder="默认 RITA WANG" />
+                  </label>
+                </div>
+              </details>
+
+              <button class="tool-button" type="submit" data-progress-submit><i class="button-icon" data-lucide="file-output"></i><span>{{ tool.button_label }}</span></button>
+            </form>
+            <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+              <div class="download-progress-head">
+                <strong data-progress-title>等待开始</strong>
+                <span data-progress-percent>0%</span>
+              </div>
+              <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="download-progress-fill" data-progress-fill></div>
+              </div>
+              <p class="download-progress-text" data-progress-text>选择 QCR PDF 后开始生成。</p>
+              <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+            </section>
+          </section>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看输入和输出规则</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

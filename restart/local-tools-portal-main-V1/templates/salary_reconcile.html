@@ -1,0 +1,377 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+{% from "_tool_macros.html" import tool_directory_sidebar %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260902-tool-sidebar-1') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <div class="tool-directory-layout">
+        {{ tool_directory_sidebar(tool, tool_nav_items) }}
+        <div class="tool-directory-content">
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">SALARY WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">当前缓存状态</p>
+          {% if salary_reconcile.job %}
+          <div class="stats-chip-row">
+            {% if salary_reconcile.job.status == "completed" %}
+            <span class="status-chip status-ready">生产报表已全部对应</span>
+            {% else %}
+            <span class="status-chip status-host">待补价 {{ salary_reconcile.job.report_unmatched_row_count }} 行</span>
+            {% endif %}
+            <span class="status-chip status-support">未匹配工序 {{ salary_reconcile.job.unmatched_kind_count }} 类</span>
+            <span class="status-chip status-ready">本次补价 {{ salary_reconcile.job.supplemented_row_count }} 行</span>
+          </div>
+          <div class="rule-list helper-spaced">
+            <p><strong>工序文件：</strong>{{ salary_reconcile.job.process_file_name }}</p>
+            <p><strong>绩效文件：</strong>{{ salary_reconcile.job.performance_file_name }}</p>
+            <p><strong>生产报表：</strong>{{ salary_reconcile.job.report_file_name }}</p>
+          </div>
+          <div class="detail-badge-row detail-badge-row-inline">
+            <a class="tool-link" href="{{ salary_reconcile.job.download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前缓存结果</span></a>
+          </div>
+          {% else %}
+          <p class="helper helper-spaced">先上传 `工序 / 绩效工资配置 / 生产报表` 三份文件。系统会只把生产报表里没能对应上的工序列出来，让你临时补本次工价。</p>
+          {% endif %}
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="salary-workspace">
+        <nav class="salary-flow-bar" aria-label="工资核算流程跳转">
+          <a class="salary-flow-chip" href="#salary-step-upload">上传文件</a>
+          <a class="salary-flow-chip" href="#salary-step-match">补价核对</a>
+          <a class="salary-flow-chip" href="#salary-step-employee">员工工资</a>
+          <a class="salary-flow-chip" href="#salary-step-editor">网页补录</a>
+          <a class="salary-flow-chip" href="#salary-step-sheet-merge">双栏总表</a>
+          <a class="salary-flow-chip" href="#salary-usage">使用说明</a>
+        </nav>
+
+        <section class="salary-progress-band">
+          <div class="salary-progress-copy">
+            <p class="panel-label">当前流程</p>
+            <h2>先把生产报表补齐，再往下出工资</h2>
+            <p>前两份文件先合并成可用工价表，只有生产报表里没对应上的完整工序才需要你补价。全部对应成功后，才允许继续按员工分别工资。</p>
+          </div>
+          <div class="salary-progress-rail">
+            <article class="salary-progress-step {% if salary_reconcile.job %}is-done{% else %}is-current{% endif %}">
+              <span>01</span>
+              <strong>三方核对</strong>
+              <small>上传工序、绩效、生产报表</small>
+            </article>
+            <article class="salary-progress-step {% if salary_reconcile.job and salary_reconcile.job.status == 'completed' %}is-done{% elif salary_reconcile.job %}is-current{% else %}is-locked{% endif %}">
+              <span>02</span>
+              <strong>网页补价</strong>
+              <small>只处理生产报表未匹配项</small>
+            </article>
+            <article class="salary-progress-step {% if salary_reconcile.job and salary_reconcile.job.get('employee_salary_ready') %}is-done{% elif salary_reconcile.job and salary_reconcile.job.status == 'completed' %}is-current{% else %}is-locked{% endif %}">
+              <span>03</span>
+              <strong>员工工资</strong>
+              <small>生成部门工资工作簿</small>
+            </article>
+            <article class="salary-progress-step {% if salary_reconcile.job and salary_reconcile.job.get('employee_salary_ready') %}is-current{% else %}is-locked{% endif %}">
+              <span>04</span>
+              <strong>网页补录</strong>
+              <small>补考勤、计时、临时工后下载检查</small>
+            </article>
+            <article class="salary-progress-step {% if salary_reconcile.job and salary_reconcile.job.get('employee_salary_ready') %}is-current{% else %}is-locked{% endif %}">
+              <span>05</span>
+              <strong>双栏总表</strong>
+              <small>上传修改后工作簿生成总表</small>
+            </article>
+          </div>
+        </section>
+
+        <div class="salary-stage-grid">
+          <section id="salary-step-upload" class="salary-stage-card salary-stage-card-wide">
+            <div class="salary-stage-head">
+              <span class="salary-step-label">STEP 1</span>
+              <div>
+                <h3>上传三份文件</h3>
+                <p>上传 `工序文件`、`绩效工资配置文件`、`生产报表文件`。系统会先做三方核对，并把结果留在当前缓存里。</p>
+              </div>
+            </div>
+
+            <form class="tool-form salary-stage-body" action="{{ salary_reconcile.start_route }}" method="post" enctype="multipart/form-data">
+              <div class="salary-upload-grid">
+                <label class="upload-surface">
+                  <span class="upload-title">工序文件</span>
+                  <span class="upload-tip">请选择最新工序 Excel。</span>
+                  <input class="file-input" type="file" name="process_file" accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required />
+                </label>
+
+                <label class="upload-surface">
+                  <span class="upload-title">绩效工资配置文件</span>
+                  <span class="upload-tip">请选择本次要用的绩效工资配置 Excel。</span>
+                  <input class="file-input" type="file" name="performance_file" accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required />
+                </label>
+
+                <label class="upload-surface salary-upload-wide">
+                  <span class="upload-title">生产报表文件</span>
+                  <span class="upload-tip">系统会优先检查这份生产报表里哪些工序还没对应上。</span>
+                  <input class="file-input" type="file" name="report_file" accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required />
+                </label>
+              </div>
+              <button class="tool-button" type="submit"><i class="button-icon" data-lucide="scan-search"></i><span>开始三方核对</span></button>
+            </form>
+          </section>
+
+          <section id="salary-step-match" class="salary-stage-card salary-stage-card-wide">
+            <div class="salary-stage-head">
+              <span class="salary-step-label">STEP 2</span>
+              <div>
+                <h3>{% if salary_reconcile.job and salary_reconcile.job.status == "completed" %}这次核对已经补齐{% elif salary_reconcile.job %}网页补充本次工价{% else %}等待未匹配工序出现{% endif %}</h3>
+                <p>
+                  {% if salary_reconcile.job and salary_reconcile.job.status == "completed" %}
+                  当前缓存里的生产报表已经全部对应成功。你可以继续下一步，也可以先下载这次的完整核对结果。
+                  {% elif salary_reconcile.job %}
+                  系统只会把生产报表里没对应上的完整工序列出来。你填的价格只用于这一次缓存重算，不会写回默认配置。
+                  {% else %}
+                  上传后三方核对结果会在这里展开。前两份表的未匹配不会单独打断你，只处理生产报表里真正需要补价的工序。
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+
+            {% if salary_reconcile.job %}
+            <div class="stats-chip-row salary-stats-row">
+              <span class="status-chip status-support">生产报表 {{ salary_reconcile.job.summary["生产报表总行数"] }}</span>
+              <span class="status-chip status-ready">已匹配 {{ salary_reconcile.job.summary["匹配成功行数"] }}</span>
+              <span class="status-chip {% if salary_reconcile.job.report_unmatched_row_count %}status-host{% else %}status-ready{% endif %}">待处理 {{ salary_reconcile.job.report_unmatched_row_count }}</span>
+            </div>
+            {% endif %}
+
+            {% if salary_reconcile.job and salary_reconcile.job.status != "completed" and salary_reconcile.job.unmatched_rows %}
+            <form class="tool-form salary-stage-body salary-unmatched-form" action="{{ salary_reconcile.job.apply_route }}" method="post">
+              <div class="table-toolbar salary-toolbar">
+                <div>
+                  <strong>未匹配工序补价表</strong>
+                  <p class="helper">一行代表一类未匹配工序。只填写你这次临时要用的工价，留空的会继续保持未匹配。</p>
+                </div>
+                <a class="tool-link ghost-link" href="{{ salary_reconcile.job.download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前缓存</span></a>
+              </div>
+
+              <div class="table-editor-shell salary-table-shell">
+                <table class="editor-table">
+                  <thead>
+                    <tr>
+                      <th>产品编号</th>
+                      <th>完整工序</th>
+                      <th>工序编号</th>
+                      <th>未匹配次数</th>
+                      <th>本次补充工价</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for row in salary_reconcile.job.unmatched_rows %}
+                    <tr>
+                      <td data-label="产品编号">{{ row["产品编号"] }}</td>
+                      <td data-label="完整工序">{{ row["工序名称"] }}</td>
+                      <td data-label="工序编号">{{ row["工序编号"] }}</td>
+                      <td data-label="未匹配次数"><span class="preview-chip">{{ row["未匹配次数"] }}</span></td>
+                      <td data-label="本次补充工价">
+                        <input type="hidden" name="override_key" value="{{ row['补价键'] }}" />
+                        <input class="table-input table-input-short" type="text" name="override_price" value="{{ row['本次补充工价'] }}" placeholder="例如 0.48" />
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+
+              <button class="tool-button" type="submit"><i class="button-icon" data-lucide="calculator"></i><span>按本次补价重新核对</span></button>
+            </form>
+            {% elif salary_reconcile.job %}
+            <div class="salary-placeholder">
+              <strong>这次缓存已经可以往下继续</strong>
+              <p>如果你这次用了网页补价，它们也只保留在当前缓存里，不会写回下次默认规则。</p>
+              <a class="tool-link" href="{{ salary_reconcile.job.download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前缓存结果</span></a>
+            </div>
+            {% else %}
+            <div class="salary-placeholder">
+              <strong>上传后自动出现补价表</strong>
+              <p>系统会只列出生产报表里没对应上的完整工序，并给每条留一个“本次补充工价”的输入框。</p>
+            </div>
+            {% endif %}
+          </section>
+
+          <section id="salary-step-employee" class="salary-stage-card salary-stage-card-wide">
+            <div class="salary-stage-head">
+              <span class="salary-step-label">STEP 3</span>
+              <div>
+                <h3>裁剪明细底表 / 员工工资</h3>
+                <p>这一步只会读取当前缓存里的 `核算底表`。裁剪部可以直接下载合同号明细底表，针车和包装继续生成每个人分别的工资表。</p>
+              </div>
+            </div>
+
+            {% if salary_reconcile.job %}
+            <div class="table-toolbar salary-toolbar">
+              <div>
+                {% if salary_reconcile.job.status == "completed" %}
+                <strong>当前已经满足进入下一步的条件</strong>
+                <p class="helper">
+                  裁剪可直接下载明细底表；针车和包装点下一步进入网页编辑。
+                  {% if salary_reconcile.job.get("employee_salary_ready") %}
+                  当前缓存里已经生成过 {{ salary_reconcile.job.get("employee_salary_file_count", 0) }} 个部门工资文件。
+                  {% endif %}
+                </p>
+                {% else %}
+                <strong>裁剪明细底表可单独尝试导出</strong>
+                <p class="helper">如果未匹配项目不属于裁剪部，系统会直接导出裁剪明细底表；针车和包装仍需等全部匹配完成。</p>
+                {% endif %}
+              </div>
+              <a class="tool-link" href="{{ salary_reconcile.job.cutting_detail_download_route }}"><i class="button-icon" data-lucide="file-down"></i><span>下载裁剪明细底表</span></a>
+              {% if salary_reconcile.job.get("employee_salary_ready") %}
+              <a class="tool-link ghost-link" href="{{ salary_reconcile.job.employee_salary_download_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前员工工资结果</span></a>
+              {% endif %}
+            </div>
+            {% endif %}
+
+            {% if salary_reconcile.job and salary_reconcile.job.status == "completed" %}
+            <form class="tool-form salary-stage-body" action="{{ salary_reconcile.job.employee_salary_route }}" method="post">
+              <button class="tool-button" type="submit"><i class="button-icon" data-lucide="users-round"></i><span>下一步进入网页编辑</span></button>
+            </form>
+            {% elif salary_reconcile.job %}
+            <div class="salary-placeholder salary-placeholder-muted">
+              <strong>针车和包装暂时锁定</strong>
+              <p>先把上一步的未匹配工序全部补齐，等“待处理”变成 `0`，这里才会开放针车和包装员工工资。</p>
+              <span class="status-chip status-host">针车 / 包装需全部对应成功</span>
+            </div>
+            {% else %}
+            <div class="salary-placeholder salary-placeholder-muted">
+              <strong>这一步暂时锁定</strong>
+              <p>先把上一步的未匹配工序全部补齐，等“待处理”变成 `0`，这里才会开放。</p>
+              <span class="status-chip status-host">必须先全部对应成功</span>
+            </div>
+            {% endif %}
+          </section>
+
+          {% if salary_reconcile.job and salary_reconcile.job.get('employee_editor') and salary_reconcile.job.employee_editor.departments %}
+          <section id="salary-step-editor" class="salary-stage-card salary-stage-card-wide">
+            <div class="salary-stage-head">
+              <span class="salary-step-label">STEP 4</span>
+              <div>
+                <h3>网页补考勤、计时和临时工</h3>
+                <p>员工工资表生成以后，你可以继续在网页里按部门补 `考勤 / 计时 / 补贴`，并且新增临时工、手动录入工序工价。完成后先下载文件，自己检查并修改。</p>
+              </div>
+            </div>
+
+            <div class="salary-editor-entry-grid">
+              {% for department in salary_reconcile.job.employee_editor.departments %}
+              <a class="salary-editor-entry" href="{{ department.route }}">
+                <span class="salary-editor-entry-index">{{ loop.index }}</span>
+                <div class="salary-editor-entry-copy">
+                  <strong>{{ department.label }}</strong>
+                  <p>进入 {{ department.label }} 部门网页编辑页，补人工填写项和临时工内容。</p>
+                  <small>{{ department.employee_count }} 人 · {{ department.period_text }}</small>
+                </div>
+              </a>
+              {% endfor %}
+            </div>
+          </section>
+          {% endif %}
+
+          {% if salary_reconcile.job and salary_reconcile.job.get('employee_salary_ready') %}
+          <section id="salary-step-sheet-merge" class="salary-stage-card salary-stage-card-wide">
+            <div class="salary-stage-head">
+              <span class="salary-step-label">STEP 5</span>
+              <div>
+                <h3>上传修改后的工资工作簿，生成双栏总表</h3>
+                <p>你在 `STEP 4` 下载部门工资表并自行检查修改后，可以把修改好的单个工资工作簿上传回来。系统会按 `4.py` 的逻辑，把这个工作簿里所有 sheet 按左右对齐的方式合成一张总表。</p>
+              </div>
+            </div>
+
+            <form class="tool-form salary-stage-body" action="{{ salary_reconcile.job.sheet_merge_route }}" method="post" enctype="multipart/form-data">
+              <label class="upload-surface">
+                <span class="upload-title">修改后的工资工作簿</span>
+                <span class="upload-tip">请上传你已经下载、检查并修改过的单个工资工作簿，例如某个部门的员工工资表。</span>
+                <input class="file-input" type="file" name="workbook_file" accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required />
+              </label>
+              <button class="tool-button" type="submit"><i class="button-icon" data-lucide="columns-2"></i><span>生成双栏总表</span></button>
+            </form>
+          </section>
+          {% endif %}
+        </div>
+
+        <details id="salary-usage" class="usage-card usage-card-collapsible salary-usage-card">
+          <summary class="usage-summary">
+            <div>
+              <p class="panel-label">使用说明</p>
+              <h3>需要时再展开查看完整流程和输入要求</h3>
+            </div>
+            <span class="directory-toggle-chip" aria-hidden="true"></span>
+          </summary>
+          <div class="usage-grid">
+            <article class="usage-block">
+              <strong>适合做什么</strong>
+              <p>{{ tool_usage.scene }}</p>
+            </article>
+
+            <article class="usage-block">
+              <strong>输入要求</strong>
+              <ul class="usage-list">
+                {% for item in tool_usage.inputs %}
+                <li>{{ item }}</li>
+                {% endfor %}
+              </ul>
+            </article>
+
+            <article class="usage-block">
+              <strong>使用步骤</strong>
+              <ol class="usage-list usage-list-number">
+                {% for item in tool_usage.steps %}
+                <li>{{ item }}</li>
+                {% endfor %}
+              </ol>
+            </article>
+
+            <article class="usage-block">
+              <strong>输出结果</strong>
+              <ul class="usage-list">
+                {% for item in tool_usage.outputs %}
+                <li>{{ item }}</li>
+                {% endfor %}
+              </ul>
+            </article>
+
+            {% if tool_usage.notes %}
+            <article class="usage-block usage-block-wide">
+              <strong>补充说明</strong>
+              <ul class="usage-list">
+                {% for item in tool_usage.notes %}
+                <li>{{ item }}</li>
+                {% endfor %}
+              </ul>
+            </article>
+            {% endif %}
+          </div>
+        </details>
+      </main>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

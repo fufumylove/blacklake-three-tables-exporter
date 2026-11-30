@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-product-keycode-tool-sidebar-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260902-tool-sidebar-1') }}" defer></script>
+    <script src="{{ url_for('static', filename='product_library.js', v='20260721-product-library-performance-1') }}" defer></script>
+  </head>
+  <body class="product-library-page">
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+
+      <header class="product-library-topbar" aria-label="产品资料库操作">
+        <a class="tool-link ghost-link" href="{{ url_for('department_page', department_id='design') }}"><i class="button-icon" data-lucide="arrow-left"></i><span>返回设计工具</span></a>
+        <a class="tool-link ghost-link" href="{{ url_for('index') }}"><i class="button-icon" data-lucide="house"></i><span>工作台首页</span></a>
+        <a class="tool-link ghost-link" href="{{ url_for('candidate_pool_home') }}"><i class="button-icon" data-lucide="images"></i><span>候选素材库</span></a>
+        <a class="tool-link ghost-link" href="/product-library/trend-reports"><i class="button-icon" data-lucide="clipboard-list"></i><span>趋势选品报告</span></a>
+        {% if product_library.can_edit %}
+        <button class="tool-link" type="button" data-modal-open="product-create-dialog"><i class="button-icon" data-lucide="plus"></i><span>新增</span></button>
+        <button class="tool-link ghost-link" type="button" data-modal-open="product-public-fields-bulk-dialog"><i class="button-icon" data-lucide="list-checks"></i><span>批量PDF显示</span></button>
+        <button class="tool-link ghost-link" type="button" data-modal-open="product-category-dialog"><i class="button-icon" data-lucide="tags"></i><span>品类维护</span></button>
+        <form action="{{ url_for('rebuild_product_library_search_index') }}" method="post" onsubmit="return confirm('确定把全部产品重新加入智能检索索引队列吗？');">
+          <input type="hidden" name="csrf_token" value="{{ product_library.csrf_token }}" />
+          <button class="tool-link ghost-link" type="submit"><i class="button-icon" data-lucide="scan-search"></i><span>重建索引</span></button>
+        </form>
+        {% endif %}
+        <a class="tool-link ghost-link" href="{{ product_library.export_route }}"><i class="button-icon" data-lucide="download"></i><span>导出</span></a>
+        <span class="product-library-count"><strong>{{ product_library.stats.active_total }}</strong><span>个产品</span></span>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="product-library-shell">
+        <section class="product-library-main">
+          <form class="product-library-toolbar" action="{{ url_for('product_library_home') }}" method="get">
+            <label class="tool-search-field product-library-search">
+              <i data-lucide="search"></i>
+              <input class="text-input" type="search" name="q" value="{{ product_library.query }}" placeholder="搜索 keycode / 条码 / 中文名 / 英文名 / 材质 / 售价" />
+            </label>
+            <input type="hidden" name="view" value="{{ product_library.view_mode }}" />
+            <input type="hidden" name="category" value="{{ product_library.lifecycle_status }}" />
+            <select class="text-input" name="category_id" aria-label="产品品类">
+              <option value="">全部品类</option>
+              <option value="0" {% if product_library.category_id == 0 %}selected{% endif %}>待分类</option>
+              {% for category in product_library.categories %}
+              <option value="{{ category.id }}" {% if product_library.category_id == category.id %}selected{% endif %}>{{ category.name }}（{{ category.product_count }}）</option>
+              {% endfor %}
+            </select>
+            <select class="text-input" name="index_status" aria-label="智能索引状态">
+              <option value="">全部索引状态</option>
+              <option value="ready" {% if product_library.index_status == 'ready' %}selected{% endif %}>索引完成</option>
+              <option value="pending" {% if product_library.index_status == 'pending' %}selected{% endif %}>待索引</option>
+              <option value="failed" {% if product_library.index_status == 'failed' %}selected{% endif %}>索引失败</option>
+            </select>
+            <fieldset style="grid-column: 1 / -1; min-width: 0; border: 0; padding: 0; margin: 0;">
+              <legend style="margin-bottom: 8px;">资料分类（可多选）</legend>
+              <div style="display: flex; flex-wrap: wrap; gap: 12px 20px;">
+                {% for value, label in product_library.asset_filter_options %}
+                <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" name="asset_filter" value="{{ value }}" {% if value in product_library.asset_filters %}checked{% endif %} />{{ label }}
+                </label>
+                {% endfor %}
+              </div>
+              <small>不同资料条件同时满足；同一项的“有／无”都选则不限。按已上传附件分类。</small>
+            </fieldset>
+            <button class="tool-link" type="submit"><i class="button-icon" data-lucide="search"></i><span>查询</span></button>
+            <a class="tool-link ghost-link" href="{{ url_for('product_library_home', view=product_library.view_mode, category=product_library.lifecycle_status) }}"><i class="button-icon" data-lucide="refresh-cw"></i><span>刷新</span></a>
+            <div class="product-view-toggle" aria-label="视图切换">
+              <a class="{% if product_library.view_mode == 'table' %}is-active{% endif %}" href="{{ url_for('product_library_home', asset_filter=product_library.asset_filters, category_id=product_library.category_id if product_library.category_id is not none else '', index_status=product_library.index_status, q=product_library.query, view='table', category=product_library.lifecycle_status) }}"><i data-lucide="table-2"></i><span>表格</span></a>
+              <a class="{% if product_library.view_mode == 'gallery' %}is-active{% endif %}" href="{{ url_for('product_library_home', asset_filter=product_library.asset_filters, category_id=product_library.category_id if product_library.category_id is not none else '', index_status=product_library.index_status, q=product_library.query, view='gallery', category=product_library.lifecycle_status) }}"><i data-lucide="layout-grid"></i><span>图库</span></a>
+            </div>
+          </form>
+
+          <nav class="product-category-tabs" aria-label="产品分类">
+            <a class="{% if not product_library.lifecycle_status %}is-active{% endif %}" href="{{ url_for('product_library_home', asset_filter=product_library.asset_filters, category_id=product_library.category_id if product_library.category_id is not none else '', index_status=product_library.index_status, q=product_library.query, view=product_library.view_mode) }}">
+              <span>全部产品</span><strong>{{ product_library.stats.active_total }}</strong>
+            </a>
+            <a class="{% if product_library.lifecycle_status == 'sampling' %}is-active{% endif %}" href="{{ url_for('product_library_home', asset_filter=product_library.asset_filters, category_id=product_library.category_id if product_library.category_id is not none else '', index_status=product_library.index_status, q=product_library.query, view=product_library.view_mode, category='sampling') }}">
+              <span>打样中</span><strong>{{ product_library.stats.sampling_total }}</strong>
+            </a>
+            <a class="{% if product_library.lifecycle_status == 'shipped' %}is-active{% endif %}" href="{{ url_for('product_library_home', asset_filter=product_library.asset_filters, category_id=product_library.category_id if product_library.category_id is not none else '', index_status=product_library.index_status, q=product_library.query, view=product_library.view_mode, category='shipped') }}">
+              <span>已出货</span><strong>{{ product_library.stats.shipped_total }}</strong>
+            </a>
+          </nav>
+
+          <section class="product-index-summary" aria-label="智能检索索引状态">
+            <div><span>索引完成</span><strong>{{ product_library.stats.index_ready_total }}</strong></div>
+            <div><span>待处理</span><strong>{{ product_library.stats.index_pending_total }}</strong></div>
+            <div><span>索引失败</span><strong>{{ product_library.stats.index_failed_total }}</strong></div>
+            <div><span>待分类</span><strong>{{ product_library.stats.unclassified_total }}</strong></div>
+          </section>
+
+          {% if product_library.view_mode == 'gallery' %}
+          <section class="product-gallery-grid">
+            {% for product in product_library.products %}
+            <article class="product-gallery-card" id="product-{{ product.id }}">
+              <div class="product-gallery-title">
+                <div class="product-gallery-keycode">
+                  <span>ITEM NO.:</span>
+                  <strong>{{ product.keycode }}</strong>
+                </div>
+                <div class="product-gallery-meta">
+                  <span class="product-lifecycle-badge is-{{ product.lifecycle_status }}">{{ product.lifecycle_label }}</span>
+                  <span>{{ product.category_name or '待分类' }}</span>
+                  <span>索引：{{ {'ready':'完成','pending':'待处理','processing':'处理中','failed':'失败'}.get(product.index_status, '待处理') }}</span>
+                  <span>{{ product.assets|length }} 附件</span>
+                </div>
+              </div>
+              <div
+                class="product-gallery-image"
+                {% if product.image_assets|length > 1 %}
+                data-product-image-carousel
+                tabindex="0"
+                role="region"
+                aria-roledescription="图片轮播"
+                aria-label="{{ product.keycode }} 产品图片"
+                {% endif %}
+              >
+                {% if product.image_assets %}
+                {% for image in product.image_assets %}
+                <a
+                  class="product-gallery-slide{% if loop.first %} is-active{% endif %}"
+                  href="{{ image.preview_route }}"
+                  target="_blank"
+                  rel="noopener"
+                  data-product-image-slide
+                  data-slide-index="{{ loop.index0 }}"
+                  {% if not loop.first %}hidden aria-hidden="true"{% else %}aria-hidden="false"{% endif %}
+                >
+                  <img
+                    {% if loop.first %}src="{{ image.thumbnail_gallery_route }}"{% else %}data-src="{{ image.thumbnail_gallery_route }}"{% endif %}
+                    alt="{{ product.name_en or product.name_zh or product.keycode }}，第 {{ loop.index }} 张图片；点击打开原图"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </a>
+                {% endfor %}
+                {% if product.image_assets|length > 1 %}
+                <button class="product-image-page-button is-previous" type="button" data-product-image-previous aria-label="查看 {{ product.keycode }} 上一张图片"><i data-lucide="chevron-left"></i></button>
+                <button class="product-image-page-button is-next" type="button" data-product-image-next aria-label="查看 {{ product.keycode }} 下一张图片"><i data-lucide="chevron-right"></i></button>
+                <span class="product-image-page-count" data-product-image-count aria-live="polite">1 / {{ product.image_assets|length }}</span>
+                {% endif %}
+                {% else %}
+                <div class="product-image-placeholder"><i data-lucide="image"></i></div>
+                {% endif %}
+              </div>
+              <div class="product-gallery-copy">
+                <p><strong>中文：</strong>{{ product.name_zh or '未填写' }}</p>
+                <p><strong>ITEM NAME:</strong>{{ product.name_en or '未填写' }}</p>
+                <p><strong>条码：</strong>{{ product.barcode or '未填写' }}</p>
+                <p><strong>材质：</strong>{{ product.material or '未填写' }}</p>
+                <p><strong>售价：</strong>{{ product.price or '未填写' }}</p>
+                <p><strong>品类：</strong>{{ product.category_name or '待分类' }}</p>
+              </div>
+              {% if product_library.can_edit %}
+              <div class="product-row-actions">
+                <a class="tool-link ghost-link" href="{{ product.public_pdf_route }}" target="_blank" rel="noopener"><i class="button-icon" data-lucide="file-text"></i><span>客户PDF</span></a>
+                <a class="tool-link" href="{{ product.qr_pdf_route }}" target="_blank" rel="noopener"><i class="button-icon" data-lucide="qr-code"></i><span>二维码/条码</span></a>
+              </div>
+              <details class="product-row-editor product-gallery-editor" data-product-editor data-editor-url="{{ product.editor_route }}">
+                <summary><i class="button-icon" data-lucide="pencil"></i><span>编辑</span></summary>
+                <div class="product-editor-content" data-product-editor-content>
+                  <p class="product-editor-loading">展开后加载编辑表单。</p>
+                </div>
+              </details>
+              {% endif %}
+              <div class="product-asset-links">
+                {% for asset in product.assets %}
+                <div class="product-asset-row">
+                  <a href="{{ asset.download_route }}">{{ asset.type_label }} · {{ asset.original_name }}</a>
+                  {% if product_library.can_edit %}
+                  <form class="product-asset-delete-form" action="{{ asset.delete_route }}" method="post" onsubmit="return confirm('确定删除这个附件吗？');">
+                    <input type="hidden" name="csrf_token" value="{{ product_library.csrf_token }}" />
+                    <button class="product-asset-delete-button" type="submit" title="删除附件" aria-label="删除附件 {{ asset.original_name }}"><i data-lucide="trash-2"></i></button>
+                  </form>
+                  {% endif %}
+                </div>
+                {% endfor %}
+              </div>
+            </article>
+            {% else %}
+            <div class="chat-empty admin-empty-state">
+              <h3>还没有产品资料</h3>
+              <p>点击顶部“新增”先建立第一条产品资料。</p>
+            </div>
+            {% endfor %}
+          </section>
+          {% else %}
+          <section class="product-table-wrap">
+            <table class="product-library-table">
+              <thead>
+                <tr>
+                  <th>图片</th>
+                  <th>阶段</th>
+                  <th>品类</th>
+                  <th>keycode</th>
+                  <th>条码</th>
+                  <th>中文品名</th>
+                  <th>英文品名</th>
+                  <th>材质</th>
+                  <th>售价</th>
+                  <th>附件</th>
+                  <th>更新时间</th>
+                  {% if product_library.can_edit %}<th>维护</th>{% endif %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for product in product_library.products %}
+                <tr id="product-{{ product.id }}">
+                  <td>
+                    <div class="product-table-thumb">
+                      {% if product.first_image %}
+                      <a href="{{ product.first_image.preview_route }}" target="_blank" rel="noopener" aria-label="打开 {{ product.keycode }} 原图">
+                        <img src="{{ product.first_image.thumbnail_table_route }}" alt="{{ product.name_zh or product.keycode }}；点击打开原图" loading="lazy" decoding="async" />
+                      </a>
+                      {% else %}
+                      <i data-lucide="image"></i>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td><span class="product-lifecycle-badge is-{{ product.lifecycle_status }}">{{ product.lifecycle_label }}</span></td>
+                  <td>{{ product.category_name or '待分类' }}<br /><small>索引：{{ {'ready':'完成','pending':'待处理','processing':'处理中','failed':'失败'}.get(product.index_status, '待处理') }}</small></td>
+                  <td><strong>{{ product.keycode }}</strong></td>
+                  <td>{{ product.barcode or '未填写' }}</td>
+                  <td>{{ product.name_zh or '未填写' }}</td>
+                  <td>{{ product.name_en or '未填写' }}</td>
+                  <td>{{ product.material or '未填写' }}</td>
+                  <td>{{ product.price or '未填写' }}</td>
+                  <td>
+                    <div class="mini-tags product-mini-tags">
+                      <span>图 {{ product.image_count }}</span>
+                      <span>3D图 {{ product.stp_count }}</span>
+                    </div>
+                    <div class="product-asset-links product-asset-links-compact">
+                      {% for asset in product.assets[:4] %}
+                      <div class="product-asset-row">
+                        <a href="{{ asset.download_route }}">{{ asset.type_label }} · {{ asset.original_name }}</a>
+                        {% if product_library.can_edit %}
+                        <form class="product-asset-delete-form" action="{{ asset.delete_route }}" method="post" onsubmit="return confirm('确定删除这个附件吗？');">
+                          <input type="hidden" name="csrf_token" value="{{ product_library.csrf_token }}" />
+                          <button class="product-asset-delete-button" type="submit" title="删除附件" aria-label="删除附件 {{ asset.original_name }}"><i data-lucide="trash-2"></i></button>
+                        </form>
+                        {% endif %}
+                      </div>
+                      {% endfor %}
+                    </div>
+                  </td>
+                  <td>{{ product.updated_at|datetime_human }}</td>
+                  {% if product_library.can_edit %}
+                  <td>
+                    <div class="product-row-actions">
+                      <a class="tool-link ghost-link" href="{{ product.public_pdf_route }}" target="_blank" rel="noopener"><i class="button-icon" data-lucide="file-text"></i><span>客户PDF</span></a>
+                      <a class="tool-link" href="{{ product.qr_pdf_route }}" target="_blank" rel="noopener"><i class="button-icon" data-lucide="qr-code"></i><span>二维码/条码</span></a>
+                    </div>
+                    <details class="product-row-editor" data-product-editor data-editor-url="{{ product.editor_route }}">
+                      <summary>编辑</summary>
+                      <div class="product-editor-content" data-product-editor-content>
+                        <p class="product-editor-loading">展开后加载编辑表单。</p>
+                      </div>
+                    </details>
+                  </td>
+                  {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="{{ 12 if product_library.can_edit else 11 }}">
+                    <div class="chat-empty admin-empty-state">
+                      <h3>还没有产品资料</h3>
+                      <p>点击顶部“新增”先建立第一条产品资料。</p>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </section>
+          {% endif %}
+          {% if product_library.filtered_total %}
+          <nav class="product-pagination" aria-label="产品分页">
+            <p>显示第 {{ product_library.page_start }}–{{ product_library.page_end }} 个，共 {{ product_library.filtered_total }} 个</p>
+            <div class="product-pagination-links">
+              {% if product_library.previous_page_route %}<a href="{{ product_library.previous_page_route }}" rel="prev">上一页</a>{% endif %}
+              {% for page_link in product_library.page_links %}
+              <a href="{{ page_link.route }}" {% if page_link.current %}class="is-active" aria-current="page"{% endif %}>{{ page_link.page }}</a>
+              {% endfor %}
+              {% if product_library.next_page_route %}<a href="{{ product_library.next_page_route }}" rel="next">下一页</a>{% endif %}
+            </div>
+          </nav>
+          {% endif %}
+        </section>
+      </main>
+
+      {% if product_library.can_edit %}
+      <dialog class="product-modal" id="product-create-dialog">
+        <div class="product-modal-card">
+          <div class="product-modal-head">
+            <div>
+              <p class="panel-label">NEW PRODUCT</p>
+              <h2>新增产品</h2>
+            </div>
+            <button class="icon-button product-modal-close" type="button" aria-label="关闭" data-modal-close="product-create-dialog"><i data-lucide="x"></i></button>
+          </div>
+          <form class="auth-form product-modal-form" action="{{ product_library.create_route }}" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ product_library.csrf_token }}" />
+            <label class="field-block">
+              <span class="field-label">keycode</span>
+              <input class="text-input" type="text" name="keycode" required />
+            </label>
+            <label class="field-block">
+              <span class="field-label">产品阶段</span>
+              <select class="text-input" name="lifecycle_status">
+                {% for option in product_library.lifecycle_options %}
+                <option value="{{ option.key }}" {% if option.key == 'sampling' %}selected{% endif %}>{{ option.label }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="field-block">
+              <span class="field-label">产品品类</span>
+              <select class="text-input" name="category_id">
+                <option value="">待分类</option>
+                {% for category in product_library.categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}
+              </select>
+            </label>
+            <label class="field-block">
+              <span class="field-label">产品条码</span>
+              <input class="text-input" type="text" name="barcode" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">中文品名</span>
+              <input class="text-input" type="text" name="name_zh" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">英文品名</span>
+              <input class="text-input" type="text" name="name_en" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">材质</span>
+              <input class="text-input" type="text" name="material" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">售价</span>
+              <input class="text-input" type="text" name="price" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">图片</span>
+              <input class="text-input" type="file" name="image_file" accept="image/*" />
+            </label>
+            <label class="field-block">
+              <span class="field-label">3D图</span>
+              <input class="text-input" type="file" name="stp_file" accept="{{ product_library.model_accept }}" />
+            </label>
+            <input type="hidden" name="public_fields_present" value="1" />
+            <div class="product-public-fields product-public-fields-wide">
+              <span class="field-label">客户扫码 PDF 显示</span>
+              <div class="product-public-field-grid">
+                {% for option in product_library.public_field_options %}
+                <label>
+                  <input type="checkbox" name="public_fields" value="{{ option.key }}" {% if option.checked %}checked{% endif %} />
+                  <span>{{ option.label }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="product-modal-actions">
+              <button class="tool-link ghost-link" type="button" data-modal-close="product-create-dialog">取消</button>
+              <button class="tool-button" type="submit">保存产品资料</button>
+            </div>
+          </form>
+        </div>
+      </dialog>
+      <dialog class="product-modal" id="product-category-dialog">
+        <div class="product-modal-card">
+          <div class="product-modal-head">
+            <div><p class="panel-label">PRODUCT CATEGORIES</p><h2>品类维护</h2></div>
+            <button class="icon-button product-modal-close" type="button" aria-label="关闭" data-modal-close="product-category-dialog"><i data-lucide="x"></i></button>
+          </div>
+          <form class="auth-form product-modal-form" action="{{ product_library.category_create_route }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ product_library.csrf_token }}" />
+            <label class="field-block"><span class="field-label">新产品品类</span><input class="text-input" type="text" name="name" required placeholder="例如：杯子" /></label>
+            <label class="field-block"><span class="field-label">别名</span><input class="text-input" type="text" name="aliases" placeholder="逗号分隔，例如：水杯,马克杯" /></label>
+            <button class="tool-button" type="submit">新增品类</button>
+          </form>
+          {% if product_library.category_suggestions %}
+          <section class="product-category-suggestions">
+            <h3>AI 待确认建议（{{ product_library.category_suggestions|length }}）</h3>
+            <p class="panel-copy">确认后才会写入人工品类；已有人工品类默认不会被覆盖。</p>
+            {% for suggestion in product_library.category_suggestions %}
+            <div class="product-category-suggestion-row">
+              <div>
+                <strong>{{ suggestion.keycode }} · {{ suggestion.name_zh or suggestion.name_en or '未命名产品' }}</strong>
+                <span>建议：{{ suggestion.suggested_name }} · 置信度 {{ '%.0f'|format((suggestion.confidence or 0) * 100) }}%</span>
+                {% if suggestion.category_name %}<span>当前人工品类：{{ suggestion.category_name }}</span>{% endif %}
+              </div>
+              <form action="{{ url_for('accept_product_library_category_suggestion', suggestion_id=suggestion.id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ product_library.csrf_token }}" />
+                <select class="text-input" name="category_id">
+                  <option value="">采用建议并在需要时新建品类</option>
+                  {% for category in product_library.categories %}<option value="{{ category.id }}">改为：{{ category.name }}</option>{% endfor %}
+                </select>
+                {% if suggestion.category_source == 'manual' and suggestion.category_id %}
+                <label class="product-category-override"><input type="checkbox" name="override_manual" value="1" /> 明确覆盖现有人工品类</label>
+                {% endif %}
+                <button class="tool-link ghost-link" type="submit">确认</button>
+              </form>
+              <form action="{{ url_for('reject_product_library_category_suggestion', suggestion_id=suggestion.id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ product_library.csrf_token }}" />
+                <button class="tool-link ghost-link auth-danger" type="submit">忽略</button>
+              </form>
+            </div>
+            {% endfor %}
+          </section>
+          {% endif %}
+          <div class="product-category-manager">
+            {% for category in product_library.categories %}
+            <form class="auth-form product-category-manager-row" action="{{ url_for('update_product_library_category_route', category_id=category.id) }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ product_library.csrf_token }}" />
+              <input class="text-input" type="text" name="name" value="{{ category.name }}" required />
+              <input class="text-input" type="text" name="aliases" value="{{ category.aliases|join(', ') }}" placeholder="别名" />
+              <span>{{ category.product_count }} 个产品</span>
+              <button class="tool-link ghost-link" type="submit">保存</button>
+            </form>
+            <form class="auth-form product-category-merge-row" action="{{ url_for('merge_product_library_category_route', category_id=category.id) }}" method="post" onsubmit="return confirm('合并后当前品类会停用，产品会转入目标品类。确定继续吗？');">
+              <input type="hidden" name="csrf_token" value="{{ product_library.csrf_token }}" />
+              <select class="text-input" name="target_category_id" required>
+                <option value="">合并到...</option>
+                {% for target in product_library.categories %}{% if target.id != category.id %}<option value="{{ target.id }}">{{ target.name }}</option>{% endif %}{% endfor %}
+              </select>
+              <button class="tool-link ghost-link auth-danger" type="submit">合并</button>
+            </form>
+            {% endfor %}
+          </div>
+        </div>
+      </dialog>
+      <dialog class="product-modal" id="product-public-fields-bulk-dialog">
+        <div class="product-modal-card">
+          <div class="product-modal-head">
+            <div>
+              <p class="panel-label">PUBLIC PDF</p>
+              <h2>批量PDF显示</h2>
+            </div>
+            <button class="icon-button product-modal-close" type="button" aria-label="关闭" data-modal-close="product-public-fields-bulk-dialog"><i data-lucide="x"></i></button>
+          </div>
+          <form class="auth-form product-modal-form" action="{{ product_library.bulk_public_fields_route }}" method="post" onsubmit="return confirm('确定把这个客户扫码 PDF 显示设置应用到全部产品吗？');">
+            <input type="hidden" name="csrf_token" value="{{ product_library.csrf_token }}" />
+            <input type="hidden" name="public_fields_present" value="1" />
+            <div class="product-public-fields product-public-fields-wide product-public-fields-bulk">
+              <span class="field-label">客户扫码 PDF 显示</span>
+              <div class="product-public-field-grid">
+                {% for option in product_library.public_field_options %}
+                <label>
+                  <input type="checkbox" name="public_fields" value="{{ option.key }}" {% if option.checked %}checked{% endif %} />
+                  <span>{{ option.label }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="product-modal-actions">
+              <button class="tool-link ghost-link" type="button" data-modal-close="product-public-fields-bulk-dialog">取消</button>
+              <button class="tool-button" type="submit">应用到全部产品</button>
+            </div>
+          </form>
+        </div>
+      </dialog>
+      {% endif %}
+    </div>
+  </body>
+</html>

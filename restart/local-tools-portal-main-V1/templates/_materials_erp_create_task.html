@@ -1,0 +1,16 @@
+{% from '_materials_erp_people_choice.html' import people_choice %}
+{% from '_materials_erp_entry_fields.html' import choice, number %}
+<form method="post" action="{{ url_for('materials_erp_v2_production',view='tasks') }}" class="erp-create-form" data-has-submitted="{{ '1' if form_error else '0' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="erp-form-grid">
+    <label>任务单号<input name="task_no" value="{{ values.get('task_no','') }}" required autocomplete="off"></label>
+    <label>销售订单明细{{ choice('sales_line_id','销售订单明细',sales_lines,values.get('sales_line_id',''),'production_sales',required=true) }}</label>
+    <label>BOM{{ choice('bom_id','BOM',boms|selectattr('status','equalto','已审核')|list,values.get('bom_id',''),'production_bom',required=true) }}</label>
+    <label>领料仓库{{ choice('warehouse_id','领料仓库',warehouses,values.get('warehouse_id',''),'warehouse',required=true) }}</label>
+    <label>生产数量{{ number('quantity','生产数量',values.get('quantity','')) }}</label>
+    {{ people_choice(people, values, fields=people_fields) }}
+  </div>
+  <p class="erp-hint" data-people-feedback>选择生产负责人可带入所属部门。</p>
+  <p class="erp-hint">选择已审核的销售明细及同一成品的已审核 BOM。保存后计算用料需求，审核后预留物料库存。</p>
+  <div class="erp-create-footer"><button class="primary" name="action" value="新建任务">保存任务</button></div>
+</form>

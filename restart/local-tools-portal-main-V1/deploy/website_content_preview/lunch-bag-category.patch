@@ -1,0 +1,45 @@
+--- a/src/GroupedCatalog.jsx
++++ b/src/GroupedCatalog.jsx
+@@ -8,16 +8,19 @@
+ const categories = {
+   all: ['全部产品', 'All Products'], drinkware: ['杯瓶', 'Drinkware'],
+   'lunch-bags': ['午餐包', 'Lunch Bags'], 'lunch-boxes': ['餐盒', 'Lunch Boxes'],
+-  'cooler-bags': ['保冷包', 'Cooler Bags'], 'salad-bowls': ['沙拉碗', 'Salad Bowls'],
++  'salad-bowls': ['沙拉碗', 'Salad Bowls'],
+   'food-jars': ['食物罐', 'Food Jars'],
+ };
+-const legacyCategories = { bags: ['lunch-bags', 'cooler-bags'], dining: ['lunch-boxes', 'salad-bowls', 'food-jars'] };
++function catalogCategory(type) {
++  return type === 'cooler-bags' || type === 'bags' ? 'lunch-bags' : type;
++}
+
+ function catalogFamilies(collection) {
+   const products = new Map(collection.map(product => [product.id, product]));
+   return families.map(family => {
+     const sample = family.variants.map(id => products.get(id)).find(Boolean);
+-    const category = sample?.category || ({'lunch-bags':'bags', 'cooler-bags':'bags', drinkware:'drinkware'}[family.categories[0]] || 'dining');
++    const types = family.categories.map(catalogCategory);
++    const category = sample?.category || ({'lunch-bags':'bags', drinkware:'drinkware'}[types[0]] || 'dining');
+     const familyName = sample?.name || reservedProduct(family.variants.find(Boolean), category)?.name || { zh: '款式', en: 'Style' };
+     const variants = family.variants.map((key, index) => {
+       const id = key || `catalog-${family.key}-v${index + 1}`;
+@@ -25,7 +28,7 @@
+       const slotName = { zh: familyName.zh + ' · 款式 ' + (index + 1), en: familyName.en + ' · Style ' + (index + 1) };
+       return { id, product, slotName, code: product?.number || '' };
+     });
+-    return { ...family, variants };
++    return { ...family, categories: types, variants };
+   });
+ }
+
+@@ -94,8 +97,8 @@
+ export default function GroupedCatalog({ lang, location, collection, navigate, showDiy = false }) {
+   const index = lang === 'zh' ? 0 : 1;
+   const params = new URLSearchParams(location.search);
+-  const category = params.get('category') || 'all';
+-  const allowed = legacyCategories[category] || [category];
++  const category = catalogCategory(params.get('category') || 'all');
++  const allowed = category === 'dining' ? ['lunch-boxes', 'salad-bowls', 'food-jars'] : [category];
+   const query = params.get('q') || '';
+   const needle = query.trim().toLowerCase();
+   const groups = React.useMemo(() => catalogFamilies(collection), [collection]);

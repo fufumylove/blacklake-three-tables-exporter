@@ -1,0 +1,49 @@
+{% from '_purchase_contract_payment_fields.html' import workflow_fields, payment_fields with context %}
+<p class="helper">{{ card.ui_action }}</p>
+{% if not contract.body.get('deleted_at') and not contract.body.q8_id %}
+{% if contract.body.plan_changed %}<p class="pc-alert">关联计划已变更，请先核对差异并处理合同变更。</p>{% endif %}
+{% for r in contract.returns if r.status=='pending' and r.version==contract.body.version and contract.can_upload_return %}
+<article class="pc-approval-item"><h3>核对并确认回签</h3><p>当前版本 V{{ r.version }} · {{ r.body.received }}</p>
+{% for f in r.body.files %}<p>{{ file_links(f.id, f.name) }}</p>{% endfor %}
+{% if r.status=='pending' and r.version==contract.body.version and contract.can_upload_return %}<form method="post" action="{{ url_for('purchase_contracts.action',ident=contract.id) }}"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="revision" value="{{ contract.revision }}"><input type="hidden" name="return_id" value="{{ r.id }}"><label><input type="checkbox" name="confirmed" value="yes">已查看附件，确认是本合同当前版本的供应商签章回传件</label><textarea name="note" placeholder="不符合要求时请说明"></textarea><button name="action" value="confirm_return">{{ '确认有效回签，进入履行' if contract.state in ['waiting_return','return_review'] else '确认此回签件为当前有效文件' }}</button><button name="action" value="reject_return" class="pc-secondary">不是有效回传件</button></form>{% endif %}
+</article>{% endfor %}
+{% if contract.can_upload_return %}<details class="pc-buyer-step" id="buyer-return-upload" {{ 'open' if contract.state=='waiting_return' else '' }}><summary>手动补传回签文件</summary>
+{% if contract.can_upload_return %}<form method="post" enctype="multipart/form-data" action="{{ url_for('purchase_contracts.upload_return',ident=contract.id) }}" class="pc-return-upload">
+<h3>采购手动上传回签文件</h3><p>供应商通过微信、纸质扫描等方式回签时，可在这里补传。上传后请核对并确认；补传不会自动替换已确认的回签件。</p>
+<input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="revision" value="{{ contract.revision }}"><input type="hidden" name="version" value="{{ contract.body.version }}">
+<label>回签文件（PDF、Excel 或图片，最多 10 个，合计不超过 20 MB）<input type="file" name="files" multiple accept=".pdf,.xlsx,.png,.jpg,.jpeg" required></label><label>来源 / 说明（选填）<textarea name="note" rows="2" maxlength="4000" placeholder="例如：供应商微信发送，或纸质签章件扫描"></textarea></label><button type="submit">上传回签文件</button></form>{% endif %}
+</details>{% endif %}
+{% if pc_actor.id==contract.owner and contract.state=='fulfillment' and not contract.body.shipped_at and not contract.body.plan_changed %}<article class="pc-approval-item"><h3>确认整份合同出货</h3><form action="{{ url_for('purchase_contracts.workflow',ident=contract.id) }}" method="post">{{ workflow_fields() }}<label><input type="checkbox" name="confirmed" value="yes" required>确认整份合同已出货</label><button name="action" value="ship">确认已出货</button></form></article>{% endif %}
+{% if pc_actor.id==contract.owner and contract.body.change_pending %}<article class="pc-approval-item" id="buyer-change-submit"><h3>提交合同变更处理依据</h3><form method="post" enctype="multipart/form-data" action="{{ url_for('purchase_contracts.workflow',ident=contract.id) }}">{{ workflow_fields() }}<label>线下处理结论<select name="resolution" required><option value="original">继续使用原合同</option><option value="amendment">另有有效变更文件</option></select></label><label>线下处理说明<textarea name="note" maxlength="4000" required></textarea></label><label>依据 / 有效变更文件<input type="file" name="file" accept=".pdf,.xlsx,.png,.jpg,.jpeg" required></label><button name="action" value="change_submit">提交严正 / 张颖春核实</button><p>不覆盖原合同、原回签及付款历史，不自动重新发件。</p></form></article>{% endif %}
+{% for p in contract.payments if p.state=='rejected' and not contract.body.plan_changed and contract.state=='fulfillment' and contract.payment_plan.choices %}
+<article class="pc-approval-item" id="payment-{{ p.id }}"><h3>付款申请退回待修改 · {{ contract.payment_kinds[p.body.kind] }}</h3><p>原申请金额：{{ p.body.amount }}</p>{% if p.body.decision_note %}<p class="pc-alert">退回原因：{{ p.body.decision_note }}</p>{% endif %}<p><a class="pc-action" href="#payment-info-{{ p.id }}">查看本次付款完整资料 ↓</a></p>
+{% if p.state=='rejected' and pc_actor.id==contract.owner and contract.state=='fulfillment' and contract.payment_plan.choices %}<details open><summary>修改后重新送审</summary><form class="pc-grid" method="post" action="{{ url_for('purchase_contracts.workflow',ident=contract.id) }}">{{ workflow_fields() }}<input type="hidden" name="payment_id" value="{{ p.id }}"><input type="hidden" name="payment_revision" value="{{ p.revision }}">{{ payment_fields(p.body) }}<button name="action" value="payment_resubmit">重新核对资料并提交审批</button></form></details>{% endif %}
+</article>{% endfor %}
+{% if pc_actor.id==contract.owner and contract.state=='fulfillment' and not contract.body.plan_changed and contract.payment_plan.choices and not contract.payment_plan.resubmit_only %}
+<details class="pc-payment-request" open>
+  <summary>
+    <i data-lucide="wallet" aria-hidden="true"></i>
+    <span>新建付款申请</span>
+  </summary>
+  <div class="pc-payment-body">
+    <div class="pc-payment-balance">
+      <span>剩余应付</span>
+      <strong>{{ contract.balance }} <small>{{ contract.body.rows[0]['采购币种'] }}</small></strong>
+    </div>
+    <form class="pc-buyer-payment" action="{{ url_for('purchase_contracts.workflow',ident=contract.id) }}" method="post">
+      {{ workflow_fields() }}
+      <input type="hidden" name="token" value="{{ contract.payment_token }}">
+      {{ payment_fields() }}
+      <button name="action" value="payment_submit">提交严正 / 张颖春审批</button>
+    </form>
+    <p class="pc-payment-help">定金比例与金额自动换算。确认出货后可申请尾款或全款。</p>
+  </div>
+</details>{% endif %}
+{% endif %}
+{% if contract.state in ['review','rejected','cancelled'] %}<details class="pc-buyer-step" {{ 'open' if contract.body.get('deleted_at') else '' }}><summary>{{ '恢复合同记录' if contract.body.get('deleted_at') else '合同管理' }}</summary>
+{% if pc_actor.id==contract.owner and contract.state in ['review','rejected','cancelled'] %}
+<section class="pc-card" id="delete-contract"><h2>{{ '已删除合同' if contract.body.get('deleted_at') else '删除合同' }}</h2>
+<form method="post" action="{{ url_for('purchase_contracts.action',ident=contract.id) }}"><input type="hidden" name="csrf_token" value="{{ pc_csrf }}"><input type="hidden" name="revision" value="{{ contract.revision }}">
+{% if contract.body.get('deleted_at') %}<p>合同文件和历史记录已保留。恢复只让记录重新显示，合同保持作废，不重新占用采购计划。需要重做时，请从个人待办使用新合同编号生成。</p><button class="pc-secondary" name="action" value="restore">恢复合同记录</button>
+{% else %}<p>删除后移入“已删除”，释放关联计划，可从个人待办使用新合同编号重新生成。文件与历史记录保留。</p><label>删除说明（选填）<textarea name="note" maxlength="4000" rows="2"></textarea></label><p><label><input type="checkbox" name="confirmed" value="yes" required>确认删除此合同并释放关联计划</label></p><button class="pc-secondary" name="action" value="delete">删除合同</button>{% endif %}</form></section>{% endif %}
+</details>{% endif %}

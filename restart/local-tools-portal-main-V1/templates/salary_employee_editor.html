@@ -1,0 +1,456 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">SALARY EDITOR</p>
+          {{ department_tool_breadcrumb(tool, current_label='员工工资编辑', parent_route=salary_employee_editor.back_route, parent_label='返回工资核算主流程') }}
+          <h1>{{ salary_employee_editor.current_department.label }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">在这里补考勤、计时、补贴或返工，也可以处理本月入职和离职员工。保存后会直接回写当前缓存里的员工工资表。</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">当前部门</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">{{ salary_employee_editor.current_department.label }}</span>
+            <span class="status-chip status-support">员工 {{ salary_employee_editor.current_department.employees | length }}</span>
+            <span class="status-chip status-host">期间 {{ salary_employee_editor.current_department.period_text }}</span>
+          </div>
+          <div class="detail-badge-row detail-badge-row-inline helper-spaced">
+            <a class="tool-link" href="{{ salary_employee_editor.step2_download_route }}"><i class="button-icon" data-lucide="file-down"></i><span>下载当前核对表</span></a>
+            <a class="tool-link" href="{{ salary_employee_editor.download_all_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前全部工资表</span></a>
+            <a class="tool-link ghost-link" href="{{ salary_employee_editor.back_route }}"><i class="button-icon" data-lucide="arrow-left"></i><span>返回主流程</span></a>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="salary-editor-workspace" data-salary-editor-root>
+        <nav class="salary-editor-departments" aria-label="部门切换">
+          {% for department in salary_employee_editor.departments %}
+          <a class="salary-editor-dept-chip{% if department.key == salary_employee_editor.current_department.key %} is-active{% endif %}" href="{{ department.route }}">
+            <span>{{ department.label }}</span>
+            <small>{{ department.employee_count }} 人</small>
+          </a>
+          {% endfor %}
+        </nav>
+
+        <form class="salary-editor-form" action="{{ salary_employee_editor.save_route }}" method="post" data-salary-editor-form>
+          <input type="hidden" name="editor_payload" value="" data-editor-payload />
+
+          <section class="salary-editor-toolbar">
+            <div class="rule-list">
+              <p><strong>现有员工：</strong>这里只补考勤、计时、补贴或返工，原本的计件工序会保持不变。</p>
+              <p><strong>正式员工：</strong>先点“新增正式员工”，填写姓名和计时单价后会进入员工档案。</p>
+              <p><strong>临时工：</strong>只参与本次工资核算，不进入员工档案。</p>
+              <p><strong>临时保存：</strong>只保存当前网页内容，不生成工资表，也不下载。</p>
+              <p><strong>确认方式：</strong>点“确认完成并下载”后，才会正式生成并下载本部门工资表。</p>
+            </div>
+            <div class="salary-toolbar-actions">
+              <button class="table-action-button" type="button" data-add-regular-employee>新增正式员工</button>
+              <button class="table-action-button table-action-button-muted" type="button" data-add-temp-employee>新增临时工</button>
+            </div>
+          </section>
+
+          <section class="salary-employee-search" aria-label="员工搜索">
+            <label class="field-block salary-employee-search-field">
+              <span class="field-label">搜索员工</span>
+              <input class="text-input" type="search" placeholder="输入员工姓名" list="salary-employee-search-options" autocomplete="off" data-employee-search />
+              <datalist id="salary-employee-search-options">
+                {% for employee in salary_employee_editor.current_department.employees %}
+                <option value="{{ employee.employee }}"></option>
+                {% endfor %}
+              </datalist>
+            </label>
+            <button class="table-action-button table-action-button-muted" type="button" data-clear-employee-search>清空</button>
+            <span class="preview-chip" data-employee-search-status>全部员工</span>
+          </section>
+
+          <p class="salary-search-empty" hidden data-no-employee-match>没有找到这个员工</p>
+
+          <section class="salary-bulk-controls" aria-label="批量项目">
+            <label class="field-block salary-bulk-field">
+              <span class="field-label">批量项目</span>
+              <input class="text-input" type="text" value="返工" placeholder="例如 返工" data-bulk-subsidy-label />
+            </label>
+            <button class="table-action-button" type="button" data-apply-subsidy-label>应用到全部员工</button>
+            <span class="preview-chip" data-bulk-subsidy-status>未应用</span>
+          </section>
+
+          <section class="salary-employee-list" data-salary-employee-list>
+            {% for employee in salary_employee_editor.current_department.employees %}
+            {% set employee_source = employee.source or 'existing' %}
+            {% set employee_kind_label = '现有员工' if employee_source == 'existing' else ('正式员工' if employee_source == 'regular' else '临时工') %}
+            <article class="salary-employee-card" data-employee-card data-source="{{ employee_source }}">
+              <div class="salary-employee-head">
+                <div>
+                  <p class="panel-label" data-employee-source-label>{{ employee_kind_label }}</p>
+                  <h3>{{ employee.employee }}</h3>
+                  <p class="helper" data-employee-source-helper>
+                    {% if employee_source == 'existing' %}
+                    当前计件工序 {{ employee.process_rows | length }} 行，这里只补人工填写项。
+                    {% elif employee_source == 'regular' %}
+                    这是正式员工，会进入员工档案，之后工资核算会继续保留。
+                    {% else %}
+                    这是临时工，只保留在本次工资核算里。
+                    {% endif %}
+                  </p>
+                </div>
+                <div class="salary-employee-actions">
+                  {% if employee_source == 'existing' %}
+                  <button class="table-row-delete" type="button" data-remove-employee data-remove-employee-kind="resign">离职</button>
+                  {% elif employee_source == 'regular' %}
+                  <button class="table-row-delete" type="button" data-remove-employee data-remove-employee-kind="regular">删除正式员工</button>
+                  {% else %}
+                  <button class="table-row-delete" type="button" data-remove-employee data-remove-employee-kind="temporary">删除临时工</button>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="salary-employee-meta-grid">
+                <label class="field-block salary-name-field">
+                  <span class="field-label">员工姓名</span>
+                  <input class="text-input" type="text" value="{{ employee.employee }}" data-employee-name {% if employee_source == 'existing' %}readonly{% endif %} />
+                </label>
+                {% if employee_source != 'existing' %}
+                <label class="field-block">
+                  <span class="field-label">员工类型</span>
+                  <select class="text-input" data-employee-kind>
+                    <option value="regular" {% if employee_source == 'regular' %}selected{% endif %}>正式员工</option>
+                    <option value="temporary" {% if employee_source != 'regular' %}selected{% endif %}>临时工</option>
+                  </select>
+                </label>
+                {% endif %}
+              </div>
+
+              <div class="salary-income-grid">
+                <div class="salary-income-row">
+                  <span class="salary-income-label">考勤</span>
+                  <label class="field-block">
+                    <span class="field-label">数量</span>
+                    <input class="text-input" type="text" value="{{ employee.attendance_qty|blank_if_zero }}" data-attendance-qty />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">单价</span>
+                    <input class="text-input" type="text" value="{{ employee.attendance_price|blank_if_zero or '0' }}" data-attendance-price />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">合计</span>
+                    <input class="text-input salary-total-input" type="text" value="" data-attendance-total readonly />
+                  </label>
+                </div>
+
+                <div class="salary-income-row">
+                  <span class="salary-income-label">计时</span>
+                  <label class="field-block">
+                    <span class="field-label">数量</span>
+                    <input class="text-input" type="text" value="{{ employee.time_qty|blank_if_zero }}" data-time-qty />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">单价{% if employee_source != 'existing' %}（必填）{% endif %}</span>
+                    <input class="text-input" type="text" value="{{ employee.time_price|blank_if_zero }}" data-time-price />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">合计</span>
+                    <input class="text-input salary-total-input" type="text" value="" data-time-total readonly />
+                  </label>
+                </div>
+
+                <div class="salary-income-row">
+                  <label class="field-block salary-income-name-field">
+                    <span class="field-label">项目</span>
+                    <input class="text-input" type="text" value="{{ employee.subsidy_label or '补贴' }}" data-subsidy-label />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">数量</span>
+                    <input class="text-input" type="text" value="{{ employee.subsidy_qty|blank_if_zero }}" data-subsidy-qty />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">单价</span>
+                    <input class="text-input" type="text" value="{{ employee.subsidy_price|blank_if_zero }}" data-subsidy-price />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">合计</span>
+                    <input class="text-input salary-total-input" type="text" value="" data-subsidy-total readonly />
+                  </label>
+                  <div class="salary-income-spacer"></div>
+                </div>
+              </div>
+
+              <div class="salary-income-summary">
+                <span class="preview-chip">补充收入合计</span>
+                <strong data-extra-income-total>0</strong>
+              </div>
+
+              <textarea hidden data-existing-process-json>{{ employee.process_rows | tojson }}</textarea>
+
+              {% if employee.source == 'existing' %}
+              <details class="salary-existing-rows">
+                <summary class="salary-existing-summary">查看当前计件工序明细</summary>
+                <div class="table-editor-shell">
+                  <table class="editor-table salary-readonly-table">
+                    <thead>
+                      <tr>
+                        <th>产品</th>
+                        <th>工序</th>
+                        <th>名称</th>
+                        <th>良品数</th>
+                        <th>单价</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for row in employee.process_rows %}
+                      <tr>
+                        <td>{{ row['产品名称'] }}</td>
+                        <td>{{ row['工序顺序'] }}</td>
+                        <td>{{ row['工序名称'] }}</td>
+                        <td>{{ row['良品数'] }}</td>
+                        <td>{{ row['工资单价'] }}</td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+              <div class="salary-manual-process-block">
+                <div class="table-toolbar">
+                  <div>
+                    <strong>补报工序明细</strong>
+                    <p class="helper">这里手动补充这位员工漏报的计件工序和工价。</p>
+                  </div>
+                  <button class="table-action-button" type="button" data-add-process-row>新增工序</button>
+                </div>
+                <div class="table-editor-shell">
+                  <table class="editor-table">
+                    <thead>
+                      <tr>
+                        <th>产品</th>
+                        <th>工序</th>
+                        <th>良品数</th>
+                        <th>单价</th>
+                        <th>合计</th>
+                        <th>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody data-process-body data-supplemental-process-body>
+                      {% for row in employee.get('supplemental_process_rows', []) %}
+                      <tr data-process-row>
+                        <td><input class="table-input" type="text" value="{{ row['产品名称'] }}" data-process-product /></td>
+                        <td><input class="table-input" type="text" value="{{ row['工序名称'] or row['工序顺序'] }}" data-process-name /></td>
+                        <td><input class="table-input table-input-short" type="text" value="{{ row['良品数'] }}" data-process-qty /></td>
+                        <td><input class="table-input table-input-short" type="text" value="{{ row['工资单价'] }}" data-process-price /></td>
+                        <td><input class="table-input table-input-short salary-total-input" type="text" value="" data-process-total readonly /></td>
+                        <td><button class="table-row-delete" type="button" data-delete-process-row>删除</button></td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              {% else %}
+              <div class="salary-manual-process-block">
+                <div class="table-toolbar">
+                  <div>
+                    <strong data-manual-process-title>{{ '正式员工' if employee_source == 'regular' else '临时工' }}工序明细</strong>
+                    <p class="helper" data-manual-process-helper">这里手动填写这位{{ '正式员工' if employee_source == 'regular' else '临时工' }}本月的计件工序和工价。</p>
+                  </div>
+                  <button class="table-action-button" type="button" data-add-process-row>新增工序</button>
+                </div>
+                <div class="table-editor-shell">
+                  <table class="editor-table">
+                    <thead>
+                      <tr>
+                        <th>产品</th>
+                        <th>工序</th>
+                        <th>良品数</th>
+                        <th>单价</th>
+                        <th>合计</th>
+                        <th>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody data-process-body>
+                      {% for row in employee.process_rows %}
+                      <tr data-process-row>
+                        <td><input class="table-input" type="text" value="{{ row['产品名称'] }}" data-process-product /></td>
+                        <td><input class="table-input" type="text" value="{{ row['工序名称'] or row['工序顺序'] }}" data-process-name /></td>
+                        <td><input class="table-input table-input-short" type="text" value="{{ row['良品数'] }}" data-process-qty /></td>
+                        <td><input class="table-input table-input-short" type="text" value="{{ row['工资单价'] }}" data-process-price /></td>
+                        <td><input class="table-input table-input-short salary-total-input" type="text" value="" data-process-total readonly /></td>
+                        <td><button class="table-row-delete" type="button" data-delete-process-row>删除</button></td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              {% endif %}
+            </article>
+            {% endfor %}
+          </section>
+
+          <div class="salary-editor-bottom-actions">
+            <button class="table-action-button" type="button" data-add-regular-employee>新增正式员工</button>
+            <button class="table-action-button table-action-button-muted" type="button" data-add-temp-employee>新增临时工</button>
+          </div>
+
+          <template data-salary-process-row-template>
+            <tr data-process-row>
+              <td><input class="table-input" type="text" value="" data-process-product /></td>
+              <td><input class="table-input" type="text" value="" data-process-name /></td>
+              <td><input class="table-input table-input-short" type="text" value="" data-process-qty /></td>
+              <td><input class="table-input table-input-short" type="text" value="" data-process-price /></td>
+              <td><input class="table-input table-input-short salary-total-input" type="text" value="" data-process-total readonly /></td>
+              <td><button class="table-row-delete" type="button" data-delete-process-row>删除</button></td>
+            </tr>
+          </template>
+
+          <template data-salary-employee-template>
+            <article class="salary-employee-card" data-employee-card data-source="temporary">
+              <div class="salary-employee-head">
+                <div>
+                  <p class="panel-label" data-employee-source-label>临时工</p>
+                  <h3>新员工</h3>
+                  <p class="helper" data-employee-source-helper>这是临时工，只保留在本次工资核算里。</p>
+                </div>
+                <div class="salary-employee-actions">
+                  <button class="table-row-delete" type="button" data-remove-employee data-remove-employee-kind="temporary">删除临时工</button>
+                </div>
+              </div>
+
+              <div class="salary-employee-meta-grid">
+                <label class="field-block salary-name-field">
+                  <span class="field-label">员工姓名</span>
+                  <input class="text-input" type="text" value="" data-employee-name />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">员工类型</span>
+                  <select class="text-input" data-employee-kind>
+                    <option value="regular">正式员工</option>
+                    <option value="temporary" selected>临时工</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="salary-income-grid">
+                <div class="salary-income-row">
+                  <span class="salary-income-label">考勤</span>
+                  <label class="field-block">
+                    <span class="field-label">数量</span>
+                    <input class="text-input" type="text" value="" data-attendance-qty />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">单价</span>
+                    <input class="text-input" type="text" value="0" data-attendance-price />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">合计</span>
+                    <input class="text-input salary-total-input" type="text" value="" data-attendance-total readonly />
+                  </label>
+                </div>
+
+                <div class="salary-income-row">
+                  <span class="salary-income-label">计时</span>
+                  <label class="field-block">
+                    <span class="field-label">数量</span>
+                    <input class="text-input" type="text" value="" data-time-qty />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">单价（必填）</span>
+                    <input class="text-input" type="text" value="" data-time-price />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">合计</span>
+                    <input class="text-input salary-total-input" type="text" value="" data-time-total readonly />
+                  </label>
+                </div>
+
+                <div class="salary-income-row">
+                  <label class="field-block salary-income-name-field">
+                    <span class="field-label">项目</span>
+                    <input class="text-input" type="text" value="补贴" data-subsidy-label />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">数量</span>
+                    <input class="text-input" type="text" value="" data-subsidy-qty />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">单价</span>
+                    <input class="text-input" type="text" value="" data-subsidy-price />
+                  </label>
+                  <label class="field-block">
+                    <span class="field-label">合计</span>
+                    <input class="text-input salary-total-input" type="text" value="" data-subsidy-total readonly />
+                  </label>
+                  <div class="salary-income-spacer"></div>
+                </div>
+              </div>
+
+              <div class="salary-income-summary">
+                <span class="preview-chip">补充收入合计</span>
+                <strong data-extra-income-total>0</strong>
+              </div>
+
+              <textarea hidden data-existing-process-json>[]</textarea>
+
+              <div class="salary-manual-process-block">
+                <div class="table-toolbar">
+                  <div>
+                    <strong data-manual-process-title>临时工工序明细</strong>
+                    <p class="helper" data-manual-process-helper>这里手动填写这位临时工本月的计件工序和工价。</p>
+                  </div>
+                  <button class="table-action-button" type="button" data-add-process-row>新增工序</button>
+                </div>
+                <div class="table-editor-shell">
+                  <table class="editor-table">
+                    <thead>
+                      <tr>
+                        <th>产品</th>
+                        <th>工序</th>
+                        <th>良品数</th>
+                        <th>单价</th>
+                        <th>合计</th>
+                        <th>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody data-process-body></tbody>
+                  </table>
+                </div>
+              </div>
+            </article>
+          </template>
+
+          <div class="editor-actions">
+            <button class="table-action-button" type="submit" formaction="{{ salary_employee_editor.draft_route }}" formmethod="post">临时保存当前网页内容</button>
+            <button class="tool-button tool-button-inline" type="submit"><i class="button-icon" data-lucide="badge-check"></i><span>确认完成并下载当前部门工资表</span></button>
+            <a class="tool-link ghost-link" href="{{ salary_employee_editor.step2_download_route }}"><i class="button-icon" data-lucide="file-down"></i><span>下载当前核对表</span></a>
+            <a class="tool-link ghost-link" href="{{ salary_employee_editor.download_all_route }}"><i class="button-icon" data-lucide="download"></i><span>下载当前全部工资表</span></a>
+          </div>
+        </form>
+        <button class="salary-floating-search-button" type="button" title="返回顶部搜索员工" aria-label="返回顶部搜索员工" data-scroll-to-employee-search>
+          <i class="button-icon" data-lucide="search"></i>
+          <span>搜索</span>
+        </button>
+      </main>
+    </div>
+  </body>
+</html>

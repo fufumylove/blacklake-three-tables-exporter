@@ -1,0 +1,204 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260709-excel-header-merge-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260709-excel-header-merge-1') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">FINANCE WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">输出格式</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">合并结果</span>
+            <span class="status-chip status-support">来源列</span>
+            <span class="status-chip status-host">Excel 下载</span>
+          </div>
+          <div class="rule-list helper-spaced">
+            <p>按第 1 行表头对齐列，空表头输出为“空白表头”。</p>
+            <p>只含公式小计的空明细行会跳过，源文件名写入最后一列。</p>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="circle-dollar-sign"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Excel Merge</p>
+            <h2>{{ tool.name }}</h2>
+            <p>批量合并同类 Excel，生成一份 `合并结果.xlsx`。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="workflow-card">
+            <div class="workflow-head">
+              <span class="workflow-step">Excel</span>
+              <div>
+                <h3>合并 Excel 明细</h3>
+                <p>支持多选文件或直接选择文件夹，输出样式按 `合并结果.xlsx` 生成。</p>
+              </div>
+            </div>
+
+            <form
+              class="tool-form"
+              action="{{ tool.run_route }}"
+              method="post"
+              enctype="multipart/form-data"
+              data-tool-form
+              data-upload-kind-label="Excel"
+              data-upload-extensions=".xlsx,.xlsm"
+              data-upload-mimes="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"
+              data-download-progress-form
+              data-progress-requires-file="1"
+              data-progress-file-label="Excel"
+              data-progress-processing-title="正在合并 Excel"
+              data-progress-processing-text="服务器正在读取工作簿、对齐表头并复制格式，请保持页面打开。"
+              data-progress-upload-waiting-text="浏览器正在上传 Excel，上传完成后开始合并。"
+              data-progress-upload-complete-text="Excel 已上传，服务器正在生成合并结果。"
+              data-progress-success-text="合并结果已开始下载："
+              data-progress-default-filename="合并结果.xlsx"
+              data-progress-fallback-suffix="-合并结果.xlsx"
+              data-progress-no-download-text="服务器没有生成 Excel，请检查上传文件后重试。"
+              data-progress-empty-response-text="没有收到服务器响应，请稍后重新上传。"
+              data-progress-html-response="1"
+            >
+              <div class="batch-upload-panel" data-batch-upload>
+                <div class="batch-upload-drop" data-upload-drop-zone tabindex="0" role="button" aria-label="上传 Excel 或文件夹">
+                  <i class="batch-upload-icon" data-lucide="upload-cloud"></i>
+                  <span class="upload-title">上传 Excel 或文件夹</span>
+                  <span class="upload-tip">单个 Excel、多个 Excel、一个文件夹、多个文件夹都归入同一批。</span>
+                </div>
+                <div class="batch-upload-actions" aria-label="选择上传来源">
+                  <button class="upload-picker-button" type="button" data-pick-files>
+                    <i class="button-icon" data-lucide="files"></i><span>选择 Excel</span>
+                  </button>
+                  <button class="upload-picker-button" type="button" data-pick-folder>
+                    <i class="button-icon" data-lucide="folder-open"></i><span>选择文件夹</span>
+                  </button>
+                  <button class="upload-picker-button ghost" type="button" data-clear-upload hidden>
+                    <i class="button-icon" data-lucide="trash-2"></i><span>清空</span>
+                  </button>
+                </div>
+                <input class="file-input upload-hidden-input" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden aria-hidden="true" tabindex="-1" data-picker-files />
+                <input class="file-input upload-hidden-input" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple webkitdirectory directory hidden aria-hidden="true" tabindex="-1" data-picker-folder />
+                <input class="file-input upload-hidden-input" type="file" name="merge_files" multiple hidden aria-hidden="true" tabindex="-1" data-file-input data-progress-file-input data-upload-collector />
+              </div>
+              <input type="hidden" name="folder_name" value="" data-folder-name />
+              <p class="selection-note" data-selection-note>尚未选择文件。</p>
+              <button class="tool-button" type="submit" data-progress-submit><i class="button-icon" data-lucide="combine"></i><span>{{ tool.button_label }}</span></button>
+            </form>
+            <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+              <div class="download-progress-head">
+                <strong data-progress-title>等待开始</strong>
+                <span data-progress-percent>0%</span>
+              </div>
+              <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="download-progress-fill" data-progress-fill></div>
+              </div>
+              <p class="download-progress-text" data-progress-text>选择 Excel 后开始合并。</p>
+              <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+            </section>
+          </section>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看处理规则</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+  <aside class="mail-folder-pane" aria-label="邮箱文件夹">
+    <a class="mail-brand" href="{{ url_for('account_mailbox') }}"><i data-lucide="mail"></i><span>邮箱</span></a>
+    <div class="mail-account"><span class="mail-account-avatar">{{ connection.email_address[0]|upper }}</span><div><strong>我的邮箱</strong><small>{{ connection.email_address }}</small></div></div>
+    <a class="mailbox-compose-button" href="{{ url_for('compose_account_mailbox') }}"><i data-lucide="square-pen"></i>写邮件</a>
+    <p class="mail-section-label">文件夹</p>
+    <nav class="mailbox-folder-nav">
+      {% for folder in mail_folders %}
+      {% if folder.selectable %}<a {% if folder.active %}class="is-active" aria-current="page"{% endif %} href="{{ folder.href }}" style="--folder-depth:{{ folder.depth }}"><i data-lucide="{{ folder.icon }}"></i><span>{{ folder.label }}</span>{% if folder.count %}<strong>{{ folder.count }}</strong>{% endif %}</a>
+      {% else %}<span class="mail-section-label">{{ folder.label }}</span>{% endif %}
+      {% endfor %}
+    </nav>
+    {% if folder_error %}<p class="mailbox-help" role="alert">{{ folder_error }}</p>{% endif %}
+    <div class="mail-connection-status"><span class="mail-status-dot"></span>{{ connection.status_label }}<small>最近同步 {{ connection.last_synced_at|datetime_human if connection.last_synced_at else '尚未同步' }}</small></div>
+        <details class="mail-settings" id="mail-settings"><summary><i data-lucide="settings-2"></i>邮箱设置</summary><div class="mail-settings-content">
+          <section class="employee-rail-card">
+            <div class="employee-rail-head"><h2>连接管理</h2></div>
+            <p class="mailbox-help">断开后会立即删除客户端授权码、邮件摘要缓存和草稿。若有“发送中”或“发送结果不确定”的邮件，系统会拒绝断开，先保留记录供你人工核对。</p>
+            <form method="post" action="{{ url_for('disconnect_account_mailbox') }}" onsubmit="return confirm('确定断开个人邮箱并清除本地邮箱数据吗？');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <label class="mailbox-disconnect-confirm"><input type="checkbox" name="confirm_disconnect" value="1" required /><span>我确认清除当前邮箱的本地授权信息、摘要和草稿。</span></label>
+              <button class="auth-danger mailbox-danger-button" type="submit"><i data-lucide="unlink"></i>断开并清除</button>
+            </form>
+          </section>
+          <section class="employee-rail-card">
+            <div class="employee-rail-head"><h2>AI 边界</h2></div>
+            <p class="mailbox-help">系统不会扫描整个邮箱。只有你点击“生成回复草稿”时，当前邮件正文才会发送给已配置的 AI 服务。</p>
+          </section>
+        </div></details>
+    <a class="mail-workbench-link" href="{{ url_for('account_workbench') }}"><i data-lucide="arrow-left"></i>返回工作台</a>
+  </aside>

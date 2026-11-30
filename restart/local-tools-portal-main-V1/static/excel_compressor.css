@@ -1,0 +1,160 @@
+.excel-compressor-zone {
+  gap: 22px;
+}
+
+.excel-compressor-input-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(240px, 0.55fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.excel-compressor-upload,
+.excel-compressor-target {
+  min-height: 150px;
+}
+
+.excel-compressor-target {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid rgba(32, 68, 53, 0.14);
+  border-radius: 18px;
+  background: rgba(249, 252, 250, 0.9);
+}
+
+.excel-compressor-target .select-input {
+  width: 100%;
+}
+
+.excel-compressor-result {
+  padding: 22px;
+  border: 1px solid rgba(40, 133, 92, 0.24);
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(238, 250, 243, 0.98), rgba(249, 252, 250, 0.98));
+}
+
+.excel-compressor-result.is-warning {
+  border-color: rgba(199, 133, 39, 0.34);
+  background: linear-gradient(135deg, rgba(255, 248, 232, 0.98), rgba(255, 252, 246, 0.98));
+}
+
+.excel-compressor-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.excel-compressor-result-head h3 {
+  margin: 3px 0 0;
+}
+
+.excel-compressor-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.excel-compressor-metrics article {
+  padding: 16px;
+  border: 1px solid rgba(32, 68, 53, 0.1);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.excel-compressor-metrics span,
+.excel-compressor-metrics strong {
+  display: block;
+}
+
+.excel-compressor-metrics span {
+  color: var(--muted, #64746c);
+  font-size: 0.82rem;
+}
+
+.excel-compressor-metrics strong {
+  margin-top: 6px;
+  color: var(--ink, #163127);
+  font-size: clamp(1.3rem, 2.4vw, 1.85rem);
+}
+
+.excel-compressor-diagnosis {
+  margin: 16px 0 0;
+  color: var(--muted, #64746c);
+  line-height: 1.7;
+}
+
+.excel-compressor-download {
+  display: inline-flex;
+  margin-top: 14px;
+}
+
+.excel-compressor-preserve-note {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  padding: 17px 18px;
+  border-radius: 16px;
+  background: rgba(236, 244, 240, 0.72);
+  color: #294c3d;
+}
+
+.excel-compressor-preserve-note svg {
+  width: 21px;
+  flex: 0 0 21px;
+}
+
+.excel-compressor-preserve-note p {
+  margin: 4px 0 0;
+  color: #60736a;
+  line-height: 1.65;
+}
+
+@media (max-width: 760px) {
+  .excel-compressor-input-grid,
+  .excel-compressor-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .excel-compressor-result-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .excel-compressor-upload,
+  .excel-compressor-target {
+    min-height: auto;
+  }
+
+  .excel-compressor-target {
+    padding: 15px 16px;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 640px) {
+  .excel-compressor-zone {
+    gap: 14px;
+  }
+
+  .excel-compressor-zone .standard-tool-action-head > div:first-child > p:last-child,
+  .excel-compressor-target .field-help {
+    display: none;
+  }
+
+  .excel-compressor-upload {
+    padding: 17px 18px;
+  }
+
+  .excel-compressor-form {
+    gap: 10px;
+  }
+
+  .excel-compressor-form .selection-note {
+    margin: 0;
+  }
+}

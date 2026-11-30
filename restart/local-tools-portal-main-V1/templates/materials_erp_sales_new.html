@@ -1,0 +1,27 @@
+{% extends "materials_erp_v2_base.html" %}
+{% set active_module = "sales" %}
+{% set detail_layout = true %}
+{% from "_materials_erp_currency_choice.html" import currency_choice %}
+{% from "_materials_erp_people_choice.html" import people_choice %}
+{% block title %}新增销售订单 - 物料 ERP{% endblock %}
+{% block content %}
+<p class="erp-detail-breadcrumb"><a href="{{ url_for('materials_erp_sales_v2') }}">销售订单</a> / 新增</p>
+<header class="erp-detail-heading"><h1>销售订单 <small>新增</small></h1><span class="erp-status draft">未审核</span><div class="erp-detail-actions" aria-label="单据操作"><button class="erp-primary" type="submit" form="sales-entry" {% if not products %}disabled{% endif %}>保存销售订单</button><a class="erp-button" href="{{ url_for('materials_erp_sales_v2') }}">返回列表</a></div></header>
+{% if error %}<div class="erp-notice erp-error" role="alert">{{ error }}。填写内容已保留，请修正后保存。</div>{% endif %}
+{% if not products %}<p class="erp-notice">请先在<a href="{{ url_for('materials_erp_v2_master') }}">基础资料</a>中新增商品，再填写销售订单。</p>{% endif %}
+<form method="post" id="sales-entry" data-sales-entry>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<section class="erp-detail-section erp-sales-basic" data-summary-labels="销售合同|客户名称|合同日期"><h2>基本信息</h2><div class="erp-form-grid">
+{% for field,label,type in [('order_no','销售合同','text'),('po_number','PO Number','text'),('customer_code','客户编码','text'),('customer_name','客户名称','text'),('order_on','合同日期','date')] %}
+<label>{{ label }}{% if field != 'po_number' %} *{% endif %}<input name="{{ field }}" type="{{ type }}" value="{{ header.get(field,'') }}" maxlength="160" {% if field != 'po_number' %}required{% endif %}></label>
+{% endfor %}{{ currency_choice(currencies, header) }}{{ people_choice(people, header) }}</div><p class="erp-detail-hint" data-people-feedback role="status">选择业务员可带入所属部门；已保存单据保留当时的部门和业务员名称。</p><p class="erp-detail-hint" data-currency-feedback role="status">选择货币资料后自动填入币别；切换币别不会换算单价。</p><label class="erp-wide-label">订单备注<textarea name="notes" rows="2" maxlength="2000">{{ header.get('notes','') }}</textarea></label></section>
+<section class="erp-detail-section erp-detail-lines" aria-label="商品明细"><div class="erp-toolbar"><div><h2>商品明细</h2><p>同一合同下可以填写多条商品，各自设置交货日期。保存后可审核并下推生产或出库。</p></div><button type="button" data-add-sales-line>＋ 添加商品</button></div>
+<div class="erp-grid-scroll" tabindex="0" role="region" aria-label="订单商品明细，可横向滚动"><table class="admin-table"><thead><tr><th>序号</th><th>商品 *</th><th>数量 *</th><th>交货日期 *</th><th>含税单价 *</th><th>税率 % *</th><th>操作</th></tr></thead><tbody data-sales-lines>
+{% for line in lines %}<tr data-sales-line><td data-line-number>{{ loop.index }}</td><td><label class="sr-only" for="product-{{ loop.index }}">第 {{ loop.index }} 行商品</label><select data-erp-lookup id="product-{{ loop.index }}" name="product_id" required><option value="">选择商品</option>{% for p in products %}<option value="{{ p.id }}"{% if line.product_id|string == p.id|string %} selected{% endif %}>{{ p.code }} · {{ p.name }} / {{ p.unit }}</option>{% endfor %}</select></td>
+{% for field,label,type,min,max,value in [('quantity','数量','number','0.000001','',''),('delivery_on','交货日期','date','','',''),('tax_price','含税单价','number','0','','1'),('tax_rate','税率','number','0','100','0')] %}<td><input aria-label="{{ label }}" name="{{ field }}" type="{{ type }}" value="{{ line.get(field,value) }}" {% if type == 'number' %}min="{{ min }}" step="0.000001"{% endif %} {% if max %}max="{{ max }}"{% endif %} required></td>{% endfor %}
+<td><button type="button" data-remove-sales-line>移除</button></td></tr>{% endfor %}</tbody></table></div>
+<p class="erp-entry-hint" data-line-count aria-live="polite">共 {{ lines|length }} 条商品明细</p></section>
+
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='materials_erp_document_people.js') }}" defer></script><script src="{{ url_for('static', filename='materials_erp_purchase_currency.js') }}" defer></script><script src="{{ url_for('static', filename='materials_erp_sales_entry.js') }}" defer></script>{% endblock %}

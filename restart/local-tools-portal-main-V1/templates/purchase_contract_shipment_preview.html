@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ filename }} · 出运明细</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='purchase_contracts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='purchase_contract_shipment_preview.css') }}">
+</head>
+<body>
+  <header class="shipment-heading">
+    <div><h1>出运明细</h1><p>{{ filename }} · {{ table.rows|length }} 行 · {{ table.headers|length }} 列</p></div>
+    <a class="pc-action" href="{{ url_for('purchase_contracts.file', ident=file_id) }}">下载原始 Excel</a>
+  </header>
+  <p class="shipment-help">左右滚动查看全部列，上下滚动查看全部明细。</p>
+  {% for line in table.preamble %}<p class="shipment-preamble">{{ line }}</p>{% endfor %}
+  <div class="shipment-scroll" tabindex="0" role="region" aria-label="完整出运明细，可左右及上下滚动">
+    <table>
+      <thead><tr><th scope="col">序号</th>{% for header in table.headers %}<th scope="col">{{ header or '列 ' ~ loop.index }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in table.rows %}<tr><th scope="row">{{ loop.index }}</th>{% for value in row %}<td><div>{{ value }}</div></td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+    {% if not table.rows %}<p class="shipment-empty">这份附件暂无出运明细。</p>{% endif %}
+  </div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+[Unit]
+Description=__SERVICE_TITLE__ packaging preview cache maintenance
+After=__SERVICE_NAME__.service
+ConditionPathIsDirectory=__RUNTIME_DIR__/packaging_approval/previews
+ConditionPathExists=__RUNTIME_DIR__/packaging_approval/packaging_approval.db
+
+[Service]
+Type=oneshot
+User=__APP_USER__
+Group=__APP_GROUP__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__ENV_FILE__
+ExecStart=__APP_DIR__/.venv/bin/python __APP_DIR__/deploy/run_packaging_preview_cache_gc.py
+TimeoutStartSec=300
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths=__RUNTIME_DIR__

@@ -1,0 +1,19 @@
+{
+  "assets": {
+    "q8-favicon.png": {
+      "sha256": "aec3daa2998e99956e5f84fc767e5e2076f1ff828afa21ad70e115ddb213a108",
+      "source": "/resource/img/iconcloud.png"
+    },
+    "q8-logo-small.png": {
+      "sha256": "ce7e0cbf6d50fc50678dfba9bb585ee6347293add84160d67fe9de312789f6cd",
+      "source": "/resource/img/logocloud.png"
+    },
+    "q8-logo-w.png": {
+      "sha256": "c2182cee6e81b1dfb698590b9ea21849a41addd9f6fd8165353bf61344e61926",
+      "source": "/resource/img/logo-w.png"
+    }
+  },
+  "count": 3,
+  "method": "GET",
+  "origin": "http://47.111.187.235"
+}

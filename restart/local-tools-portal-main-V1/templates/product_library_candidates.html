@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ '待整理上传区' if candidate_intake else '已分类候选库' }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260819-candidate-pool-1') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='candidate_pool.css', v='20260821-candidate-page-jump-1-source-attribution-2') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='candidate_pool.js', v='20260821-page-size-1') }}" defer></script>
+  </head>
+  <body class="product-library-page candidate-pool-page">
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+
+      <header class="product-library-topbar" aria-label="候选素材操作">
+        <a class="tool-link ghost-link" href="{{ candidate_pool.product_library_route }}"><i class="button-icon" data-lucide="arrow-left"></i><span>返回产品资料库</span></a>
+        <a class="tool-link ghost-link" href="{{ url_for('index') }}"><i class="button-icon" data-lucide="house"></i><span>工作台首页</span></a>
+        <a class="tool-link ghost-link" href="/product-library/trend-reports"><i class="button-icon" data-lucide="clipboard-list"></i><span>趋势选品报告</span></a>
+        <a class="tool-link{% if candidate_intake %} ghost-link{% endif %}" href="{{ url_for('candidate_pool_home') }}"><i class="button-icon" data-lucide="library"></i><span>已分类候选库</span></a>
+        <a class="tool-link{% if not candidate_intake %} ghost-link{% endif %}" href="{{ url_for('candidate_intake_home') }}"><i class="button-icon" data-lucide="inbox"></i><span>待整理上传区</span></a>
+        <button class="tool-link" type="button" data-modal-open="candidate-upload-dialog"><i class="button-icon" data-lucide="upload"></i><span>上传图片</span></button>
+        {% if candidate_intake %}
+        <span class="candidate-pool-separation-note"><i data-lucide="shield-check"></i>待整理图片不会进入候选匹配</span>
+        <span class="product-library-count"><strong>{{ candidate_intake.stats.pending_item_total }}</strong><span>张待整理</span></span>
+        {% else %}
+        <span class="candidate-pool-separation-note"><i data-lucide="images"></i>已分类候选独立保存，不是正式产品</span>
+        <span class="product-library-count"><strong>{{ candidate_pool.stats.total }}</strong><span>组素材</span></span>
+        {% endif %}
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="product-library-shell">
+        {% if candidate_intake %}
+        <section class="product-library-main">
+          <div class="candidate-pool-intro">
+            <div>
+              <p class="panel-label">PENDING CANDIDATE UPLOADS</p>
+              <h1>待整理上传区</h1>
+              <p>这里只暂存原始图片和批次备注，不建立候选分类、不进入趋势匹配，也不会创建正式产品。之后再按对话指令整体分类。</p>
+            </div>
+            <div class="product-index-summary" aria-label="待整理上传概览">
+              <div><span>待整理批次</span><strong>{{ candidate_intake.stats.pending_batch_total }}</strong></div>
+              <div><span>待整理图片</span><strong>{{ candidate_intake.stats.pending_item_total }}</strong></div>
+              <div><span>已整理批次</span><strong>{{ candidate_intake.stats.completed_batch_total }}</strong></div>
+            </div>
+          </div>
+
+          {% for batch in candidate_intake.batches %}
+          <section class="candidate-detail-panel" aria-label="待整理上传批次">
+            <div class="candidate-detail-head">
+              <div>
+                <p class="panel-label">UPLOAD BATCH</p>
+                <h2>{{ batch.note }}</h2>
+                <div class="candidate-card-meta">
+                  <span>{{ batch.created_at_label }}</span>
+                  <span>{{ batch.item_count }} 张图片</span>
+                  <span>{{ batch.status_label }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="candidate-detail-images">
+              {% for item in batch['items'] %}
+              <a href="{{ item.preview_route }}" target="_blank" rel="noopener" aria-label="打开待整理图片 {{ item.original_filename }}">
+                <img src="{{ item.thumbnail_route }}" alt="{{ item.original_filename }}" loading="lazy" decoding="async" />
+              </a>
+              {% endfor %}
+            </div>
+          </section>
+          {% else %}
+          <div class="chat-empty admin-empty-state candidate-pool-empty">
+            <h3>当前没有待整理图片</h3>
+            <p>上传图片后，它们会先安全地暂存在这里；如有补充说明可一并填写备注，之后再按整体分类指令处理。</p>
+          </div>
+          {% endfor %}
+        </section>
+        {% else %}
+        <section class="product-library-main">
+          <div class="candidate-pool-intro">
+            <div>
+              <p class="panel-label">CLASSIFIED CANDIDATE LIBRARY</p>
+              <h1>已分类候选库</h1>
+              <p>这是整理后的候选素材库，只展示已经完成整体整理、可按图片、品类与标签参与趋势匹配的候选素材。素材被选中后，再单独创建带 keycode 和产品资料的正式产品。</p>
+            </div>
+            <div class="product-index-summary" aria-label="候选素材状态概览">
+              <div><span>可匹配</span><strong>{{ candidate_pool.stats.status_active }}</strong></div>
+              <div><span>已转产品</span><strong>{{ candidate_pool.stats.status_promoted }}</strong></div>
+              <div><span>已归档</span><strong>{{ candidate_pool.stats.status_archived }}</strong></div>
+              <div><span>待分类</span><strong>{{ candidate_pool.stats.uncategorized_total }}</strong></div>
+              <div><span>索引完成</span><strong>{{ candidate_pool.stats.index_ready }}</strong></div>
+              <div><span>待索引</span><strong>{{ candidate_pool.stats.index_pending }}</strong></div>
+              <div><span>索引失败</span><strong>{{ candidate_pool.stats.index_failed }}</strong></div>
+              <div><span>人工标签</span><strong>{{ candidate_pool.stats.manual_tag_total }}</strong></div>
+            </div>
+          </div>
+
+          <form class="candidate-pool-toolbar" action="{{ url_for('candidate_pool_home') }}" method="get">
+            <input type="hidden" name="page_size" value="{{ candidate_pool.page_size }}" />
+            <label class="tool-search-field candidate-pool-search">
+              <i data-lucide="search"></i>
+              <input class="text-input" type="search" name="q" value="{{ candidate_pool.query }}" placeholder="搜索标签内容" />
+            </label>
+            <select class="text-input" name="status" aria-label="素材状态">
+              <option value="all" {% if candidate_pool.status == 'all' %}selected{% endif %}>全部素材状态</option>
+              {% for key, label in candidate_pool.status_labels.items() %}<option value="{{ key }}" {% if candidate_pool.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <select class="text-input" name="category_id" aria-label="产品品类">
+              <option value="">全部品类</option>
+              <option value="0" {% if candidate_pool.category_id == 0 %}selected{% endif %}>待分类</option>
+              {% for category in candidate_pool.categories %}<option value="{{ category.id }}" {% if candidate_pool.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+            </select>
+            <select class="text-input" name="tag_type" aria-label="标签类型">
+              <option value="">全部标签类型</option>
+              {% for key, label in candidate_pool.tag_type_options %}<option value="{{ key }}" {% if candidate_pool.tag_type == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <input class="text-input" type="text" name="tag_value" value="{{ candidate_pool.tag_value }}" placeholder="精确标签值" aria-label="标签值" />
+            <select class="text-input" name="tag_source" aria-label="标签来源">
+              <option value="">全部标签来源</option>
+              {% for key, label in candidate_pool.source_labels.items() %}<option value="{{ key }}" {% if candidate_pool.tag_source == key %}selected{% endif %}>{{ label }}标签</option>{% endfor %}
+            </select>
+            <input class="text-input" type="text" name="source" value="{{ candidate_pool.source_filter }}" placeholder="来源人 / 资料记录 / 文件名" aria-label="资料来源" />
+            <select class="text-input" name="index_status" aria-label="索引状态">
+              <option value="">全部索引状态</option>
+              {% for key, label in candidate_pool.index_labels.items() %}<option value="{{ key }}" {% if candidate_pool.index_status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <button class="tool-link" type="submit"><i class="button-icon" data-lucide="search"></i><span>筛选</span></button>
+            <a class="tool-link ghost-link" href="{{ candidate_pool.reset_route }}"><i class="button-icon" data-lucide="rotate-ccw"></i><span>清除</span></a>
+          </form>
+
+          {% if candidate_pool.detail %}
+          {% set candidate = candidate_pool.detail %}
+          <section class="candidate-detail-panel" aria-label="候选素材详情">
+            <div class="candidate-detail-head">
+              <div>
+                <p class="panel-label">MATERIAL DETAIL</p>
+                <h2>{{ candidate.category_name or '待分类候选素材' }}</h2>
+                <div class="candidate-card-meta">
+                  <span>{{ candidate.grouping_label }}</span>
+                  <span>{{ candidate.status_label }}</span>
+                  <span class="is-index-{{ candidate.index_status }}">{{ candidate.index_label }}</span>
+                </div>
+              </div>
+              <a class="tool-link ghost-link" href="{{ candidate_pool.reset_route }}"><i class="button-icon" data-lucide="x"></i><span>关闭详情</span></a>
+            </div>
+
+            <div class="candidate-detail-layout">
+              <div class="candidate-detail-images">
+                {% for image in candidate.assets %}
+                <a href="{{ image.preview_route }}" target="_blank" rel="noopener" aria-label="打开候选素材第 {{ loop.index }} 张原图{% if image.source %}，{{ image.source.display_name }}{% endif %}">
+                  <img src="{{ image.thumbnail_route }}" alt="{{ candidate.category_name or '候选素材' }}，第 {{ loop.index }} 张图片" loading="lazy" decoding="async" />
+                  {% if image.source %}<span class="candidate-source-badge" title="{{ image.source.tooltip }}">{{ image.source.display_name }}</span>{% endif %}
+                </a>
+                {% else %}
+                <div class="product-image-placeholder"><i data-lucide="image-off"></i></div>
+                {% endfor %}
+              </div>
+
+              <div class="candidate-detail-copy">
+                <section>
+                  <h3>品类与来源</h3>
+                  <p><strong>品类：</strong>{{ candidate.category_name or '待分类' }}</p>
+                  <p><strong>品类来源：</strong>{{ candidate.category_source_label }} · {{ candidate.category_confidence_label }}</p>
+                  <div class="candidate-source-list candidate-source-list-detailed">
+                    {% for source in candidate.sources %}<span title="{{ source.tooltip }}"><strong>{{ source.display_name }}</strong><small>资料记录：{{ source.reference_label }}</small></span>{% else %}<span>未记录来源</span>{% endfor %}
+                  </div>
+                </section>
+
+                <section>
+                  <h3>有效标签</h3>
+                  <div class="candidate-tag-list">
+                    {% for tag in candidate.tags %}
+                    <span class="candidate-tag is-{{ tag.source }}"><strong>{{ tag.type_label }}</strong>{{ tag.tag_value }}<small>{{ tag.source_label }} · {{ tag.confidence_label }}</small></span>
+                    {% else %}<span class="candidate-empty-copy">暂无有效标签</span>{% endfor %}
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            {% if candidate_pool.can_edit %}
+            <div class="candidate-editor-grid">
+              <section class="candidate-editor-panel">
+                <h3>人工品类</h3>
+                <form class="auth-form" action="{{ candidate.category_route }}" method="post">
+                  <input type="hidden" name="csrf_token" value="{{ candidate_pool.csrf_token }}" />
+                  <select class="text-input" name="category_id">
+                    <option value="">清空为待分类</option>
+                    {% for category in candidate_pool.categories %}<option value="{{ category.id }}" {% if candidate.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+                  </select>
+                  <button class="tool-button" type="submit">保存人工品类</button>
+                </form>
+              </section>
+
+              <section class="candidate-editor-panel">
+                <h3>新增人工标签</h3>
+                <form class="auth-form" action="{{ candidate.tag_decision_route }}" method="post">
+                  <input type="hidden" name="csrf_token" value="{{ candidate_pool.csrf_token }}" />
+                  <select class="text-input" name="tag_type" required>
+                    {% for key, label in candidate_pool.tag_type_options %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                  </select>
+                  <input class="text-input" type="text" name="tag_value" maxlength="240" required placeholder="标签内容" />
+                  <select class="text-input" name="decision"><option value="accepted">接受</option><option value="rejected">拒绝</option></select>
+                  <button class="tool-button" type="submit">保存人工决定</button>
+                </form>
+              </section>
+
+              <section class="candidate-editor-panel candidate-editor-panel-wide">
+                <h3>标签审核与修订</h3>
+                <div class="candidate-tag-audit-list">
+                  {% for tag in candidate.all_tags %}
+                  <article class="candidate-tag-audit-row{% if tag.decision == 'rejected' %} is-rejected{% endif %}">
+                    <div>
+                      <strong>{{ tag.type_label }} · {{ tag.tag_value }}</strong>
+                      <span>{{ tag.source_label }} · {{ tag.confidence_label }} · {{ '已接受' if tag.decision == 'accepted' else '已拒绝' }}{% if not tag.effective %} · 已被人工决定覆盖{% endif %}</span>
+                    </div>
+                    {% if tag.source == 'manual' %}
+                    <form action="{{ tag.revision_route }}" method="post">
+                      <input type="hidden" name="csrf_token" value="{{ candidate_pool.csrf_token }}" />
+                      <select class="text-input" name="decision"><option value="accepted" {% if tag.decision == 'accepted' %}selected{% endif %}>接受</option><option value="rejected" {% if tag.decision == 'rejected' %}selected{% endif %}>拒绝</option></select>
+                      <input class="text-input" type="number" name="confidence" min="0" max="1" step="0.01" value="{{ tag.confidence if tag.confidence is not none else '' }}" placeholder="置信度" />
+                      <input class="text-input" type="text" name="reason" maxlength="1000" required placeholder="修订原因" />
+                      <button class="tool-link ghost-link" type="submit">修订</button>
+                    </form>
+                    {% else %}
+                    <div class="candidate-tag-decision-actions">
+                      <form action="{{ tag.decision_route }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ candidate_pool.csrf_token }}" />
+                        <input type="hidden" name="tag_type" value="{{ tag.tag_type }}" /><input type="hidden" name="tag_value" value="{{ tag.tag_value }}" /><input type="hidden" name="decision" value="accepted" />
+                        <button class="tool-link ghost-link" type="submit">人工接受</button>
+                      </form>
+                      <form action="{{ tag.decision_route }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ candidate_pool.csrf_token }}" />
+                        <input type="hidden" name="tag_type" value="{{ tag.tag_type }}" /><input type="hidden" name="tag_value" value="{{ tag.tag_value }}" /><input type="hidden" name="decision" value="rejected" />
+                        <button class="tool-link ghost-link auth-danger" type="submit">人工拒绝</button>
+                      </form>
+                    </div>
+                    {% endif %}
+                  </article>
+                  {% else %}<p class="candidate-empty-copy">暂无可审核标签。</p>{% endfor %}
+                </div>
+              </section>
+
+              <section class="candidate-editor-panel">
+                <h3>素材状态</h3>
+                <p>归档后不再参与趋势匹配，图片和历史标签仍会保留。</p>
+                {% if candidate.can_archive or candidate.can_restore %}
+                <form action="{{ candidate.archive_route }}" method="post" onsubmit="return confirm('确定更新这组候选素材的归档状态吗？');">
+                  <input type="hidden" name="csrf_token" value="{{ candidate_pool.csrf_token }}" />
+                  <input type="hidden" name="action" value="{{ 'restore' if candidate.can_restore else 'archive' }}" />
+                  <button class="tool-link ghost-link{% if candidate.can_archive %} auth-danger{% endif %}" type="submit">{{ '恢复为可匹配' if candidate.can_restore else '归档素材' }}</button>
+                </form>
+                {% elif candidate.status == 'promoted' %}
+                <p>该素材已转为正式产品，状态固定且不能归档或恢复。</p>
+                {% elif candidate.has_product_links %}
+                <p>该素材已关联正式产品，不能归档或恢复。</p>
+                {% else %}
+                <p>当前状态不能通过此页面更改。</p>
+                {% endif %}
+              </section>
+
+              <section class="candidate-editor-panel candidate-create-product-panel">
+                <h3>以此素材新建产品</h3>
+                {% if candidate.can_create_product %}
+                <p>此操作通过独立服务创建正式产品并保留素材关联；候选素材本身不会获得业务编号。</p>
+                <form class="auth-form candidate-create-product-form" action="{{ candidate.create_product_route }}" method="post">
+                  <input type="hidden" name="csrf_token" value="{{ candidate_pool.csrf_token }}" />
+                  <input class="text-input" type="text" name="keycode" required placeholder="keycode（必填）" />
+                  <select class="text-input" name="lifecycle_status"><option value="sampling">打样中</option><option value="shipped">已出货</option></select>
+                  <select class="text-input" name="category_id" required><option value="">请选择正式产品品类</option>{% for category in candidate_pool.categories %}<option value="{{ category.id }}" {% if candidate.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select>
+                  <input class="text-input" type="text" name="barcode" placeholder="产品条码" />
+                  <input class="text-input" type="text" name="name_zh" required placeholder="中文品名（必填）" />
+                  <input class="text-input" type="text" name="name_en" placeholder="英文品名" />
+                  <input class="text-input" type="text" name="material" placeholder="材质" />
+                  <input class="text-input" type="text" name="price" placeholder="售价" />
+                  <button class="tool-button" type="submit">进入正式产品创建流程</button>
+                </form>
+                {% elif candidate.status == 'promoted' %}
+                <p>该素材已经转为正式产品，不能重复创建。</p>
+                {% elif candidate.status == 'archived' %}
+                <p>该素材已归档；恢复为可匹配后才能创建正式产品。</p>
+                {% elif candidate.has_product_links %}
+                <p>该素材已关联正式产品，不能重复创建。</p>
+                {% else %}
+                <p>当前状态不能创建正式产品。</p>
+                {% endif %}
+              </section>
+            </div>
+            {% endif %}
+          </section>
+          {% endif %}
+
+          <section class="candidate-gallery-grid" aria-label="候选素材图库">
+            {% for candidate in candidate_pool.candidates %}
+            <article class="candidate-gallery-card">
+              <a class="candidate-card-image" href="{{ candidate.detail_route }}" aria-label="查看候选素材详情{% if candidate.primary_source %}，{{ candidate.primary_source.display_name }}{% endif %}">
+                {% if candidate.primary_asset %}<img src="{{ candidate.primary_asset.thumbnail_route }}" alt="{{ candidate.category_name or '待分类候选素材' }}" loading="lazy" decoding="async" />{% else %}<span class="product-image-placeholder"><i data-lucide="image-off"></i></span>{% endif %}
+                {% if candidate.primary_source %}<span class="candidate-source-badge" title="{{ candidate.primary_source.tooltip }}">{{ candidate.primary_source.display_name }}</span>{% endif %}
+                {% if candidate.assets|length > 1 %}<span class="candidate-image-count"><i data-lucide="images"></i>{{ candidate.assets|length }}</span>{% endif %}
+              </a>
+              <div class="candidate-card-body">
+                <div class="candidate-card-title">
+                  <strong>{{ candidate.category_name or '待分类候选素材' }}</strong>
+                  <span class="candidate-index-badge is-{{ candidate.index_status }}">{{ candidate.index_label }}</span>
+                </div>
+                <div class="candidate-card-meta"><span>{{ candidate.grouping_label }}</span><span>{{ candidate.status_label }}</span><span>{{ candidate.category_source_label }}分类</span></div>
+                <div class="candidate-tag-list candidate-tag-list-compact">
+                  {% for tag in candidate.tags %}<span class="candidate-tag is-{{ tag.source }}"><strong>{{ tag.type_label }}</strong>{{ tag.tag_value }}<small>{{ tag.source_label }}</small></span>{% else %}<span class="candidate-empty-copy">暂无有效标签</span>{% endfor %}
+                </div>
+                <div class="candidate-source-list">
+                  {% for source in candidate.sources[:3] %}<span title="{{ source.tooltip }}">{{ source.display_name }}</span>{% else %}<span>未记录来源</span>{% endfor %}
+                </div>
+                <a class="tool-link ghost-link candidate-detail-link" href="{{ candidate.detail_route }}"><span>查看图片与标签</span><i class="button-icon" data-lucide="arrow-right"></i></a>
+              </div>
+            </article>
+            {% else %}
+            <div class="chat-empty admin-empty-state candidate-pool-empty">
+              <h3>没有符合条件的候选素材</h3>
+              <p>调整品类、标签、来源、状态或索引筛选后再试。</p>
+            </div>
+            {% endfor %}
+          </section>
+
+          {% if candidate_pool.filtered_total %}
+          <nav class="product-pagination" aria-label="候选素材分页">
+            <p>显示第 {{ candidate_pool.page_start }}–{{ candidate_pool.page_end }} 组，共 {{ candidate_pool.filtered_total }} 组</p>
+            <div class="candidate-pagination-controls">
+              <div class="product-pagination-links">
+                {% if candidate_pool.previous_page_route %}<a href="{{ candidate_pool.previous_page_route }}" rel="prev">上一页</a>{% endif %}
+                {% for page_link in candidate_pool.page_links %}<a href="{{ page_link.route }}" {% if page_link.current %}class="is-active" aria-current="page"{% endif %}>{{ page_link.page }}</a>{% endfor %}
+                {% if candidate_pool.next_page_route %}<a href="{{ candidate_pool.next_page_route }}" rel="next">下一页</a>{% endif %}
+              </div>
+              <div class="candidate-pagination-actions">
+                <form class="candidate-page-jump-form" action="{{ url_for('candidate_pool_home') }}" method="get">
+                  {% for key, value in candidate_pool.filter_query_values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
+                  <input type="hidden" name="page_size" value="{{ candidate_pool.page_size }}" />
+                  <label for="candidate-page-jump-input">第</label>
+                  <input id="candidate-page-jump-input" class="candidate-page-jump-input" type="number" name="page" value="{{ candidate_pool.page }}" min="1" max="{{ candidate_pool.page_count }}" step="1" inputmode="numeric" aria-label="跳转页码" />
+                  <span>/ 共 {{ candidate_pool.page_count }} 页</span>
+                  <button class="tool-link ghost-link candidate-page-jump-submit" type="submit">跳转</button>
+                </form>
+                <form class="candidate-page-size-form" action="{{ url_for('candidate_pool_home') }}" method="get">
+                  {% for key, value in candidate_pool.filter_query_values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
+                  <select class="candidate-page-size-select" name="page_size" aria-label="每页显示数量" data-candidate-page-size>
+                    {% for size in candidate_pool.page_size_options %}<option value="{{ size }}" {% if candidate_pool.page_size == size %}selected{% endif %}>{{ size }} 组/页</option>{% endfor %}
+                  </select>
+                  <noscript><button class="tool-link ghost-link candidate-page-size-submit" type="submit">应用</button></noscript>
+                </form>
+              </div>
+            </div>
+          </nav>
+          {% endif %}
+        </section>
+        {% endif %}
+      </main>
+
+      <dialog class="product-modal" id="candidate-upload-dialog">
+        <div class="product-modal-card">
+          <div class="product-modal-head">
+            <div>
+              <p class="panel-label">UPLOAD FOR LATER ORGANIZING</p>
+              <h2>上传到待整理区</h2>
+            </div>
+            <button class="icon-button product-modal-close" type="button" aria-label="关闭" data-modal-close="candidate-upload-dialog"><i data-lucide="x"></i></button>
+          </div>
+          <form class="auth-form product-modal-form" action="{{ url_for('candidate_pool_upload') }}" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ candidate_pool.csrf_token }}" />
+            <input type="hidden" name="operation_token" value="{{ candidate_upload_operation_token }}" />
+            <label class="field-block">
+              <span class="field-label">候选图片</span>
+              <input
+                class="text-input"
+                type="file"
+                name="candidate_images"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff"
+                multiple
+                required
+              />
+            </label>
+            <label class="field-block">
+              <span class="field-label">本批备注（可选）</span>
+              <textarea class="text-input" name="candidate_note" maxlength="2000" rows="4" placeholder="可选，例如：同一客户提供的午餐包图片，先整体暂存，稍后按对话指令分类"></textarea>
+            </label>
+            <p class="product-upload-note product-public-fields-wide">本次只会暂存图片和备注，不会写入已分类候选库，也不会自动触发趋势匹配。图片之间的分组和品类将在后续整体分类时确定。</p>
+            <div class="product-modal-actions">
+              <button class="tool-link ghost-link" type="button" data-modal-close="candidate-upload-dialog">取消</button>
+              <button class="tool-button" type="submit">暂存并等待整体分类</button>
+            </div>
+          </form>
+        </div>
+      </dialog>
+    </div>
+  </body>
+</html>

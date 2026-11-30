@@ -1,0 +1,44 @@
+{% extends 'purchase_contract_base.html' %}
+{% from '_purchase_contract_file_links.html' import file_links %}
+{% block content %}
+{% set buyer_view = pc_actor.id==contract.owner %}
+{% set reviewer_view = namespace(enabled=pc_reviewer or pc_finance or contract.can_approve or buyer_view) %}
+{% for p in contract.payments if p.state=='review' and pc_actor.id in p.body.reviewers %}{% set reviewer_view.enabled=true %}{% endfor %}
+{% for d in contract.changes if d.state=='review' and pc_actor.id in d.body.reviewers %}{% set reviewer_view.enabled=true %}{% endfor %}
+<header class="pc-detail-heading"><h1>合同审核</h1><a class="pc-action" href="{{ url_for('purchase_contracts.contracts',stage=detail_stage) }}">← 返回合同进度</a><span>{{ card.ui_status }}</span></header>
+
+<div class="pc-review-workspace">
+<aside class="pc-inbox{{ ' pc-inbox-reviewer' if reviewer_view.enabled else '' }}">{% if reviewer_view.enabled %}<details class="pc-inbox-fold"><summary>合同列表 <span>{{ detail_count }}</span><small class="pc-fold-open">收起</small><small class="pc-fold-closed">展开</small></summary><div class="pc-inbox-list">{% else %}<h2>合同列表 <span>{{ detail_count }}</span></h2>{% endif %}<label class="pc-inbox-search">搜索当前列表<input type="search" placeholder="合同编号 / 供应商" data-inbox-search></label>
+<div class="pc-inbox-items">
+{% with rows=detail_queue, compact=true, selected_id=contract.id %}{% include '_purchase_contract_cards.html' %}{% endwith %}
+{% if contract.id not in detail_queue|map(attribute='id')|list %}{% with rows=[card], compact=true, selected_id=contract.id %}{% include '_purchase_contract_cards.html' %}{% endwith %}{% endif %}
+<p class="pc-empty" data-inbox-empty hidden>没有匹配的合同</p>
+</div><a class="pc-inbox-back pc-action" href="{{ url_for('purchase_contracts.contracts',stage=detail_stage) }}">查看该阶段全部合同 →</a>{% if reviewer_view.enabled %}</div></details>{% endif %}{% if amendment_available %}<div class="pc-amendment-entry"><button type="button" data-amendment-open aria-haspopup="dialog" aria-controls="contract-amendment-dialog">合同变更</button></div>{% endif %}{% if reviewer_view.enabled %}{% include '_purchase_contract_approval_dock.html' %}{% endif %}</aside>
+<section class="pc-document" aria-label="合同文件预览">
+<div class="pc-document-tabs">
+{% for doc in documents %}<a class="{{ 'is-active' if doc.active else '' }}" href="{{ doc.preview }}" data-download="{{ doc.download }}" title="{{ doc.name or doc.label }}" target="pc-document-frame" data-document-tab>{{ doc.label }}{% if doc.name %}<small>{{ doc.name }}</small>{% endif %}</a>{% endfor %}
+</div><div class="pc-document-toolbar"><strong>{{ contract.number }}</strong><span>V{{ contract.body.version }}</span>
+{% if selected_document %}<a class="pc-action" href="{{ selected_document.download }}" data-document-download>下载当前文件</a><a class="pc-action" href="{{ selected_document.preview }}" data-document-open target="_blank" rel="noopener">新窗口预览</a>{% endif %}</div>
+{% if selected_document %}<iframe name="pc-document-frame" title="合同及附件全文" src="{{ selected_document.preview }}#navpanes=0&amp;view=FitH"></iframe>
+{% else %}<div class="pc-card"><p>请选择历史合同范本后预览。</p>{% include '_purchase_contract_original.html' %}</div>{% endif %}
+<p class="pc-preview-help">预览由原文件生成；若浏览器无法显示，请使用新窗口预览或下载原文件。</p>
+</section>
+<aside class="pc-review-panel"{% if not reviewer_view.enabled %} id="approval-confirmation"{% endif %}><h2>{{ '本次审批' if contract.can_approve else '合同状态' }}</h2><div class="pc-contract-amount">{{ card.ui_amount }}</div>
+<dl><dt>供应商</dt><dd>{{ card.ui_supplier }}</dd><dt>采购员</dt><dd>{{ contract.body.buyer }}</dd><dt>当前版本</dt><dd>V{{ contract.body.version }}</dd><dt>当前处理</dt><dd>{{ card.ui_handler }} · {{ card.ui_status }}</dd></dl>
+<div class="pc-review-timeline"><ol class="pc-progress-steps">{% for row in progress.steps %}<li class="pc-step-{{ row.tone or 'waiting' }}"><div><strong>{{ row.title }}</strong><span class="pc-step-status">{{ row.status }}</span></div>{% if row.at %}<time>{{ row.at }}</time>{% endif %}{% if row.note %}<small>{{ row.note }}</small>{% endif %}</li>{% endfor %}</ol><a class="pc-action" href="#contract-records">查看历史记录 ↓</a></div>
+{% if contract.body.plan_changed %}<p class="pc-alert">关联计划已变更，请先核对差异。</p>{% endif %}
+{% if contract.body.difference_note %}<details class="pc-alert"><summary>采购差异说明</summary><p>{{ contract.body.difference_note }}</p></details>{% endif %}
+{% if contract.can_upload_return %}<p><a class="pc-card-open" href="#buyer-return-upload">手动上传回签文件 →</a></p>{% endif %}<div class="pc-review-attachments">{% if contract.body.file_id %}<p>{{ file_links(contract.body.file_id,'合同全文') }}</p>{% endif %}{% if contract.body.shipment_file_id %}<p>{{ file_links(contract.body.shipment_file_id,'出运明细') }}</p>{% endif %}</div>
+{% if not reviewer_view.enabled %}{% include '_purchase_contract_decision.html' %}{% endif %}
+{% if reviewer_view.enabled %}<p class="helper">{{ '采购操作位于左侧“采购下一步”，下方可查看补充资料。' if buyer_view else '财务操作位于左侧“财务确认”，下方可查看补充资料。' if pc_finance and not pc_reviewer else '审批操作位于左侧“审批确认”，下方可查看补充资料。' }}</p>{% elif not contract.can_approve %}<p class="helper">{{ card.ui_action }}。可在下方查看该合同当前可用的处理操作。</p>{% endif %}
+</aside></div>
+<section id="contract-records" class="pc-records"><h2>{{ '合同补充资料与历史记录' if reviewer_view.enabled else '合同资料与后续处理' }}</h2><details><summary>完整流程时间线</summary>{% include '_purchase_contract_progress.html' %}</details>{% include '_purchase_contract_detail_records.html' %}</section>
+{% if amendment_available %}
+<link rel="stylesheet" href="{{ url_for('static',filename='purchase_contract_amendments.css') }}">
+<dialog id="contract-amendment-dialog" class="am-dialog" aria-labelledby="am-dialog-title" data-auto-open="{{ 'true' if request.args.get('amendment') else 'false' }}">
+<header class="am-dialog-header"><div><h2 id="am-dialog-title">合同变更 · {{ contract.number }}</h2><p>选择变更类型，生成新版草稿并核对差异。</p></div><button type="button" data-amendment-close aria-label="关闭合同变更">关闭 ×</button></header>
+<div class="am-dialog-body">{% if request.args.get('amendment') %}{% for message in get_flashed_messages() %}<p class="am-notice" role="status">{{ message }}</p>{% endfor %}{% endif %}<p class="am-notice">本地测试：发送与回签均为模拟。审批并确认回签后生效；采购及出运总表不会自动改写。</p>{% include '_purchase_contract_amendment_panel.html' %}</div>
+</dialog>
+<script src="{{ url_for('static',filename='purchase_contract_amendments.js') }}" defer></script>
+{% endif %}
+{% endblock %}

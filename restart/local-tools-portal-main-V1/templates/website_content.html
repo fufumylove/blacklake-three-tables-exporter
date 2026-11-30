@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>官网内容管理 · Orientgrow</title>{% include '_favicon.html' %}<link rel="stylesheet" href="{{ url_for('static', filename='website_content.css') }}"></head>
+<body><header><div><a href="{{ url_for('index') }}">← 工具站</a><h1>官网内容管理</h1><p>Orientgrow · 产品资料与展示位置</p></div><div class="actions"><button id="save">保存草稿</button><button id="apply" class="primary">Apply 到预览站</button><a id="preview-link" href="//orientgrow.com/content-preview/" target="_blank" rel="noopener">查看预览站 ↗</a></div></header>
+<div id="notice" role="status" aria-live="polite"></div>
+<section class="content-toolbar" aria-label="浏览内容">
+  <div class="view-switch" aria-label="显示方式"><button data-mode="gallery" aria-pressed="true">图库模式</button><button data-mode="list" aria-pressed="false">列表模式</button></div>
+  <label class="search-field" for="search"><span>搜索产品名、编号或位置</span><input id="search" type="search" placeholder="搜索产品、图片或 bestsellers1"></label>
+  <label class="gallery-filter" for="gallery-filter"><span>内容范围</span><select id="gallery-filter"><option value="all">全部内容</option><option value="products">产品</option><option value="assets">页面图片</option></select></label>
+  <p id="count" aria-live="polite"></p><button id="history">发布记录</button><button id="versions">版本历史与回滚</button>
+</section>
+<div class="workspace gallery-mode"><aside aria-label="内容列表"><nav><button data-tab="products" class="active">产品资料</button><button data-tab="slots">展示位置</button><button data-tab="assets">全部图片</button><button data-tab="history">发布记录</button></nav><div id="list"></div></aside><main id="editor"><p>正在加载官网资源…</p></main></div>
+<script id="content-config" type="application/json">{{ {'csrf': csrf, 'base': url_for('website_content.home')}|tojson }}</script><script src="{{ url_for('static', filename='website_content.js') }}" defer></script></body></html>

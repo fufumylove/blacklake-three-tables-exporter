@@ -1,0 +1,47 @@
+# Complete Python 3.11.16 runtime lock shared by local and server environments.
+# Keep direct and transitive dependencies exact; deploy/check_runtime_dependencies.py
+# rejects any active dependency edge that is missing from this file.
+annotated-types==0.7.0
+anyio==4.13.0
+blinker==1.9.0
+certifi==2026.7.22
+cffi==2.0.0
+charset-normalizer==3.4.7
+click==8.3.3
+cryptography==50.0.1
+distro==1.9.0
+et-xmlfile==2.0.0
+Flask==3.1.3
+gunicorn==26.0.0
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.15
+itsdangerous==2.2.0
+Jinja2==3.1.6
+jiter==0.14.0
+lxml==6.1.3
+MarkupSafe==3.0.3
+numpy==2.4.6
+openai==2.44.0
+openpyxl==3.1.5
+packaging==26.2
+pandas==3.0.5
+pdfminer-six==20260107
+pdfplumber==0.11.10
+pillow==12.3.0
+pycparser==3.0
+pydantic==2.13.4
+pydantic-core==2.46.4
+pypdf==6.16.2
+pypdfium2==5.11.0
+python-dateutil==2.9.0.post0
+python-docx==1.2.0
+reportlab==5.0.1
+six==1.17.0
+sniffio==1.3.1
+tqdm==4.67.3
+typing-extensions==4.15.0
+typing-inspection==0.4.2
+Werkzeug==3.1.8
+xlrd==2.0.2

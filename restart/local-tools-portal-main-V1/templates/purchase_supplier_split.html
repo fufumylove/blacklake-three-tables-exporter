@@ -1,0 +1,178 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260601-supplier-progress-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260601-supplier-progress-1') }}" defer></script>
+    <script src="{{ url_for('static', filename='purchase_supplier_split.js', v='20261104-1') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+      <header class="hero hero-compact department-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">PURCHASE WORKSPACE</p>
+          {{ department_tool_breadcrumb(tool) }}
+          <h1>{{ tool.name }}{% if company_name or portal_title %}<span>{{ company_name }}{% if portal_title %} {{ portal_title }}{% endif %}</span>{% endif %}</h1>
+          <p class="hero-text">{{ tool.summary }}</p>
+        </div>
+        <div class="hero-panel hero-panel-quiet">
+          <p class="panel-label">拆分规则</p>
+          <div class="stats-chip-row">
+            <span class="status-chip status-ready">按供应商</span>
+            <span class="status-chip status-support">跳过 N/A</span>
+            <span class="status-chip status-host">Zip 下载</span>
+          </div>
+          <div class="rule-list helper-spaced">
+            <p>系统会自动寻找表头为“供应商”的工作表，并按该列拆出多个 Excel。</p>
+            <p>输出文件名会在原文件名的“更新日期”前插入供应商名称。</p>
+          </div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="tool-layout">
+        <aside class="tool-sidebar tool-sidebar-compact">
+          <p class="panel-label">工具列表</p>
+          <div class="sidebar-list">
+            {% for nav_tool in tool_nav_items %}
+            <a
+              class="sidebar-item{% if nav_tool.route == tool.route %} is-active{% endif %}"
+              href="{{ nav_tool.route }}"
+            >
+              <span class="sidebar-order">{{ nav_tool.order }}</span>
+              <span class="sidebar-copy">
+                <i class="sidebar-icon" data-lucide="wrench"></i>
+                <strong>{{ nav_tool.name }}</strong>
+                <small>{{ nav_tool.status }}</small>
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </aside>
+
+        <section class="tool-zone tool-zone-large">
+          <div class="tool-heading tool-heading-compact">
+            <p class="tool-kicker">Supplier Split</p>
+            <h2>{{ tool.name }}</h2>
+            <p>上传年度出货明细，生成按供应商拆好的 Excel 压缩包。</p>
+          </div>
+
+          <div class="mini-tags">
+            <span>{{ tool.department_name }}</span>
+            {% for tag in tool.output_tags %}
+            <span>{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <section class="workflow-card">
+            <div class="workflow-head">
+              <span class="workflow-step">Excel</span>
+              <div>
+                <h3>按供应商生成多个出货明细</h3>
+                <p>适合 `2026年度阿拉秀箱包出货明细（更新2026-05-31）.xlsx` 这类年度明细表。</p>
+              </div>
+            </div>
+
+            <form class="tool-form" action="{{ tool.run_route }}" method="post" enctype="multipart/form-data" data-download-progress-form>
+              <label class="upload-surface">
+                <span class="upload-title">出货明细 Excel</span>
+                <span class="upload-tip">需要包含“供应商”表头；`N/A`、`NA` 和空供应商行会自动跳过。</span>
+                <input class="file-input" type="file" name="shipment_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required data-progress-file-input />
+              </label>
+              <label class="field-block">
+                <span class="field-label">更新日期筛选（可选）</span>
+                <select class="text-input" name="date_filter" data-supplier-date-filter aria-describedby="supplier-date-help">
+                  <option value="all">全部供应商（不筛选）</option>
+                  <option value="before">所选日期之前（含当天）</option>
+                  <option value="after">所选日期之后（含当天）</option>
+                </select>
+              </label>
+              <label class="field-block" data-supplier-date-field>
+                <span class="field-label">选择日期</span>
+                <input class="text-input" type="date" name="filter_date" aria-describedby="supplier-date-help" />
+              </label>
+              <p class="upload-tip" id="supplier-date-help">默认不筛选，仍导出全部供应商。启用后，按表内“更新日期”确定供应商，并导出入选供应商在当前明细表中的全部记录，包括日期范围外的记录。空白或无法识别的日期不参与筛选。</p>
+              <button class="tool-button" type="submit" data-progress-submit><i class="button-icon" data-lucide="archive"></i><span>{{ tool.button_label }}</span></button>
+            </form>
+            <section class="download-progress-card" data-download-progress hidden aria-live="polite">
+              <div class="download-progress-head">
+                <strong data-progress-title>等待开始</strong>
+                <span data-progress-percent>0%</span>
+              </div>
+              <div class="download-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="download-progress-fill" data-progress-fill></div>
+              </div>
+              <p class="download-progress-text" data-progress-text>选择文件后开始处理。</p>
+              <a class="tool-link download-progress-link" href="#" hidden data-progress-download>重新下载生成文件</a>
+            </section>
+          </section>
+
+          <details class="usage-card usage-card-collapsible">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>需要时再展开查看处理规则</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

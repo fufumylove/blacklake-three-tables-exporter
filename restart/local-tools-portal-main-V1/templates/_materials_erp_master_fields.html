@@ -1,0 +1,18 @@
+{% for key,label,field_type,limit in master_fields.get(kind,[]) %}
+<label>{{ label }}
+{% if field_type=='department' %}
+{% set selected=values.get(key,'') or '' %}{% set options=namespace(found=false) %}
+<select data-erp-lookup name="{{ key }}">
+<option value="">{{ '无上级部门' if key=='parent_id' else '暂不指定部门' }}</option>
+{% for department in departments if (department.active or selected|string==department.id|string) and not (key=='parent_id' and item is defined and item.id==department.id) %}
+{% if selected|string==department.id|string %}{% set options.found=true %}{% endif %}
+<option value="{{ department.id }}" {% if selected|string==department.id|string %}selected{% endif %}>{{ department.code }} · {{ department.name }}{% if not department.active %}（已停用）{% endif %}</option>
+{% endfor %}
+{% if selected and not options.found %}<option value="{{ selected }}" selected>部门不可用（{{ selected }}），请重新选择</option>{% endif %}
+</select>
+{% elif field_type=='choice' %}<select name="{{ key }}">{% for option in currency_choices[key] %}<option value="{{ option }}" {% if values.get(key,currency_defaults.get(key,''))==option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>
+{% elif field_type=='number' %}<input name="{{ key }}" type="number" required min="{{ '0.00000001' if key=='exchange_rate' else '0' }}" max="{{ '1000000000' if key=='exchange_rate' else '8' }}" step="{{ 'any' if key=='exchange_rate' else '1' }}" value="{{ values.get(key,currency_defaults.get(key,'')) }}">
+{% elif field_type=='textarea' %}<textarea name="{{ key }}" rows="3" maxlength="{{ limit }}">{{ values.get(key,'') }}</textarea>
+{% else %}<input name="{{ key }}" type="{{ field_type }}" maxlength="{{ limit }}" value="{{ values.get(key,'') }}">{% endif %}
+</label>
+{% endfor %}

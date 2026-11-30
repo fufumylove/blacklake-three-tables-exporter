@@ -1,0 +1,138 @@
+{% from "_breadcrumbs.html" import department_tool_breadcrumb %}
+{% from "_tool_macros.html" import tool_directory_sidebar %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ tool.name }} - {% if portal_title %}{{ company_name }} {{ portal_title }}{% else %}{{ company_name }}{% endif %}</title>
+    {% include "_favicon.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20260902-tool-sidebar-1') }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js', v='1.24.0') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v='20260915-tool-feedback-1') }}" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='bank_project_merge.css', v='2') }}" />
+    <script src="{{ url_for('static', filename='bank_project_merge.js', v='3') }}" defer></script>
+  </head>
+  <body class="standard-tool-page">
+    <div class="page-shell">
+      {% include "_auth_bar.html" %}
+
+      <header class="standard-tool-header" aria-labelledby="standard-tool-title">
+        {{ department_tool_breadcrumb(tool) }}
+        <div class="standard-tool-header__main">
+          <div class="standard-tool-header__copy">
+            <p class="eyebrow">{{ tool.department_name }} · 在线工具</p>
+            <h1 id="standard-tool-title">{{ tool.name }}</h1>
+            <p class="standard-tool-summary">{{ tool.summary }}</p>
+          </div>
+          <div class="standard-tool-header__status" aria-label="工具状态">
+            <span class="status-chip status-ready">{{ tool.status or '已上线' }}</span>
+            <span class="status-chip status-support">浏览器直接下载</span>
+            <span class="status-chip status-host">登录留痕</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="tool-layout standard-tool-layout standard-tool-layout-with-sidebar">
+        {{ tool_directory_sidebar(tool, tool_nav_items) }}
+        <section class="tool-zone standard-tool-zone bank-merge-panel" aria-labelledby="standard-tool-action-title">
+          <div class="standard-tool-action-head">
+            <div>
+              <p class="tool-kicker">开始处理</p>
+              <h2 id="standard-tool-action-title">上传银行账文件</h2>
+              <p>先读取 Excel，再勾选需要合并的工作表并下载结果。</p>
+            </div>
+          </div>
+          <form id="bank-merge-form" action="{{ tool.run_route }}" method="post" enctype="multipart/form-data" class="tool-form standard-tool-form">
+            <div class="standard-tool-fields">
+              <label class="field-block standard-field" for="bank-workbook">
+                <span class="field-label">银行账文件（.xlsx）</span>
+                <input class="file-input" id="bank-workbook" name="workbook" type="file" accept=".xlsx" required />
+              </label>
+            </div>
+            <button id="bank-inspect" type="button" class="tool-button"><i class="button-icon" data-lucide="sheet"></i><span>读取工作表</span></button>
+            <p id="bank-status" role="status" aria-live="polite"></p>
+            <section id="bank-selection" hidden>
+              <h2>选择要合并的工作表</h2>
+              <div class="bank-selection-actions">
+                <button type="button" id="bank-select-all">全选可用工作表</button>
+                <button type="button" id="bank-select-none">取消全选</button>
+              </div>
+              <div id="bank-sheets"></div>
+              <p id="bank-selected-count"></p>
+              <label for="bank-mode">输出方式</label>
+              <select name="mode" id="bank-mode">
+                <option value="combined">同类模板跨表汇总</option>
+                <option value="separate">每个工作表分别汇总</option>
+              </select>
+              <div id="bank-blank-choice" hidden>
+                <label for="bank-blank-policy">所选工作表中项目为空的金额</label>
+                <select name="blank_policy" id="bank-blank-policy">
+                  <option value="">请选择处理方式</option>
+                  <option value="include">汇总到“未填写项目”</option>
+                  <option value="skip">跳过这些行</option>
+                </select>
+              </div>
+              <p>银行模板自动排除日期和名称都为空的行，导出项目、汇入金额、汇出金额。个人模板导出名称、项目、金额，同名纵向合并单元格。混选两类模板时分别生成汇总表。名称和项目忽略首尾空格，负数按原值累加。</p>
+              <button id="bank-export" type="submit" class="tool-button" disabled><i class="button-icon" data-lucide="download"></i><span>合并所选工作表并下载</span></button>
+            </section>
+            <noscript>请启用浏览器 JavaScript，以读取并勾选工作表。</noscript>
+          </form>
+          <details class="usage-card usage-card-collapsible standard-tool-usage">
+            <summary class="usage-summary">
+              <div>
+                <p class="panel-label">使用说明</p>
+                <h3>查看输入要求、操作步骤和输出结果</h3>
+              </div>
+              <span class="directory-toggle-chip" aria-hidden="true"></span>
+            </summary>
+            <div class="usage-grid">
+              <article class="usage-block">
+                <strong>适合做什么</strong>
+                <p>{{ tool_usage.scene }}</p>
+              </article>
+
+              <article class="usage-block">
+                <strong>输入要求</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.inputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              <article class="usage-block">
+                <strong>使用步骤</strong>
+                <ol class="usage-list usage-list-number">
+                  {% for item in tool_usage.steps %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ol>
+              </article>
+
+              <article class="usage-block">
+                <strong>输出结果</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.outputs %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+
+              {% if tool_usage.notes %}
+              <article class="usage-block usage-block-wide">
+                <strong>补充说明</strong>
+                <ul class="usage-list">
+                  {% for item in tool_usage.notes %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </article>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

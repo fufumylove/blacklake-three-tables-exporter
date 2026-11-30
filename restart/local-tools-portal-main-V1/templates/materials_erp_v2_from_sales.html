@@ -1,0 +1,18 @@
+{% from '_materials_erp_people_choice.html' import people_choice %}
+{% extends "materials_erp_v2_base.html" %}
+{% from "_materials_erp_entry_fields.html" import choice %}
+{% set active_module = 'production' %}{% set detail_layout = true %}
+{% set can_generate = not source_blocked and boms and warehouses and remaining > 0 %}
+{% set origin_url = url_for('materials_erp_sales_detail',order_id=source.order_id) %}
+{% block title %}销售下推生产 - 物料 ERP{% endblock %}
+{% block content %}
+<p class="erp-detail-breadcrumb"><a href="{{ url_for('materials_erp_sales_detail',order_id=source.order_id) }}">返回销售订单</a> / {{ source.order_no }}</p>
+<header class="erp-detail-heading"><h1>生成生产任务<small>来源：{{ source.order_no }}</small></h1><span class="erp-status draft">{{ '未生成' if source_blocked else '新建草稿' }}</span><div class="erp-detail-actions">{% if can_generate %}<button class="erp-primary" form="source-editor">生成生产任务草稿</button>{% endif %}</div></header>
+{% if source_blocked %}{% include '_materials_erp_source_blocked.html' %}{% elif form_error %}<p class="erp-notice" role="alert">生成未完成：{{ form_error }}。填写内容已保留，请核对后重试。</p>{% endif %}
+<section class="erp-detail-section"><h2>销售来源</h2><dl class="erp-detail-fields">{% for label,value in [('销售合同',source.order_no),('商品编码',source.product_code),('商品名称',source.product_name),('订单数量',source.quantity|string+' '+source.unit),('已安排',planned),('尚未安排',remaining)] %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl><p class="erp-detail-hint">订单数量 {{ source.quantity }} {{ source.unit }}；已安排 {{ planned }}；尚未安排 {{ remaining }}。</p></section>
+{% if not source_blocked %}{% if not boms %}<p class="erp-notice">该商品还没有已审核 BOM。请先在生产管理中建立并审核对应 BOM。</p><a class="erp-button" href="{{ url_for('materials_erp_v2_production',view='bom') }}">前往 BOM 维护</a>{% elif not warehouses %}<p class="erp-notice">请先建立领料仓库。</p><a class="erp-button" href="{{ url_for('materials_erp_v2_master',kind='warehouse') }}">前往仓库资料</a>{% elif remaining <= 0 %}<p class="erp-notice">该销售明细已全部安排生产任务。</p>{% endif %}{% endif %}
+{% if can_generate or form_error %}
+<p class="erp-notice" id="production-unsaved" {% if not form_error %}hidden{% endif %}>{{ "当前填写尚未保存，来源状态恢复后需重新发起。" if source_blocked else "当前填写尚未保存，生成草稿后可继续核对并审核。" }}</p>
+<section class="erp-detail-section"><h2>本次生产安排</h2><form method="post" id="source-editor" data-production-editor data-has-submitted="{{ '1' if form_error else '0' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% if source_blocked %}<fieldset disabled class="erp-source-blocked-fields"><legend>本次填写（未保存）</legend>{% endif %}<div class="erp-form-grid"><label>任务单号<input name="task_no" value="{{ form_values.get('task_no',suggested_no) }}" required maxlength="160"></label><label>生产数量<input name="quantity" inputmode="decimal" data-max="{{ remaining }}" value="{{ form_values.get('quantity',remaining) }}" required></label><label>BOM 版本{{ choice('bom_id','BOM 版本',boms,form_values.get('bom_id',boms[0].id if boms else ''),'bom',true) }}</label><label>领料仓库{{ choice('warehouse_id','领料仓库',warehouses,form_values.get('warehouse_id',''),'warehouse',true) }}</label>{{ people_choice(people, form_values, fields=people_fields) }}</div><p class="erp-detail-hint" data-people-feedback>选择生产负责人可带入所属部门。</p>{% if source_blocked %}</fieldset>{% endif %}</form><p class="erp-detail-hint">审核任务后按 BOM 占用物料库存；库存不足时，可从任务详情生成缺料采购计划。</p></section>
+{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_document_people.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_production_edit.js') }}"></script>{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "materials_erp_v2_base.html" %}
+{% set active_module = "sales" %}
+{% set list_layout = true %}
+{% set has_column_filters = filters|length > 8 %}
+{% set expanded = filters.date_from or filters.date_to or filters.due_from or filters.due_to %}
+{% macro icon(name) %}<img class="ledger-icon" src="{{ url_for('static',filename='brand/q8-toolbar-icons/'+name+'.svg') }}" alt="">{% endmacro %}
+{% block title %}销售订单 - 物料 ERP{% endblock %}
+{% block content %}
+<section class="ledger-page" aria-label="销售订单列表" data-bulk-url="{{ url_for('materials_erp_sales_bulk') }}" data-csrf-token="{{ csrf_token }}" data-selection-user="{{ column_settings_user }}">
+  <header class="ledger-heading"><h1>销售订单列表</h1><span>物料 ERP</span></header>
+  <p id="ledger-bulk-result" role="status" hidden style="white-space:pre-wrap"></p>
+  <div class="ledger-querybar">
+    <form method="get" id="ledger-query" class="ledger-query">
+      {% for key,value in filters.items() if key.startswith("cf_") %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <input name="q" maxlength="160" value="{{ filters.q }}" aria-label="搜索销售订单" placeholder="搜索合同 / PO / 客户 / 商品 / 采购员">
+      <select name="status" aria-label="审核状态"><option value="">全部状态</option>{% for status in ['未审核', '已审核'] %}<option{% if filters.status == status %} selected{% endif %}>{{ status }}</option>{% endfor %}</select>
+      <button type="submit">查询</button>
+      <button type="button" id="ledger-filter-toggle" aria-expanded="{{ 'true' if expanded else 'false' }}" aria-controls="ledger-advanced">{{ icon('ion-funnel-outline') }}展开过滤</button>
+      {% if filters.q or filters.status or expanded or has_column_filters %}<a href="{{ url_for('materials_erp_sales_v2') }}">清空条件</a>{% endif %}
+    </form>
+    <div class="ledger-create-actions">
+      {% if can_write %}<a class="erp-button ledger-new" href="{{ url_for('materials_erp_sales_new') }}">＋ 新增</a>
+      <details class="erp-import-menu"><summary class="erp-button">引入订单</summary><div class="erp-import-panel">
+        <h2>从 Excel 引入订单</h2><p>支持采购计划和金蝶订单格式。上传后先预览，再选择新增或覆盖新增。</p>
+        <form action="{{ url_for('materials_erp_sales_import_preview') }}" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>订单文件<input type="file" name="file" accept=".xlsx" required></label><button type="submit">上传并预览</button>
+        </form>
+      </div></details>{% endif %}
+      <button type="button" id="ledger-export" {% if not rows %}disabled{% endif %}>引出本页</button><a class="erp-button" href="{{ url_for('materials_erp_sales_v2', **filters) }}">刷新</a>
+    </div>
+  </div>
+  <div class="ledger-advanced" id="ledger-advanced" {% if not expanded %}hidden{% endif %}>
+    <label>合同日期起 <input type="date" name="date_from" form="ledger-query" value="{{ filters.date_from }}"></label><label>至 <input type="date" name="date_to" form="ledger-query" value="{{ filters.date_to }}"></label>
+    <label>交货日期起 <input type="date" name="due_from" form="ledger-query" value="{{ filters.due_from }}"></label><label>至 <input type="date" name="due_to" form="ledger-query" value="{{ filters.due_to }}"></label><button form="ledger-query">应用条件</button>
+  </div>
+  {% if has_column_filters %}<p class="ledger-column-filter-note">已应用列筛选（多列同时满足）；明细命中后显示整单。<a href="{{ url_for('materials_erp_sales_v2') }}">清空条件</a></p>{% endif %}
+  <div class="ledger-body"><section class="ledger-sheet">
+    <div class="ledger-actionbar" role="toolbar" aria-label="单据操作">
+      <button type="button" id="ledger-select-all" {% if not groups %}disabled{% endif %}>全选本页</button>
+      <span class="ledger-selection">已选中 <b id="ledger-selected-count">0</b> 张</span>
+      {% if can_approve %}<button type="button" data-ledger-action="approve" disabled>{{ icon('ion-paper-plane-outline') }}审核</button>{% endif %}
+      {% if can_reverse %}<button type="button" data-ledger-action="reverse" disabled>{{ icon('ion-arrow-redo-outline') }}反审核</button>{% endif %}
+      <a data-ledger-link="detail" aria-disabled="true">{{ icon('ant-design-folder-open-outlined') }}查看 / 编辑</a>
+      {% if can_write %}<button type="button" data-ledger-action="delete" disabled title="删除选中的未审核整单，可在回收站恢复">删除整单</button>{% endif %}
+      {% if can_print %}<a data-ledger-link="print" aria-disabled="true" target="_blank" rel="noopener">{{ icon('ion-print-outline') }}打印</a>{% endif %}
+      <a href="{{ url_for('materials_erp_v2_inventory',kind='销售出库') }}">销售出库单</a>
+      <span class="ledger-action-spacer"></span><button type="button" data-column-reset hidden>恢复默认列</button><span class="ledger-mode" data-column-hint>按单据合并 · 筛选命中后显示整单</span>
+      {% if can_write %}<a href="{{ url_for('materials_erp_sales_trash') }}">回收站</a>{% endif %}
+    </div>
+    <div class="ledger-scroll" tabindex="0" role="region" aria-label="销售订单明细，可横向滚动">
+      <table class="ledger-table" id="ledger-table" data-column-layout="sales-orders" data-column-user="{{ column_settings_user }}"><thead><tr>
+        {% for key,label,style in [('select','选择单据','ledger-check'),('serial','序号','ledger-rowno'),('order_on','合同日期',''),('order_no','销售合同',''),('po_number','PO Number',''),('customer_code','客户编码',''),('customer_name','客户名称',''),('status','审核状态',''),('currency','币别',''),('product_code','商品编码',''),('product_name','商品名称',''),('purchaser','采购员',''),('unit','单位',''),('quantity','数量','numeric'),('tax_price','含税单价','numeric'),('tax_rate','税率 %','numeric'),('gross_amount','含税金额','numeric'),('delivery_on','交货日期','')] %}<th data-column-key="{{ key }}" class="{{ style }}">{% if key=='select' %}<span class="sr-only">{{ label }}</span>{% else %}<span class="ledger-column-label">{{ label }}</span>{% if key != 'serial' %}<button type="button" class="ledger-column-filter{{ ' is-active' if filters.get('cf_'+key+'_op') else '' }}" data-filter-key="{{ key }}" data-filter-label="{{ label }}" aria-label="筛选{{ label }}" aria-haspopup="dialog" aria-expanded="false" title="筛选{{ label }}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M1 2h14L9.5 8.5V14h-3V8.5z" fill="currentColor"/></svg></button>{% endif %}{% endif %}</th>{% endfor %}
+      </tr></thead>
+      {% set serial = namespace(value=offset) %}
+      {% for group in groups %}{% set head=group[0] %}<tbody class="ledger-document" data-document="{{ head.order_id }}">
+        {% for row in group %}{% set serial.value=serial.value+1 %}<tr>
+          {% if loop.first %}<td rowspan="{{ group|length }}" class="ledger-check"><input type="checkbox" class="ledger-select" aria-label="选择 {{ head.order_no }}" data-id="{{ head.order_id }}" data-revision="{{ head.revision }}" data-order-no="{{ head.order_no }}" data-status="{{ head.status }}" data-detail="{{ url_for('materials_erp_sales_detail',order_id=head.order_id) }}" data-print="{{ url_for('materials_erp_v2_print',kind='sales',identifier=head.order_id) }}"></td>{% endif %}
+          <td class="ledger-rowno">{{ serial.value }}</td>
+          {% if loop.first %}
+          <td rowspan="{{ group|length }}">{{ head.order_on }}</td><td rowspan="{{ group|length }}"><a href="{{ url_for('materials_erp_sales_detail',order_id=head.order_id) }}">{{ head.order_no }}</a></td><td rowspan="{{ group|length }}">{{ head.po_number }}</td><td rowspan="{{ group|length }}">{{ head.customer_code }}</td><td rowspan="{{ group|length }}">{{ head.customer_name }}</td>
+          <td rowspan="{{ group|length }}" class="ledger-state {{ 'is-approved' if head.status=='已审核' else 'is-pending' }}">{{ head.status }}</td><td rowspan="{{ group|length }}">{{ head.currency }}</td>
+          {% endif %}
+          <td>{{ row.product_code }}</td><td>{{ row.product_name }}</td><td>{{ row.purchaser or '—' }}</td><td>{{ row.unit }}</td>{% for key in ['quantity','tax_price','tax_rate','gross_amount'] %}<td class="numeric">{{ row.display_numbers[key] }}</td>{% endfor %}<td>{{ row.delivery_on }}</td>
+        </tr>{% endfor %}
+      </tbody>{% else %}<tbody><tr><td colspan="18" class="ledger-empty">{% if filters.q or filters.status or expanded or has_column_filters %}没有符合条件的订单，请调整查询条件。{% else %}暂无订单。{% if can_write %}点击「新增」手工录入，或通过「引入订单」上传 Excel。{% endif %}{% endif %}</td></tr></tbody>{% endfor %}
+      </table>
+    </div>
+    <div class="ledger-total"><span>整单合计</span>{% for unit,amount in quantity_totals.items() %}<span>数量 <strong>{{ '{:,f}'.format(amount) }}</strong> {{ unit }}</span>{% endfor %}{% for currency,amount in amount_totals.items() %}<span>含税金额 <strong>{{ amount }}</strong> {{ currency }}</span>{% endfor %}</div>
+    <footer class="ledger-footer"><span>共 {{ line_count }} 条明细（{{ order_count }} 张订单）</span><nav aria-label="列表分页"><span>第 {{ page }} / {{ pages }} 页</span><a href="{{ pagination.first }}">首页</a><a href="{{ pagination.previous }}">上一页</a><input type="number" name="page" form="ledger-query" value="{{ page }}" min="1" max="{{ pages }}" aria-label="页码"><button form="ledger-query">跳转</button><a href="{{ pagination.next }}">下一页</a><a href="{{ pagination.last }}">末页</a><select name="page_size" form="ledger-query" aria-label="每页单据数">{% for size in [50,100,200] %}<option value="{{ size }}"{% if filters.page_size==size %} selected{% endif %}>{{ size }} 张/页</option>{% endfor %}</select></nav></footer>
+  </section></div>
+  {% for group in groups %}{% set row=group[0] %}<form id="ledger-approval-{{ row.order_id }}" method="post" action="{{ url_for('materials_erp_sales_approval',order_id=row.order_id) }}" hidden>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% for key,value in filters.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}<button name="action" value="审核" data-submit="approve"></button><button name="action" value="反审核" data-submit="reverse"></button>
+  </form>{% if can_write and row.status == '未审核' %}<form id="ledger-delete-{{ row.order_id }}" data-order-no="{{ row.order_no }}" method="post" action="{{ url_for('materials_erp_sales_draft_state',order_id=row.order_id) }}" hidden>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ row.revision }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="return_list" value="1">{% for key,value in filters.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  </form>{% endif %}{% endfor %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='materials_erp_column_filters.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_columns.js') }}" defer></script><script src="{{ url_for('static',filename='materials_erp_list.js') }}" defer></script>{% endblock %}
