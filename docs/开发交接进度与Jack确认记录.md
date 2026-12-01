@@ -5,14 +5,15 @@
 
 ## 一、当前结论摘要
 
-当前进度（2026-12-01 同步）：**第 1–4 节已完成；第 5 节部分完成；第 6 节已 commit + push，PR 已创建且未合并；文件名后缀修复已在工作区完成，待用户追加提交到同一分支。**
+当前进度（2026-12-01 同步）：**第 1–4 节已完成；第 5 节部分完成；第 6 节分支已两次 commit + push，PR 尚未创建，待用户在 WSL 创建。**
 
 - 已完成：取得源码、转换规则确认、网站接入改动迁移、测试站启动与测试管理员验证；黑湖脚本支持缺章节、产品编号标签与 `--tables` 可选生成表。
 - 部分完成：自动检查与稳定性测试。T7 三条自动检查通过；T0/T1/T2/T5/T7/T8 用户现场确认通过但未留存证据；T3/T4/T6 仍待执行。
-- 已提交并推送：分支 `codex/blacklake-process-export`，首个 commit `9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`；用户用 `gh api` 确认远端 SHA 与该值一致。用户确认 PR 已创建且未合并，PR 号/URL 待补入记录。
-- 新发现问题：真实样例 `900843_1#条纹毛毯（绿）.xlsx` / `900843_2#条纹毛毯（棕）.xlsx` 首次导出丢失 `_1` / `_2`。已修复为**文件名 `#` 前/后优先提供产品号/产品名称，单元格兜底**；合成测试 27 项全部通过，两份真实样例仅在临时目录验证且未入仓。
-- 未完成：文件名后缀修复的 WSL commit/push 与 PR 评论；Jack 四文件/ZIP 对照、黑湖实导、Jack 验收/合并/发布。
-- 下一步：用户在 WSL 恢复权限位、只暂存 3 个文件、追加 commit/push、用 gh api 核对新 SHA 并在 PR 评论说明修复；T3/T4/T6/T9/T10 保持原状态。
+- 已提交并推送：分支 `codex/blacklake-process-export`，首个 commit `9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`；文件名后缀修复 commit `493cbda00c5215dd6d0dee7ddcc1bf9814ce856d`；用户已确认 HEAD/upstream 一致。当前 PR 状态为**尚未创建**。
+- 已完成修复一：真实样例 `900843_1#条纹毛毯（绿）.xlsx` / `900843_2#条纹毛毯（棕）.xlsx` 曾丢失 `_1` / `_2`，已修复为**文件名 `#` 前/后优先提供产品号/产品名称，单元格兜底**，并已提交 `493cbda`。
+- 已完成修复二：真实样例 `123#测试(1).xlsx` 中车工章节 R6 测试1 后有整行空行，导致只识别 1 个工序；已修复为**名称为空直接跳过、仅序号行跳过、页脚行停止**。合成测试 28 项全部通过，三份真实样例仅在临时目录验证且未入仓。
+- 未完成：空行修复的 WSL commit/push、创建 PR、Jack 四文件/ZIP 对照、黑湖实导、Jack 验收/合并/发布。
+- 下一步：用户在 WSL 恢复权限位、只暂存 3 个文件、追加 commit/push、核对 SHA 后创建 PR；T3/T4/T6/T9/T10 保持原状态。
 
 ## 二、进度总览表
 
@@ -55,7 +56,7 @@
 
 | 步骤ID | 目标 | 执行主体 | 状态 | 证据/实际结果 | 命令或脚本 | 待办 |
 | --- | --- | --- | --- | --- | --- | --- |
-| S3-1 | 脚本落地 | 用户 | 已完成 | `tool_library/scripts/小工单/黑湖三表导出.py`，sha256 `ee9f9741…f85d75a20a33` | `migrate_changes.sh` | 无 |
+| S3-1 | 脚本落地 | 用户 | 已完成 | `tool_library/scripts/小工单/黑湖三表导出.py`，sha256 `34f9db23…f5b6f1f18b2` | `migrate_changes.sh` | 无 |
 | S3-2 | 适配器登记 | AI | 已完成 | `script_adapters.py` 新增 cli adapter；上传一份 `.xlsx`，传 `--input`/`--output-dir`；不暴露宽松模式 | 显式编辑 | 无 |
 | S3-3 | 注册表登记 | AI | 已完成 | `tool_library/script_registry.json` 新增条目；display_name「黑湖小工单三表导出」；script ID `script-c26b94ee099a` | 显式编辑 | 无 |
 | S3-4 | manifest 期望与文档计数 | AI | 已完成 | `test_script_manifest.py` 增期望；CURRENT_STATE/README 16→17、10→11；`fix_docs_after_pull.sh` 重放基线 | 显式编辑 + 脚本 | 无 |
@@ -85,9 +86,9 @@
 | 步骤ID | 目标 | 执行主体 | 状态 | 证据/实际结果 | 命令或脚本 | 待办 |
 | --- | --- | --- | --- | --- | --- | --- |
 | S6-1 | 只暂存 7 个文件 | 用户 | 已完成 | 2026-11-30 已显式暂存黑湖 7 个文件，未使用 `git add -A` | `blacklake_pr_commands.md` | 无 |
-| S6-2 | commit 与 push | 用户 | 已完成 | 分支 `codex/blacklake-process-export`；commit message「新增黑湖工序、路线和绩效三表导出；进行权限隔离测试」；SHA `9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`；push 输出显示 `[new branch]` 并已设置 upstream | `git commit` / `git push -u` | 无 |
-| S6-3 | 创建 PR | 用户 | 未完成 | 尚未创建；PR 模板内容已备好，后续由用户在 WSL 执行 | `gh pr create --web` | 用户执行 |
-| S6-4 | 本地/远端 HEAD 一致 | 用户 | 部分完成 | 本地 HEAD 与 upstream 均为 `9f55b6e…`；`git ls-remote` 多次 TLS 中断，远端 SHA 待用 gh api/网页独立核对 | `git rev-parse @{u}` / `gh api` | 用户核对远端 SHA |
+| S6-2 | commit 与 push | 用户 | 已完成 | 分支 `codex/blacklake-process-export`；首个 commit `9f55b6e…`；文件名后缀修复 commit `493cbda…`，用户已确认 HEAD/upstream 一致；空行修复 commit 待用户追加 | `git commit` / `git push` | 用户追加空行修复 commit |
+| S6-3 | 创建 PR | 用户 | 未完成 | 尚未创建；WSL 缺少 xdg-open，后续用 `gh pr create --body-file` 创建，不用 `--web` | `gh pr create` | 用户执行 |
+| S6-4 | 本地/远端 HEAD 一致 | 用户 | 部分完成 | 上一轮 `493cbda…` 已由用户确认 HEAD/upstream 一致；空行修复 push 后需再次核对 | `git rev-parse @{u}` / `gh api` | 用户核对新 SHA |
 | S6-5 | 交 Jack 验收/合并/发布 | Jack | 未完成 | PR 链接和本地打开方式待交 Jack | 无 | Jack 决定 |
 
 ## 四、需 Jack 确认事项表

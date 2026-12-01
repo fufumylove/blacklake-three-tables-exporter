@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(os.environ["REPO"])
 BACKUP = Path(os.environ["BACKUP"])
-SCRIPT_SHA = "ee9f9741e725846b4aa125d742d398855fa4ac59e4cd31ba6ef4f85d75a20a33"
+SCRIPT_SHA = "34f9db23d9cc3942126fdc497c011eea8ddf08abbefdfd1e7192fd5b6f1f18b2"
 SCRIPT_REL = "tool_library/scripts/小工单/黑湖三表导出.py"
 TEST_REL = "tests/test_blacklake_process_export.py"
 
@@ -100,7 +100,7 @@ replace_once(
 
 registry_entry = '''    "小工单/黑湖三表导出.py": {
       "enabled": true,
-      "sha256": "ee9f9741e725846b4aa125d742d398855fa4ac59e4cd31ba6ef4f85d75a20a33",
+      "sha256": "34f9db23d9cc3942126fdc497c011eea8ddf08abbefdfd1e7192fd5b6f1f18b2",
       "adapter_kind": "cli",
       "department": "data",
       "display_name": "黑湖小工单三表导出"

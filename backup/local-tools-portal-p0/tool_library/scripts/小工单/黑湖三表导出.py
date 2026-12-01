@@ -286,12 +286,14 @@ def parse_sheet(
 
         section = Section(key=key)
         for row in range(title_row + 1, end_row):
-            if section.operations and not _text(ws.cell(row=row, column=col).value):
-                break
             name = _text(ws.cell(row=row, column=name_col).value)
             if not name:
                 continue
-            price = _parse_price(ws.cell(row=row, column=price_col).value, row)
+            seq = _text(ws.cell(row=row, column=col).value)
+            price_cell = ws.cell(row=row, column=price_col)
+            if section.operations and not seq and not _text(price_cell.value):
+                break
+            price = _parse_price(price_cell.value, row)
             if price is None and not allow_missing:
                 raise ValueError(
                     f"工作表「{ws.title}」第 {row} 行工序「{name}」工价缺失，"

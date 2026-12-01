@@ -50,34 +50,51 @@ git ls-remote origin refs/heads/codex/blacklake-process-export
   或打开：`https://github.com/yingjiechen0510-ship-it/local-tools-portal/tree/codex/blacklake-process-export`
 - 预期远端 SHA：`9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`。
 - 用户后续用 `gh api` 实测远端 SHA 与预期一致：`9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`。
-- 用户确认 PR 已创建且未合并；PR 号/URL 待用户执行 `gh pr view` 后补入本记录。
+- 当前 PR 状态：**尚未创建**。用户明确说明“目前还没有提交 PR”；此前“PR 已创建”的记录为误记，已更正。
 
-## 4. PR 状态与后续修复
+## 4. 当前分支状态与两轮修复
 ```bash
-gh pr view --json number,title,state,baseRefName,headRefName,url,commits,changedFiles
+git status --short --branch
+git log --oneline -5
 ```
 
-### 2026-12-01 文件名后缀修复（待用户提交）
+### 2026-12-01 文件名后缀修复（已提交并推送）
 - 用户测试 `900843_1#条纹毛毯（绿）.xlsx` 与 `900843_2#条纹毛毯（棕）.xlsx` 时发现导出文件名丢失 `_1` / `_2`。
 - 修复口径：产品号与产品名称优先从上传文件名 `#` 前/后解析；表格单元格兜底；`--allow-missing` 行为不变。
-- 合成测试已增至 27 项；两份真实样例仅在临时目录只读验证，未入仓。
-- 新脚本 SHA：`ee9f9741e725846b4aa125d742d398855fa4ac59e4cd31ba6ef4f85d75a20a33`。
-- 新 registry SHA：`4865ba9701ecbd7d29ee189067becb29649cc85d8d999586036e98a6e7a7592f`。
+- 用户已完成 commit + push：
+  - commit：`493cbda00c5215dd6d0dee7ddcc1bf9814ce856d`
+  - message：`修复黑湖导出文件名丢失产品号后缀：优先从文件名解析产品号与名称`
+  - 本地 HEAD 与 upstream 一致。
+- 两份真实样例仅在临时目录只读验证，未入仓。
+
+### 2026-12-01 空行中断修复（待用户提交）
+- 用户测试 `123#测试(1).xlsx` 时发现车工章节 R6 测试1 后有整行空行，导致输出只识别 1 个工序。
+- 修复口径：工序名称为空的行直接跳过；只有序号、名称为空的行不生成工序；已有工序后遇到“名称有值但序号与工价都空”的行视为页脚并停止；严格模式缺工价仍报错。
+- 合成测试已增至 28 项；三份真实样例仅在临时目录验证，未入仓。
+- 当前脚本 SHA：`34f9db23d9cc3942126fdc497c011eea8ddf08abbefdfd1e7192fd5b6f1f18b2`。
+- 当前 registry SHA：`3b81fb49e08639a2d39ec4a875b94f36e04a606273f6ed5d2b1bf846c901f390`。
 - 待用户在 WSL 追加提交到同一分支（不 amend、不 force push）：
   ```bash
   git add -- "tool_library/scripts/小工单/黑湖三表导出.py" tests/test_blacklake_process_export.py tool_library/script_registry.json
-  git commit -m "修复黑湖导出文件名丢失产品号后缀：优先从文件名解析产品号与名称"
+  git commit -m "修复黑湖导出空行中断导致后续工序丢失：名称为空跳过、页脚停止"
   git push origin codex/blacklake-process-export
   ```
-- 提交/推送后的新 commit SHA 待用户补入本记录，并请在 PR 追加说明：
-  ```bash
-  gh pr comment <PR号> --body "追加修复：产品号与产品名称现在优先从上传文件名 # 前/后解析，修复 900843_1 / 900843_2 后缀丢失；新增合成单元测试覆盖 _1/_2 与单元格兜底。真实样例未入仓。"
-  ```
 
-## 5. 创建 PR（首次创建时参考）
+## 5. 创建 PR（待用户在 WSL 执行）
+由于 WSL 缺少 `xdg-open`，不要用 `--web`；使用 `--body-file`：
 ```bash
-gh pr create --base main --head codex/blacklake-process-export \
-  --title "在数据分类新增黑湖工序、路线和绩效三表导出" --web
+cat > /tmp/blacklake_pr_body.md <<'EOF'
+新增黑湖三表导出工具；本分支追加两处修复：
+1. 产品号与产品名称优先从上传文件名 # 前/后解析，修复 900843_1 / 900843_2 后缀丢失。
+2. 工序章节内空行或仅序号行不再中断扫描，修复空行后工序丢失；页脚行仍忽略，严格缺价规则不变。
+合成测试 28/28 通过，真实样例未入仓。
+EOF
+
+gh pr create \
+  --base main \
+  --head codex/blacklake-process-export \
+  --title "新增黑湖三表导出工具" \
+  --body-file /tmp/blacklake_pr_body.md
 ```
 
 ## 6. PR 描述（可复制）

@@ -275,6 +275,44 @@ class BlacklakeProcessExportTest(unittest.TestCase):
             self.assertEqual((rows, cols), (11, 8))
             self.assertFalse(any("页脚说明" in (row[1] or "") for row in process))
 
+    def test_blank_row_between_operations_is_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_priced_source(
+                root / "空行用例.xlsx",
+                product_no="00123",
+                product_name="测试包（红色）",
+                sections=(("A", 5, "一", "车工", 28),),
+            )
+            wb = load_workbook(source)
+            ws = wb.active
+            ws["A6"], ws["B6"], ws["C6"] = 1, "测试1", 0
+            for coord in ("A7", "B7", "C7"):
+                ws[coord] = None
+            ws["A8"], ws["B8"], ws["C8"] = 2, "测试2", 0
+            ws["A9"], ws["B9"], ws["C9"] = 3, "测试3", 0
+            for row in range(10, 14):
+                ws.cell(row=row, column=1).value = row - 4
+                ws.cell(row=row, column=2).value = None
+                ws.cell(row=row, column=3).value = None
+            wb.save(source)
+            wb.close()
+
+            out = root / "out"
+            result = run_script("--input", str(source), "--output-dir", str(out))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rows, cols, process = read_sheet(out / "1.工序-00123#测试包（红色）.xlsx")
+            self.assertEqual((rows, cols), (4, 8))
+            names = [row[1] for row in process[1:]]
+            self.assertEqual(
+                names,
+                [
+                    "测试1-测试包（红色）",
+                    "测试2-测试包（红色）",
+                    "测试3-测试包（红色）",
+                ],
+            )
+
     def test_formula_injection_is_neutralized(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
