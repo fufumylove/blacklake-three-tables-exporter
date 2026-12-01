@@ -50,7 +50,14 @@ git ls-remote origin refs/heads/codex/blacklake-process-export
   或打开：`https://github.com/yingjiechen0510-ship-it/local-tools-portal/tree/codex/blacklake-process-export`
 - 预期远端 SHA：`9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`。
 - 用户后续用 `gh api` 实测远端 SHA 与预期一致：`9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`。
-- 当前 PR 状态：**尚未创建**。用户明确说明“目前还没有提交 PR”；此前“PR 已创建”的记录为误记，已更正。
+- 当前 PR：**PR #39「新增黑湖三表导出工具」**。用户已用 `gh pr view 39` 核对：
+  - `state=OPEN`
+  - `baseRefName=main`
+  - `headRefName=codex/blacklake-process-export`
+  - `changedFiles=7`
+  - URL：`https://github.com/yingjiechen0510-ship-it/local-tools-portal/pull/39`
+  - commits：`9f55b6e…`、`493cbda…`、`29a23d2…`
+  - 不要重复创建 PR。
 
 ## 4. 当前分支状态与两轮修复
 ```bash

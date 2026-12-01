@@ -5,15 +5,15 @@
 
 ## 一、当前结论摘要
 
-当前进度（2026-12-01 同步）：**第 1–4 节已完成；第 5 节部分完成；第 6 节分支已两次 commit + push，PR 尚未创建，待用户在 WSL 创建。**
+当前进度（2026-12-01 同步）：**第 1–4 节已完成；第 5 节部分完成；第 6 节 PR #39 已核对通过（OPEN / main ← codex/blacklake-process-export），待补充修复评论并交 Jack 验收。**
 
 - 已完成：取得源码、转换规则确认、网站接入改动迁移、测试站启动与测试管理员验证；黑湖脚本支持缺章节、产品编号标签与 `--tables` 可选生成表。
 - 部分完成：自动检查与稳定性测试。T7 三条自动检查通过；T0/T1/T2/T5/T7/T8 用户现场确认通过但未留存证据；T3/T4/T6 仍待执行。
-- 已提交并推送：分支 `codex/blacklake-process-export`，首个 commit `9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`；文件名后缀修复 commit `493cbda00c5215dd6d0dee7ddcc1bf9814ce856d`；用户已确认 HEAD/upstream 一致。当前 PR 状态为**尚未创建**。
+- 已提交并推送：分支 `codex/blacklake-process-export`，首个 commit `9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`；文件名后缀修复 commit `493cbda00c5215dd6d0dee7ddcc1bf9814ce856d`；空行修复 commit `29a23d2cbbd362c2fe0608a623abeb2b2842b454`。用户已确认 HEAD/upstream/远端 SHA 一致。PR #39「新增黑湖三表导出工具」已用 `gh pr view 39` 核对：`state=OPEN`、`baseRefName=main`、`headRefName=codex/blacklake-process-export`、`changedFiles=7`，包含三个预期 commit。URL `https://github.com/yingjiechen0510-ship-it/local-tools-portal/pull/39`。
 - 已完成修复一：真实样例 `900843_1#条纹毛毯（绿）.xlsx` / `900843_2#条纹毛毯（棕）.xlsx` 曾丢失 `_1` / `_2`，已修复为**文件名 `#` 前/后优先提供产品号/产品名称，单元格兜底**，并已提交 `493cbda`。
 - 已完成修复二：真实样例 `123#测试(1).xlsx` 中车工章节 R6 测试1 后有整行空行，导致只识别 1 个工序；已修复为**名称为空直接跳过、仅序号行跳过、页脚行停止**。合成测试 28 项全部通过，三份真实样例仅在临时目录验证且未入仓。
-- 未完成：空行修复的 WSL commit/push、创建 PR、Jack 四文件/ZIP 对照、黑湖实导、Jack 验收/合并/发布。
-- 下一步：用户在 WSL 恢复权限位、只暂存 3 个文件、追加 commit/push、核对 SHA 后创建 PR；T3/T4/T6/T9/T10 保持原状态。
+- 未完成：补充两轮修复说明/评论、Jack 四文件/ZIP 对照、黑湖实导、Jack 验收/合并/发布。
+- 下一步：用户在 WSL 给 PR #39 追加修复评论，并把 PR 链接交给 Jack；T3/T4/T6/T9/T10 保持原状态。
 
 ## 二、进度总览表
 
