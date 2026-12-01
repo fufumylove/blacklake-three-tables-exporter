@@ -205,7 +205,7 @@ class BlacklakeProcessExportTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             source = make_priced_source(
-                root / "00123#测试包.xlsx",
+                root / "非法字符单元格.xlsx",
                 product_no="00123",
                 product_name="测试:包/红色",
             )
@@ -534,6 +534,119 @@ class BlacklakeProcessExportTest(unittest.TestCase):
             self.assertEqual(
                 [p.name for p in out.glob("*.xlsx")],
                 ["1.工序-宽松工序.xlsx"],
+            )
+
+
+    def test_filename_product_info_priority_keeps_suffix(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_priced_source(
+                root / "00123_1#测试包（红色）.xlsx",
+                product_no="00999",
+                product_name="单元格冲突名称",
+            )
+            out = root / "out"
+            result = run_script("--input", str(source), "--output-dir", str(out))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                sorted(p.name for p in out.glob("*.xlsx")),
+                [
+                    "1.工序-00123_1#测试包（红色）.xlsx",
+                    "2.工艺路线-00123_1#测试包（红色）.xlsx",
+                    "3.绩效-00123_1#测试包（红色）.xlsx",
+                ],
+            )
+
+    def test_filename_product_info_distinguishes_suffixes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for suffix, color in (("1", "绿"), ("2", "棕")):
+                source = make_priced_source(
+                    root / f"00123_{suffix}#测试包（{color}）.xlsx",
+                    product_no="00000",
+                    product_name="同一单元格名称",
+                )
+                out = root / f"out_{suffix}"
+                result = run_script(
+                    "--input", str(source), "--output-dir", str(out), "--tables", "process"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    [p.name for p in out.glob("*.xlsx")],
+                    [f"1.工序-00123_{suffix}#测试包（{color}）.xlsx"],
+                )
+
+    def test_filename_without_separator_falls_back_to_cells(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_priced_source(
+                root / "回退用例.xlsx",
+                product_no="00123_1",
+                product_name="测试包（回退）",
+            )
+            out = root / "out"
+            result = run_script(
+                "--input", str(source), "--output-dir", str(out), "--tables", "process"
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                [p.name for p in out.glob("*.xlsx")],
+                ["1.工序-00123_1#测试包（回退）.xlsx"],
+            )
+
+    def test_partial_filename_info_falls_back_per_field(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            name_only = make_priced_source(
+                root / "#仅名称.xlsx",
+                product_no="00123_2",
+                product_name="不使用的单元格名称",
+            )
+            out1 = root / "out1"
+            result1 = run_script(
+                "--input", str(name_only), "--output-dir", str(out1), "--tables", "process"
+            )
+            self.assertEqual(result1.returncode, 0, result1.stderr)
+            self.assertEqual(
+                [p.name for p in out1.glob("*.xlsx")],
+                ["1.工序-00123_2#仅名称.xlsx"],
+            )
+
+            no_only = make_priced_source(
+                root / "00123_2#.xlsx",
+                product_no="00000",
+                product_name="单元格产品名称",
+            )
+            wb = load_workbook(no_only)
+            wb.active["D4"] = ""
+            wb.save(no_only)
+            wb.close()
+            out2 = root / "out2"
+            result2 = run_script(
+                "--input", str(no_only), "--output-dir", str(out2), "--tables", "process"
+            )
+            self.assertEqual(result2.returncode, 0, result2.stderr)
+            self.assertEqual(
+                [p.name for p in out2.glob("*.xlsx")],
+                ["1.工序-00123_2#单元格产品名称.xlsx"],
+            )
+
+    def test_filename_multiple_hash_and_surrounding_spaces(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_priced_source(
+                root / "00123_1 # 测试包（细节）#备注.xlsx",
+                product_no="00000",
+                product_name="不使用的单元格名称",
+            )
+            out = root / "out"
+            result = run_script(
+                "--input", str(source), "--output-dir", str(out), "--tables", "process"
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                [p.name for p in out.glob("*.xlsx")],
+                ["1.工序-00123_1#测试包（细节）#备注.xlsx"],
             )
 
 

@@ -1,7 +1,7 @@
 # 从新 clone 到测试网页上传验证：命令清单
 
 > 目标：WSL 本地开发站 `http://127.0.0.1:8876`，在测试网页上传总文件并下载拆分后的 ZIP。
-> 本阶段**不提交、不 push、不创建 PR**；不修改 Jack 修复后的 `script_runner.py`。
+> 本清单用于测试验证；2026-11-30 已完成 commit + push，后续 PR 由用户在 WSL 另做；不修改 Jack 修复后的 `script_runner.py`。
 > 以下命令按先后顺序执行；区分 Windows PowerShell、Ubuntu 终端、Windows 浏览器。
 
 ## A. Windows PowerShell（按需，WSL 已安装可跳过）
@@ -158,7 +158,7 @@ grep -n "获批共享脚本\|独立脚本入口\|路由快照 endpoint\|Jinja �
 ```
 预期：
 - `git status --short` 恰好 7 项；
-- 脚本 sha256 为 `d699805f9c56a7c9d39b355f9b9f16f83ecce9aee63f286c8cb3b67ede791cbf`；
+- 脚本 sha256 为 `ee9f9741e725846b4aa125d742d398855fa4ac59e4cd31ba6ef4f85d75a20a33`；
 - 计数为 `17 / 11 / 384 / 156`；
 - `script_runner.py` 未被改动。
 
@@ -308,11 +308,12 @@ PY
 
 ---
 
-## H. 本阶段不做
+## H. 后续动作与边界
 
 ```text
-不执行：git add / git commit / git push / gh pr create
+已完成：2026-11-30 显式暂存 7 个文件、commit、push 到 codex/blacklake-process-export
+本轮不自动执行：gh pr create（后续由用户在 WSL 手动执行）
 不上传：真实业务样例
 不修改：script_runner.py、app.py、权限配置
-不做：Jack 四文件 59/5/59 对照、黑湖实导
+暂不做：Jack 四文件 59/5/59 对照、黑湖实导
 ```

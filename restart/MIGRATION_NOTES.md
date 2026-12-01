@@ -10,8 +10,8 @@
 ## 2. 已应用的 7 项改动
 | 文件 | 处理方式 | 结果 |
 | --- | --- | --- |
-| `tool_library/scripts/小工单/黑湖三表导出.py` | 从备份复制 | sha256 `d699805f…ede791cbf` |
-| `tests/test_blacklake_process_export.py` | 从备份复制 | 22 项 CLI 测试（含缺章节与 `--tables` 场景） |
+| `tool_library/scripts/小工单/黑湖三表导出.py` | 从备份复制 | sha256 `ee9f9741…f85d75a20a33` |
+| `tests/test_blacklake_process_export.py` | 从备份复制 | 27 项 CLI 测试（含缺章节、`--tables` 与文件名产品号优先场景） |
 | `script_adapters.py` | 增量插入黑湖 cli adapter | 含 `export_tables` 复选框，按钮「生成所选文件」，默认只选工序表 |
 | `tool_library/script_registry.json` | 增量插入黑湖登记条目 | 17 条，display_name 黑湖小工单三表导出 |
 | `tests/test_script_manifest.py` | expected 表新增一条 | 保留 V1 新增安全测试，script ID `script-c26b94ee099a` |
@@ -28,6 +28,11 @@
   bash /mnt/e/workbuddy/spaces/2026_11_25_16-46-41/restart/apply_select_tables_change_wsl.sh
   ```
   该脚本从备份复制完整文件，不重复插入 adapter，不改 `script_runner.py` / `app.py`，不执行 git 操作。
+
+### 文件名产品号修复（2026-12-01）
+- 产品号与产品名称优先从上传文件名的 `#` 前/后解析，表格单元格兜底；单元格产品号正则同时支持 `900843_1` 这类下划线后缀。
+- 该修复解决 `900843_1#条纹毛毯（绿）.xlsx` / `900843_2#条纹毛毯（棕）.xlsx` 导出文件名丢失 `_1` / `_2` 的问题。
+- 两份真实样例仅在临时目录验证，未入仓；仓库测试用合成 `00123_1` / `00123_2` 数据，测试数 27 项。
 
 ## 3. Windows 工作区验证结果
 使用的解释器：`C:/Users/QCAdmin/AppData/Local/Programs/Python/Python313/python.exe`（系统 Python 3.13，含 openpyxl 3.1.5）。

@@ -16,7 +16,7 @@ BACKUP = Path("E:/workbuddy/spaces/2026_11_25_16-46-41/backup/local-tools-portal
 
 SCRIPT_REL = "tool_library/scripts/小工单/黑湖三表导出.py"
 TEST_REL = "tests/test_blacklake_process_export.py"
-SCRIPT_SHA = "d699805f9c56a7c9d39b355f9b9f16f83ecce9aee63f286c8cb3b67ede791cbf"
+SCRIPT_SHA = "ee9f9741e725846b4aa125d742d398855fa4ac59e4cd31ba6ef4f85d75a20a33"
 
 
 def sha256(path: Path) -> str:
@@ -101,7 +101,7 @@ def main() -> None:
 
     registry_entry = '''    "小工单/黑湖三表导出.py": {
       "enabled": true,
-      "sha256": "d699805f9c56a7c9d39b355f9b9f16f83ecce9aee63f286c8cb3b67ede791cbf",
+      "sha256": "ee9f9741e725846b4aa125d742d398855fa4ac59e4cd31ba6ef4f85d75a20a33",
       "adapter_kind": "cli",
       "department": "data",
       "display_name": "黑湖小工单三表导出"

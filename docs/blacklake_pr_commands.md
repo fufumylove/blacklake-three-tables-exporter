@@ -36,13 +36,51 @@ git rev-parse HEAD
 git ls-remote origin refs/heads/codex/blacklake-process-export
 ```
 
-## 4. 创建 PR
+### 2026-11-30 实际执行结果
+- 用户已在 WSL 原生终端执行 `git commit` 与 `git push -u origin codex/blacklake-process-export`。
+- 实际 commit message：`新增黑湖工序、路线和绩效三表导出；进行权限隔离测试`（按用户现场确认）。
+- 本地 HEAD：`9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`。
+- upstream：`origin/codex/blacklake-process-export`，`git rev-parse @{u}` 与本地 HEAD 一致。
+- push 输出确认：`[new branch] codex/blacklake-process-export -> codex/blacklake-process-export`，并设置 tracking。
+- 首次 `git ls-remote` 出现 GnuTLS/Windows schannel TLS 中断；这是网络/TLS 问题，不影响已成功的 push。用户在 WSL 中再次执行 `git -c http.version=HTTP/1.1 ls-remote --heads origin codex/blacklake-process-export` 仍报 `GnuTLS recv error (-110)`。该错误发生在 TLS 层，HTTP/1.1 配置不能解决；不要关闭 `sslVerify`，也不要重复 push。
+- 远端 SHA 建议改用 GitHub CLI/API 或网页核对：
+  ```bash
+  gh api "repos/yingjiechen0510-ship-it/local-tools-portal/git/ref/heads/codex%2Fblacklake-process-export" --jq .object.sha
+  ```
+  或打开：`https://github.com/yingjiechen0510-ship-it/local-tools-portal/tree/codex/blacklake-process-export`
+- 预期远端 SHA：`9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`。
+- 用户后续用 `gh api` 实测远端 SHA 与预期一致：`9f55b6e5f31ddb0b90e1aec8a96c14f8c3aa7d92`。
+- 用户确认 PR 已创建且未合并；PR 号/URL 待用户执行 `gh pr view` 后补入本记录。
+
+## 4. PR 状态与后续修复
+```bash
+gh pr view --json number,title,state,baseRefName,headRefName,url,commits,changedFiles
+```
+
+### 2026-12-01 文件名后缀修复（待用户提交）
+- 用户测试 `900843_1#条纹毛毯（绿）.xlsx` 与 `900843_2#条纹毛毯（棕）.xlsx` 时发现导出文件名丢失 `_1` / `_2`。
+- 修复口径：产品号与产品名称优先从上传文件名 `#` 前/后解析；表格单元格兜底；`--allow-missing` 行为不变。
+- 合成测试已增至 27 项；两份真实样例仅在临时目录只读验证，未入仓。
+- 新脚本 SHA：`ee9f9741e725846b4aa125d742d398855fa4ac59e4cd31ba6ef4f85d75a20a33`。
+- 新 registry SHA：`4865ba9701ecbd7d29ee189067becb29649cc85d8d999586036e98a6e7a7592f`。
+- 待用户在 WSL 追加提交到同一分支（不 amend、不 force push）：
+  ```bash
+  git add -- "tool_library/scripts/小工单/黑湖三表导出.py" tests/test_blacklake_process_export.py tool_library/script_registry.json
+  git commit -m "修复黑湖导出文件名丢失产品号后缀：优先从文件名解析产品号与名称"
+  git push origin codex/blacklake-process-export
+  ```
+- 提交/推送后的新 commit SHA 待用户补入本记录，并请在 PR 追加说明：
+  ```bash
+  gh pr comment <PR号> --body "追加修复：产品号与产品名称现在优先从上传文件名 # 前/后解析，修复 900843_1 / 900843_2 后缀丢失；新增合成单元测试覆盖 _1/_2 与单元格兜底。真实样例未入仓。"
+  ```
+
+## 5. 创建 PR（首次创建时参考）
 ```bash
 gh pr create --base main --head codex/blacklake-process-export \
   --title "在数据分类新增黑湖工序、路线和绩效三表导出" --web
 ```
 
-## 5. PR 描述（可复制）
+## 6. PR 描述（可复制）
 
 ### 要解决的问题
 在数据分类新增「黑湖小工单三表导出」共享脚本工具：上传一份工价表总文件，可选择生成工序表、工艺路线表、绩效表；网页默认只勾选工序表，单选直接下载，多选打包 ZIP。产品号/产品名称/工价按总文件提取；8/3/13 列规则已由 Jack 确认。

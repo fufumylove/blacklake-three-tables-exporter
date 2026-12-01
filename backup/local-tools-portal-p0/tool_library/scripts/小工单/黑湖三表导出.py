@@ -65,7 +65,7 @@ TABLE_ORDER = ("process", "route", "performance")
 
 SECTION_TITLE_RE = re.compile(r"^[一二三四五]、(.*)工序$")
 PRODUCT_NAME_RE = re.compile(r"产品名称[:：]\s*(.+)")
-PRODUCT_NO_RE = re.compile(r"产品(?:编号|号)[:：]\s*(\d+)")
+PRODUCT_NO_RE = re.compile(r"产品(?:编号|号)[:：]\s*([0-9]+(?:_[0-9]+)*)")
 
 PROCESS_HEADERS = (
     "工序编号",
@@ -175,9 +175,23 @@ def _safe_text(value: str) -> str:
     return f"'{value}" if value and value[0] in "=+-@" else value
 
 
-def _find_product_info(ws, *, allow_missing: bool = False) -> tuple[str, str]:
-    product_no = ""
-    product_name = ""
+def _split_stem_product_info(stem: str) -> tuple[str, str]:
+    """Prefer product number/name embedded in the uploaded filename."""
+    if "#" not in stem:
+        return "", ""
+    product_no, product_name = stem.split("#", 1)
+    return product_no.strip(), product_name.strip()
+
+
+def _find_product_info(
+    ws,
+    *,
+    allow_missing: bool = False,
+    filename_product_no: str = "",
+    filename_product_name: str = "",
+) -> tuple[str, str]:
+    product_no = filename_product_no.strip()
+    product_name = filename_product_name.strip()
     for row in ws.iter_rows():
         for cell in row:
             value = cell.value
@@ -239,8 +253,19 @@ def _parse_price(value: object, row: int) -> float | None:
     return None
 
 
-def parse_sheet(ws, *, allow_missing: bool = False) -> ProductInfo:
-    product_no, product_name = _find_product_info(ws, allow_missing=allow_missing)
+def parse_sheet(
+    ws,
+    *,
+    allow_missing: bool = False,
+    filename_product_no: str = "",
+    filename_product_name: str = "",
+) -> ProductInfo:
+    product_no, product_name = _find_product_info(
+        ws,
+        allow_missing=allow_missing,
+        filename_product_no=filename_product_no,
+        filename_product_name=filename_product_name,
+    )
     titles = _find_titles(ws)
 
     by_column: dict[int, list[tuple[int, str]]] = {}
@@ -292,12 +317,18 @@ def parse_workbook(path: str | Path, *, allow_missing: bool = False) -> ProductI
         raise FileNotFoundError(f"总文件不存在：{source}")
     if source.suffix.lower() != ".xlsx":
         raise ValueError(f"仅支持 .xlsx 文件：{source}")
+    filename_product_no, filename_product_name = _split_stem_product_info(source.stem)
     # 非只读加载：兼容部分导出文件缺少 dimension 标签的情况
     wb = load_workbook(source, data_only=True)
     try:
         if "Sheet1" not in wb.sheetnames:
             raise ValueError(f"总文件缺少 Sheet1 工作表：{source}")
-        info = parse_sheet(wb["Sheet1"], allow_missing=allow_missing)
+        info = parse_sheet(
+            wb["Sheet1"],
+            allow_missing=allow_missing,
+            filename_product_no=filename_product_no,
+            filename_product_name=filename_product_name,
+        )
         info.source_stem = source.stem
         return info
     finally:
