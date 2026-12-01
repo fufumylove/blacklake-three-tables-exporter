@@ -5,7 +5,7 @@
 
 ## 一、当前结论摘要
 
-当前进度（2026-12-01 同步）：**第 1–4 节已完成；第 5 节部分完成；第 6 节 PR #39 已核对通过（OPEN / main ← codex/blacklake-process-export），待补充修复评论并交 Jack 验收。**
+当前进度（2026-12-01 同步）：**第 1–4 节已完成；第 5 节部分完成；第 6 节 PR #39 已核对通过（OPEN / main ← codex/blacklake-process-export），修复评论已由用户确认发出，待交 Jack 验收。**完整闭环见 `docs/黑湖三表导出_缺陷修复与上线流程记录.md`。
 
 - 已完成：取得源码、转换规则确认、网站接入改动迁移、测试站启动与测试管理员验证；黑湖脚本支持缺章节、产品编号标签与 `--tables` 可选生成表。
 - 部分完成：自动检查与稳定性测试。T7 三条自动检查通过；T0/T1/T2/T5/T7/T8 用户现场确认通过但未留存证据；T3/T4/T6 仍待执行。
@@ -28,7 +28,7 @@
 | S5-③ | 第 5 节③ | 合成边界、同名并发、跨账号隔离 | 未完成 | 建议提交前补齐 | 用户可先做 CLI；网页需 Jack 环境 |
 | S5-④ | 第 5 节④ | 自动检查 | 部分完成 | 不阻塞当前 PR，但须如实披露 | 用户/AI |
 | S5-⑤ | 第 5 节⑤ | 黑湖实导 | 未完成 | 最终验收需要 | Jack/授权操作员 |
-| S6 | 第 6 节 | 提交、PR、交接 | 部分完成 | 已 commit + push；PR 待用户在 WSL 创建，远端 SHA 待 gh api/网页核对 | 用户；Jack 验收/合并/发布 |
+| S6 | 第 6 节 | 提交、PR、交接 | 部分完成 | 三个 commit 已 push；PR #39 已创建并核对通过（OPEN / main ← codex/blacklake-process-export）；待 Jack 验收/合并/发布 | 用户；Jack 验收/合并/发布 |
 
 ## 三、逐阶段明细表
 
@@ -86,10 +86,10 @@
 | 步骤ID | 目标 | 执行主体 | 状态 | 证据/实际结果 | 命令或脚本 | 待办 |
 | --- | --- | --- | --- | --- | --- | --- |
 | S6-1 | 只暂存 7 个文件 | 用户 | 已完成 | 2026-11-30 已显式暂存黑湖 7 个文件，未使用 `git add -A` | `blacklake_pr_commands.md` | 无 |
-| S6-2 | commit 与 push | 用户 | 已完成 | 分支 `codex/blacklake-process-export`；首个 commit `9f55b6e…`；文件名后缀修复 commit `493cbda…`，用户已确认 HEAD/upstream 一致；空行修复 commit 待用户追加 | `git commit` / `git push` | 用户追加空行修复 commit |
-| S6-3 | 创建 PR | 用户 | 未完成 | 尚未创建；WSL 缺少 xdg-open，后续用 `gh pr create --body-file` 创建，不用 `--web` | `gh pr create` | 用户执行 |
-| S6-4 | 本地/远端 HEAD 一致 | 用户 | 部分完成 | 上一轮 `493cbda…` 已由用户确认 HEAD/upstream 一致；空行修复 push 后需再次核对 | `git rev-parse @{u}` / `gh api` | 用户核对新 SHA |
-| S6-5 | 交 Jack 验收/合并/发布 | Jack | 未完成 | PR 链接和本地打开方式待交 Jack | 无 | Jack 决定 |
+| S6-2 | commit 与 push | 用户 | 已完成 | 分支 `codex/blacklake-process-export`；commit `9f55b6e…`、`493cbda…`、`29a23d2…` 均已 push；HEAD/upstream/远端 SHA 一致 | `git commit` / `git push` | 无 |
+| S6-3 | 创建 PR | 用户 | 已完成 | PR #39「新增黑湖三表导出工具」已创建，`state=OPEN`、`base=main`、`head=codex/blacklake-process-export`、`changedFiles=7` | `gh pr create --body-file` | 无 |
+| S6-4 | 本地/远端 HEAD 一致 | 用户 | 已完成 | 本地 HEAD、upstream、远端均为 `29a23d2cbbd362c2fe0608a623abeb2b2842b454` | `git rev-parse @{u}` / `git ls-remote` | 无 |
+| S6-5 | 交 Jack 验收/合并/发布 | Jack | 未完成 | PR #39 与闭环文档已备好，待交 Jack 验收；未合并、未发布 | `docs/黑湖三表导出_缺陷修复与上线流程记录.md` | Jack 决定 |
 
 ## 四、需 Jack 确认事项表
 
@@ -105,8 +105,8 @@
 
 | 优先级 | 下一步 | 责任人 | 具体动作 |
 | --- | --- | --- | --- |
-| 1 | 核对远端 SHA 并创建 PR | 用户 | 在 WSL 用 `gh api` 或 GitHub 网页确认远端 commit 为 `9f55b6e…`，再按 `docs/blacklake_pr_commands.md` 创建 PR |
-| 2 | 提交交接材料给 Jack | 用户 | PR 链接、本地打开方式、已通过/待执行测试项如实说明；不伪造证据 |
+| 1 | PR #39 已核对 | 用户 | PR #39 已创建且核对通过；本地 HEAD/upstream/远端均为 `29a23d2…`，不重复创建 PR |
+| 2 | 提交交接材料给 Jack | 用户 | 提交 PR #39 链接与闭环文档，已通过/待执行测试项如实说明；不伪造证据 |
 | 3 | 与 Jack 对齐 Q2/Q3/Q4 | 用户 | 用本记录表作为沟通材料；如 Jack 同意另开任务修 script_runner，当前 PR 保持不变 |
 | 4 | T3/T4/T6 后续决定 | 用户/Jack | 当前保持待执行；是否补齐由 Jack 对接后决定，不擅自改状态 |
 | 5 | Jack 四文件/ZIP 对照 | Jack/授权操作员 | 用真实样例在测试环境逐格比对 59/5/59，确认 ZIP 恰 3 文件 |
@@ -117,6 +117,7 @@
 
 | 类型 | 路径 |
 | --- | --- |
+| 缺陷修复与上线闭环记录 | `E:/workbuddy/spaces/2026_11_25_16-46-41/docs/黑湖三表导出_缺陷修复与上线流程记录.md` |
 | PR 提交命令与描述草稿 | `E:/workbuddy/spaces/2026_11_25_16-46-41/docs/blacklake_pr_commands.md` |
 | 基线问题记录 | `E:/workbuddy/spaces/2026_11_25_16-46-41/docs/blacklake-python-stdlib-filter-issue.md` |
 | 7 文件备份清单 | `E:/workbuddy/spaces/2026_11_25_16-46-41/backup/local-tools-portal-p0/backup_manifest.txt` |

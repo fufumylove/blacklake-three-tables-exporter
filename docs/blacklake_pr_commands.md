@@ -58,6 +58,7 @@ git ls-remote origin refs/heads/codex/blacklake-process-export
   - URL：`https://github.com/yingjiechen0510-ship-it/local-tools-portal/pull/39`
   - commits：`9f55b6e…`、`493cbda…`、`29a23d2…`
   - 不要重复创建 PR。
+  - 完整闭环见 `docs/黑湖三表导出_缺陷修复与上线流程记录.md`。
 
 ## 4. 当前分支状态与两轮修复
 ```bash
@@ -116,9 +117,9 @@ git log --oneline -5
   git rev-parse @{u}       = 29a23d2cbbd362c2fe0608a623abeb2b2842b454
   git ls-remote origin     = 29a23d2cbbd362c2fe0608a623abeb2b2842b454
   ```
-- `git status --short --branch` 显示 `## codex/blacklake-process-export...origin/codex/blacklake-process-export`，无内容改动。PR 尚未创建。
+- `git status --short --branch` 显示 `## codex/blacklake-process-export...origin/codex/blacklake-process-export`，无内容改动。PR #39 已创建并核对通过，详见 `docs/黑湖三表导出_缺陷修复与上线流程记录.md`。
 
-## 5. 创建 PR（待用户在 WSL 执行）
+## 5. 创建 PR（历史命令留档，PR #39 已创建）
 由于 WSL 缺少 `xdg-open`，不要用 `--web`；使用 `--body-file`：
 ```bash
 cat > /tmp/blacklake_pr_body.md <<'EOF'
