@@ -67,18 +67,49 @@ git log --oneline -5
   - 本地 HEAD 与 upstream 一致。
 - 两份真实样例仅在临时目录只读验证，未入仓。
 
-### 2026-12-01 空行中断修复（待用户提交）
+### 2026-12-01 空行中断修复（commit + push 已完成）
 - 用户测试 `123#测试(1).xlsx` 时发现车工章节 R6 测试1 后有整行空行，导致输出只识别 1 个工序。
 - 修复口径：工序名称为空的行直接跳过；只有序号、名称为空的行不生成工序；已有工序后遇到“名称有值但序号与工价都空”的行视为页脚并停止；严格模式缺工价仍报错。
 - 合成测试已增至 28 项；三份真实样例仅在临时目录验证，未入仓。
 - 当前脚本 SHA：`34f9db23d9cc3942126fdc497c011eea8ddf08abbefdfd1e7192fd5b6f1f18b2`。
 - 当前 registry SHA：`3b81fb49e08639a2d39ec4a875b94f36e04a606273f6ed5d2b1bf846c901f390`。
-- 待用户在 WSL 追加提交到同一分支（不 amend、不 force push）：
+- 用户已在 WSL 完成 commit：
+  - commit：`29a23d2`（短 SHA）
+  - message：`修复黑湖导出空行中断导致后续工序丢失：名称为空跳过、页脚停止`
+  - 3 files changed, 44 insertions(+), 4 deletions(-)
+- 随后 `git push origin codex/blacklake-process-export` 因 `GnuTLS recv error (-110)` 失败；改用 HTTP/1.1 与普通 push 重试后，进一步报 `Failed to connect to github.com port 443 after 133703 ms: Could not connect to server`。结论：当前是 WSL 到 GitHub 的网络/代理/DNS/IPv6 连接问题，不是代码或 commit 问题。不要重新 commit、不要 amend、不要 force push、不要关闭 `sslVerify`。
+- 排查顺序：
   ```bash
-  git add -- "tool_library/scripts/小工单/黑湖三表导出.py" tests/test_blacklake_process_export.py tool_library/script_registry.json
-  git commit -m "修复黑湖导出空行中断导致后续工序丢失：名称为空跳过、页脚停止"
+  curl -4 -I --connect-timeout 15 https://github.com
+  curl -6 -I --connect-timeout 15 https://github.com
+  env | grep -i proxy
+  getent hosts github.com
+  ```
+  若使用公司代理/VPN，先在 WSL 会话中配置对应的 `HTTP_PROXY` / `HTTPS_PROXY`，再重试 push。
+- 用户先测试 `ssh -T git@github.com`：GitHub ED25519 主机指纹已确认并写入 known_hosts，最初返回 `Permission denied (publickey)`；后续配置 SSH key 后已返回 `Hi fufumylove! You've successfully authenticated, but GitHub does not provide shell access.`，说明 SSH 认证已可用。该提示是正常信息，`does not provide shell access` 不影响 Git push。
+- 当前 HTTPS 443 仍可能不可达；改用 SSH push：
+  ```bash
+  cd ~/work/local-tools-portal
+  git remote set-url origin git@github.com:yingjiechen0510-ship-it/local-tools-portal.git
+  git remote -v
   git push origin codex/blacklake-process-export
   ```
+  这只是修改本机 `.git/config` 的远端地址，不影响代码、commit、PR 或他人配置。
+- 若需要恢复 HTTPS remote：
+  ```bash
+  git remote set-url origin https://github.com/yingjiechen0510-ship-it/local-tools-portal.git
+  ```
+- 用户已通过 SSH remote 成功 push：
+  ```text
+  493cbda..29a23d2  codex/blacklake-process-export -> codex/blacklake-process-export
+  ```
+- 用户已核对：
+  ```text
+  git rev-parse HEAD       = 29a23d2cbbd362c2fe0608a623abeb2b2842b454
+  git rev-parse @{u}       = 29a23d2cbbd362c2fe0608a623abeb2b2842b454
+  git ls-remote origin     = 29a23d2cbbd362c2fe0608a623abeb2b2842b454
+  ```
+- `git status --short --branch` 显示 `## codex/blacklake-process-export...origin/codex/blacklake-process-export`，无内容改动。PR 尚未创建。
 
 ## 5. 创建 PR（待用户在 WSL 执行）
 由于 WSL 缺少 `xdg-open`，不要用 `--web`；使用 `--body-file`：
