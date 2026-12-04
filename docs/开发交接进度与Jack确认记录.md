@@ -118,6 +118,7 @@
 | 类型 | 路径 |
 | --- | --- |
 | 缺陷修复与上线闭环记录 | `E:/workbuddy/spaces/2026_11_25_16-46-41/docs/黑湖三表导出_缺陷修复与上线流程记录.md` |
+| 简历项目经历与面试复盘 | `E:/workbuddy/spaces/2026_11_25_16-46-41/docs/简历项目经历_工价表转换与三表导出.md` |
 | PR 提交命令与描述草稿 | `E:/workbuddy/spaces/2026_11_25_16-46-41/docs/blacklake_pr_commands.md` |
 | 基线问题记录 | `E:/workbuddy/spaces/2026_11_25_16-46-41/docs/blacklake-python-stdlib-filter-issue.md` |
 | 7 文件备份清单 | `E:/workbuddy/spaces/2026_11_25_16-46-41/backup/local-tools-portal-p0/backup_manifest.txt` |
